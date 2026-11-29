@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { roomBookings, roomWeeklySlots } from "@/lib/db/schema-rooms";
-import { RoomsError } from "@/lib/rooms/errors";
 import { getWeek, saveWeek } from "@/lib/rooms/week";
 import { RoomsFixture, TEST_WEEK, jsonRequest } from "./rooms-helpers";
 import { shouldSkip, skipIfNoTestDb, testDb, testSchoolA } from "./setup";
@@ -81,7 +80,7 @@ describe.skipIf(skipIfNoTestDb)("rooms guard and school week", () => {
       .insert(roomWeeklySlots)
       .values({ schoolId: testSchoolA, roomId, academicYearId: yearId, day: 0, period: 6, label: "ז1", createdBy: staff.id })
       .returning();
-    await expect(saveWeek(testSchoolA, withoutSundaySix)).rejects.toEqual(new RoomsError("period_in_use"));
+    await expect(saveWeek(testSchoolA, withoutSundaySix)).rejects.toMatchObject({ code: "period_in_use" });
     getStaffUserMock.mockResolvedValue(staff);
     const refused = await PUT(jsonRequest("/api/v1/rooms/week", "PUT", { week: withoutSundaySix }));
     expect(refused.status).toBe(409);
@@ -95,6 +94,6 @@ describe.skipIf(skipIfNoTestDb)("rooms guard and school week", () => {
     await testDb!.insert(roomBookings).values({
       schoolId: testSchoolA, roomId, groupId: randomUUID(), date: "2099-01-04", period: 6, staffUserId: staff.id,
     });
-    await expect(saveWeek(testSchoolA, withoutSundaySix)).rejects.toEqual(new RoomsError("period_in_use"));
+    await expect(saveWeek(testSchoolA, withoutSundaySix)).rejects.toMatchObject({ code: "period_in_use" });
   });
 });

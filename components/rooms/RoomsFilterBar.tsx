@@ -36,14 +36,14 @@ export async function RoomsFilterBar({ filters, dayPeriods }: { filters: RoomsFi
         <DayNav date={filters.date} hrefFor={(d) => roomsHref(filters, d)} />
         <label className="flex min-w-40 grow flex-col text-xs text-neutral-600">
           {t("search")}
-          <input type="search" name="q" defaultValue={filters.q} maxLength={60} placeholder={t("searchHint")}
+          <input type="search" name="q" dir="auto" defaultValue={filters.q} maxLength={60} placeholder={t("searchHint")}
             className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm text-neutral-900" />
         </label>
       </div>
       {dayPeriods.length > 0 && (
         <fieldset className="min-w-0">
           <legend className="mb-1 text-xs text-neutral-600">{t("periodsLabel")}</legend>
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible">
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
             {dayPeriods.map((p) => (
               <label key={p.period} className={CHIP}>
                 <input type="checkbox" name="periods" value={p.period} defaultChecked={filters.periods.includes(p.period)} className="accent-blue-600" />

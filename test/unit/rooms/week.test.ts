@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WeekSchema, dayOfDate, periodOf, type Week } from "@/lib/rooms/week-schema";
+import { WeekSchema, dayOfDate, firstOpenSchoolDate, periodOf, type Week } from "@/lib/rooms/week-schema";
 
 const p = (period: number, start: string, end: string) => ({ period, start, end });
 const week: Week = {
@@ -37,5 +37,19 @@ describe("periodOf", () => {
   it("returns null for a period or day not in the week", () => {
     expect(periodOf(week, "2026-11-29", 3)).toBeNull();
     expect(periodOf(week, "2026-12-05", 1)).toBeNull();
+  });
+});
+
+describe("firstOpenSchoolDate", () => {
+  it("keeps today while a period is still ahead", () => {
+    expect(firstOpenSchoolDate(week, "2026-12-01", "09:00")).toBe("2026-12-01");
+  });
+  it("moves to the next school day once today's last period has ended, or on a day off", () => {
+    expect(firstOpenSchoolDate(week, "2026-12-01", "10:25")).toBe("2026-12-06");
+    expect(firstOpenSchoolDate(week, "2026-12-03", "08:00")).toBe("2026-12-06");
+    expect(firstOpenSchoolDate(week, "2026-12-06", "23:00")).toBe("2026-12-08");
+  });
+  it("stays on today when the school has no week", () => {
+    expect(firstOpenSchoolDate({ days: [] }, "2026-12-01", "23:00")).toBe("2026-12-01");
   });
 });

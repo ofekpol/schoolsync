@@ -14,6 +14,8 @@ interface Props {
   initial: ProfileCategory[];
   /** Demo schools can look but not change anything. */
   readOnly: boolean;
+  /** categoryId -> how many staff hold one of its options (for the "admin only" warning). */
+  holders?: Record<string, number>;
 }
 
 type Editing = { kind: "new" } | { kind: "row"; id: string } | null;
@@ -27,7 +29,7 @@ function moved(rows: ProfileCategory[], index: number, direction: -1 | 1): Profi
 }
 
 /** The school's profile categories in display order, with inline add/edit/archive/reorder. */
-export function CategoryManager({ initial, readOnly }: Props) {
+export function CategoryManager({ initial, readOnly, holders = {} }: Props) {
   const t = useTranslations("admin.categories");
   const router = useRouter();
   const [rows, setRows] = useState(initial);
@@ -87,7 +89,7 @@ export function CategoryManager({ initial, readOnly }: Props) {
       {rows.map((row, index) => (
         <li key={row.id}>
           {editing?.kind === "row" && editing.id === row.id ? (
-            <CategoryEditor initial={row} isNew={false}
+            <CategoryEditor initial={row} isNew={false} holderCount={holders[row.id] ?? 0}
               onSave={(input) => saveEdit(row.id, input)} onCancel={() => setEditing(null)} />
           ) : (
             <CategoryRow row={row} readOnly={readOnly} isFirst={index === 0}
@@ -147,7 +149,13 @@ function CategoryRow(props: RowProps) {
             </span>
           </p>
           <p className="truncate text-xs text-neutral-600">
-            {row.options.length > 0 ? row.options.map((o) => o.label).join(" · ") : t("noOptions")}
+            {row.options.length > 0
+              ? row.options
+                  .map((o) => o.permissions.length === 0
+                    ? o.label
+                    : `${o.label} (${t(o.permissions.includes("rooms.manage") ? "permissions.rooms.manage" : "permissions.rooms.book")})`)
+                  .join(" · ")
+              : t("noOptions")}
           </p>
         </div>
         {!readOnly && (confirming ? (

@@ -29,6 +29,11 @@ describe("needsProfile", () => {
     expect(countCategoriesMock).toHaveBeenCalledWith(USER.schoolId, { selfServiceOnly: true });
   });
 
+  it("never stops an admin (they manage the categories and fill their own from the profile link)", async () => {
+    expect(await needsProfile({ ...USER, role: "admin" })).toBe(false);
+    expect(countCategoriesMock).not.toHaveBeenCalled();
+  });
+
   it("is false without a school", async () => {
     expect(await needsProfile({ ...USER, schoolId: null })).toBe(false);
   });

@@ -28,14 +28,14 @@ export default async function RoomsManagePage() {
     getTranslations("rooms"),
     getTranslations("weekdays"),
   ]);
-  // "א׳ 8 שיעורים 08:00–14:00 · ו׳ 5 שיעורים 08:00–11:45" for the collapsed week editor.
-  const weekSummary = week?.days
-    .map((d) => t("manage.daySummary", {
+  // "א׳ 8 שיעורים (08:00–14:00)" per day, shown while the week editor is collapsed.
+  const weekSummary = week?.days.map((d) =>
+    t("manage.daySummary", {
       day: tDays(`short_${d.day}` as "short_0"),
       count: d.periods.length,
-      times: `${d.periods[0].start}–${d.periods.at(-1)!.end}`,
-    }))
-    .join(" · ");
+      times: `⁦${d.periods[0].start}–${d.periods.at(-1)!.end}⁩`,
+    }),
+  );
   const staffOptions = staff
     .filter((member) => member.status === "active")
     .map((member) => ({ id: member.id, name: member.fullName, email: member.email }))
@@ -55,7 +55,11 @@ export default async function RoomsManagePage() {
       <details open={!week} className={`${section} group`}>
         <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2">
           <h2 id="week-heading" className="text-lg font-semibold">{t("manage.weekTitle")}</h2>
-          {weekSummary && <span className="w-full text-sm text-neutral-600 group-open:hidden">{weekSummary}</span>}
+          {weekSummary && (
+            <span className="flex w-full flex-wrap gap-x-3 gap-y-0.5 text-sm text-neutral-600 group-open:hidden">
+              {weekSummary.map((line) => <span key={line} className="whitespace-nowrap">{line}</span>)}
+            </span>
+          )}
           <span className="text-sm text-blue-700 group-open:hidden">{t("manage.editWeek")}</span>
         </summary>
         <p className="text-sm text-neutral-600">{t("manage.weekHint")}</p>

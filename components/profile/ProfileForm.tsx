@@ -47,15 +47,18 @@ const SERVER_ERRORS: Record<string, ErrorKey> = {
   demo_disabled: "errorDemo",
 };
 
-async function save(url: string, optionIds: string[]): Promise<ErrorKey | null> {
+type SaveResult = { error: ErrorKey } | { futureBookings: number } | null;
+
+async function save(url: string, optionIds: string[], cancelFutureBookings: boolean): Promise<SaveResult> {
   const res = await fetch(url, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ optionIds }),
+    body: JSON.stringify(cancelFutureBookings ? { optionIds, cancelFutureBookings } : { optionIds }),
   }).catch(() => null);
   if (res?.ok) return null;
-  const payload = (await res?.json().catch(() => null)) as { error?: string } | null;
-  return SERVER_ERRORS[payload?.error ?? ""] ?? "errorSave";
+  const payload = (await res?.json().catch(() => null)) as { error?: string; count?: number } | null;
+  if (payload?.error === "future_bookings") return { futureBookings: payload.count ?? 0 };
+  return { error: SERVER_ERRORS[payload?.error ?? ""] ?? "errorSave" };
 }
 
 function nextPicked(current: Set<string>, category: ProfileCategory, optionId: string | null) {
@@ -78,6 +81,8 @@ export function ProfileForm({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
+  // The admin removed someone's last booking label while they hold future bookings: ask first.
+  const [futureBookings, setFutureBookings] = useState<number | null>(null);
 
   const isLocked = (c: ProfileCategory) => lockAdminAssigned && c.adminAssigned;
   const missing = categories.some(
@@ -91,13 +96,15 @@ export function ProfileForm({
     setPicked((current) => nextPicked(current, category, optionId));
   }
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent, cancelFutureBookings = false) {
     e.preventDefault();
     setSaving(true);
     setError(null);
-    const failure = await save(submitUrl, [...picked].filter((id) => !lockedIds.has(id)));
+    setFutureBookings(null);
+    const failure = await save(submitUrl, [...picked].filter((id) => !lockedIds.has(id)), cancelFutureBookings);
     setSaving(false);
-    if (failure) return setError(failure);
+    if (failure && "futureBookings" in failure) return setFutureBookings(failure.futureBookings);
+    if (failure) return setError(failure.error);
     onSaved?.();
     if (savedHref) router.push(savedHref as Route);
     else setSaved(true);
@@ -140,6 +147,21 @@ export function ProfileForm({
         )}
         <FormStatus error={error} saved={saved} missing={missing} />
       </div>
+      {futureBookings !== null && (
+        <div role="alert" className="mt-4 space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          <p>{t("futureBookingsWarning", { count: futureBookings })}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" autoFocus onClick={(e) => void submit(e, true)}
+              className="rounded-full bg-red-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-red-800">
+              {t("futureBookingsConfirm")}
+            </button>
+            <button type="button" onClick={() => setFutureBookings(null)}
+              className="rounded-full px-3 py-1.5 text-sm hover:bg-white">
+              {t("futureBookingsKeep")}
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

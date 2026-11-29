@@ -87,3 +87,16 @@ export function periodRangeTimes(week: Week | null, date: string, first: number,
   const end = week && periodOf(week, date, last);
   return start && end ? `${start.start}–${end.end}` : null;
 }
+
+const DAYS_IN_WEEK = 7;
+
+/** Today while one of its periods is still ahead; otherwise the next date the school meets. */
+export function firstOpenSchoolDate(week: Week, today: string, time: string): string {
+  const [y, m, d] = today.split("-").map(Number);
+  for (let ahead = 0; ahead <= DAYS_IN_WEEK; ahead++) {
+    const date = new Date(Date.UTC(y, m - 1, d + ahead)).toISOString().slice(0, 10);
+    const periods = week.days.find((day) => day.day === dayOfDate(date))?.periods ?? [];
+    if (periods.length > 0 && (ahead > 0 || time < periods.at(-1)!.end)) return date;
+  }
+  return today;
+}

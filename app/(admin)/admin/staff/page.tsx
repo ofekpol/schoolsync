@@ -48,6 +48,15 @@ export default async function AdminStaffPage({
     ]);
   const origin = process.env.NEXT_PUBLIC_APP_URL ?? `${requestHeaders.get("x-forwarded-proto") ?? "https"}://${requestHeaders.get("host")}`;
 
+  // How many staff hold an option of each category (the "admin only" warning names them).
+  const optionCategory = new Map(categories.flatMap((c) => c.options.map((o) => [o.id, c.id] as const)));
+  const holders: Record<string, number> = {};
+  for (const ids of Object.values(labels)) {
+    for (const categoryId of new Set(ids.map((id) => optionCategory.get(id)).filter((c): c is string => !!c))) {
+      holders[categoryId] = (holders[categoryId] ?? 0) + 1;
+    }
+  }
+
   const t = await getTranslations("admin.staff");
   const tDemo = await getTranslations("demo");
   const tCategories = await getTranslations("admin.categories");
@@ -111,7 +120,7 @@ export default async function AdminStaffPage({
           </p>
         )}
         <div className="max-w-2xl">
-          <CategoryManager initial={categories} readOnly={demo} />
+          <CategoryManager initial={categories} readOnly={demo} holders={holders} />
         </div>
       </div>
     ),

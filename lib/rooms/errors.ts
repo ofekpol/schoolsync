@@ -26,7 +26,10 @@ export interface PeriodBlocker {
 }
 export type RoomsErrorDetails =
   | { blockers: PeriodBlocker[] }
-  | { weekly: { day: number; period: number; label: string }[]; bookings: { date: string; period: number }[] };
+  | {
+      weekly: { day: number; period: number; label: string }[];
+      bookings: { date: string; first: number; last: number; name: string }[];
+    };
 
 /** A rule the rooms domain refused; routes map it to `{ error: code, details? }` with its status. */
 export class RoomsError extends Error {

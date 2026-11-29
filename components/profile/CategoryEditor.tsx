@@ -15,6 +15,8 @@ import type { CategoryErrorKey } from "./categories-api";
 interface Props {
   initial: CategoryInput;
   isNew: boolean;
+  /** How many staff hold one of this category's options (named in the "admin only" warning). */
+  holderCount?: number;
   onSave: (input: CategoryInput) => Promise<CategoryErrorKey | null>;
   onCancel: () => void;
 }
@@ -45,7 +47,7 @@ function toInput(fields: Fields, rows: OptionRow[]): CategoryInput {
 }
 
 /** Inline add/edit form for one category and its options. Escape cancels. */
-export function CategoryEditor({ initial, isNew, onSave, onCancel }: Props) {
+export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCancel }: Props) {
   const t = useTranslations("admin.categories");
   const tc = useTranslations("common");
   const id = useId();
@@ -116,10 +118,10 @@ export function CategoryEditor({ initial, isNew, onSave, onCancel }: Props) {
       </div>
       {confirmFlip && (
         <div role="alert" className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-          <p>{t(adminAssigned ? "flipOnWarning" : "flipOffWarning")}</p>
+          <p>{t(adminAssigned ? "flipOnWarning" : "flipOffWarning", { count: holderCount })}</p>
           <div className="flex gap-2">
-            <Button type="submit" size="sm" variant="destructive">{t("flipConfirm")}</Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmFlip(false)}>{t("cancel")}</Button>
+            <Button type="submit" size="sm" variant="destructive" autoFocus>{t("flipConfirm")}</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmFlip(false)}>{t("flipKeep")}</Button>
           </div>
         </div>
       )}

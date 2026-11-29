@@ -63,7 +63,7 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
           {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </label>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
         <div className="overflow-x-auto" aria-busy={!ready}>
           <table className={cn("border-separate border-spacing-1 text-sm transition-opacity", !ready && "opacity-40")}>
             <caption className="sr-only">{t("manage.slotsCaption", { room: roomName })}</caption>

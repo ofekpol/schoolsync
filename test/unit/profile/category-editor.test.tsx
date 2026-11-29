@@ -72,6 +72,19 @@ describe("CategoryEditor implied permission", () => {
   });
 });
 
+describe("CategoryEditor booking kept under managing", () => {
+  afterEach(cleanup);
+
+  it("keeps booking ticked after managing is ticked and unticked again", () => {
+    const initial = { ...ROLE, adminAssigned: true, options: [{ ...ROLE.options[0], permissions: [] }] };
+    render(<CategoryEditor initial={initial} isNew={false} onSave={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /rooms.book/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /rooms.manage/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /rooms.manage/ }));
+    expect(screen.getByRole("checkbox", { name: /rooms.book/ })).toBeChecked();
+  });
+});
+
 describe("CategoryEditor option rows", () => {
   afterEach(cleanup);
 

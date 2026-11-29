@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Plus, X } from "lucide-react";
@@ -55,6 +55,13 @@ export function WeekEditor({ initial }: { initial: Week }) {
   const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
   const dirty = JSON.stringify(toWeek(draft)) !== JSON.stringify(toWeek(saved));
 
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   const setDay = (day: number, periods: WeekPeriod[]) => {
     setStatus(null);
     setDraft((d) => ({ ...d, [day]: periods }));
@@ -70,8 +77,10 @@ export function WeekEditor({ initial }: { initial: Week }) {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (DAYS.some((day) => (draft[day] ?? []).some((_, i) => badPeriod(draft[day], i)))) {
-      return setStatus({ error: true, text: t("manage.weekInvalid") });
+    const badDay = DAYS.find((day) => (draft[day] ?? []).some((_, i) => badPeriod(draft[day], i)));
+    if (badDay !== undefined) {
+      const index = draft[badDay].findIndex((_, i) => badPeriod(draft[badDay], i));
+      return setStatus({ error: true, text: t("manage.weekInvalidAt", { day: dayName(badDay), number: index + 1 }) });
     }
     setBusy(true);
     const result = await roomsFetch("/api/v1/rooms/week", "PUT", { week: toWeek(draft) });
@@ -103,9 +112,9 @@ export function WeekEditor({ initial }: { initial: Week }) {
                   return (
                     <li key={index} className="flex items-center gap-1.5 text-sm">
                       <span className="w-14 text-neutral-600">{t("period", { number: index + 1 })}</span>
-                      <input type="time" value={p.start} required aria-invalid={bad} aria-label={`${what} · ${t("manage.start")}`} onChange={(e) => setTime(day, index, "start", e.target.value)} className={TIME} />
+                      <input type="time" value={p.start} required aria-invalid={bad} aria-describedby={bad ? "week-status" : undefined} aria-label={`${what} · ${t("manage.start")}`} onChange={(e) => setTime(day, index, "start", e.target.value)} className={TIME} />
                       <span aria-hidden="true">–</span>
-                      <input type="time" value={p.end} required aria-invalid={bad} aria-label={`${what} · ${t("manage.end")}`} onChange={(e) => setTime(day, index, "end", e.target.value)} className={TIME} />
+                      <input type="time" value={p.end} required aria-invalid={bad} aria-describedby={bad ? "week-status" : undefined} aria-label={`${what} · ${t("manage.end")}`} onChange={(e) => setTime(day, index, "end", e.target.value)} className={TIME} />
                       {/* Only the last period can go: removing a middle one would renumber the rest under their weekly use and bookings. */}
                       {index === periods.length - 1 ? (
                         <button type="button" aria-label={t("manage.removePeriod", { number: index + 1, day: name })} onClick={() => setDay(day, periods.slice(0, -1))} className="rounded p-1 text-neutral-500 hover:bg-red-50 hover:text-red-700">
@@ -140,7 +149,7 @@ export function WeekEditor({ initial }: { initial: Week }) {
             <span className="text-sm text-amber-800">{t("manage.unsaved")}</span>
           </>
         )}
-        <p role={status?.error ? "alert" : "status"} className={status?.error ? "basis-full text-sm text-red-700" : "text-sm text-emerald-800"}>
+        <p id="week-status" role={status?.error ? "alert" : "status"} className={status?.error ? "basis-full text-sm text-red-700" : "text-sm text-emerald-800"}>
           {status?.text}
         </p>
       </div>

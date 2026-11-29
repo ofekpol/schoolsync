@@ -151,6 +151,7 @@ export function StaffTable({
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("searchStaff")}
             aria-label={t("searchStaff")}
+            dir="auto"
             className={`${filterClass} w-full ps-9`}
           />
         </label>

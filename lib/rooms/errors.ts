@@ -16,9 +16,24 @@ const STATUS = {
 
 export type RoomsErrorCode = keyof typeof STATUS;
 
-/** A rule the rooms domain refused; routes map it to `{ error: code }` with its status. */
+/** What stops a change: weekly use or bookings, so the page can name them. */
+export interface PeriodBlocker {
+  day: number;
+  period: number;
+  room: string;
+  label?: string;
+  date?: string;
+}
+export type RoomsErrorDetails =
+  | { blockers: PeriodBlocker[] }
+  | { weekly: { day: number; period: number; label: string }[]; bookings: { date: string; period: number }[] };
+
+/** A rule the rooms domain refused; routes map it to `{ error: code, details? }` with its status. */
 export class RoomsError extends Error {
-  constructor(readonly code: RoomsErrorCode) {
+  constructor(
+    readonly code: RoomsErrorCode,
+    readonly details?: RoomsErrorDetails,
+  ) {
     super(code);
     this.name = "RoomsError";
   }
@@ -26,7 +41,8 @@ export class RoomsError extends Error {
 
 export function roomsErrorResponse(error: unknown): NextResponse | null {
   if (!(error instanceof RoomsError)) return null;
-  return NextResponse.json({ error: error.code }, { status: STATUS[error.code] });
+  const body = error.details ? { error: error.code, details: error.details } : { error: error.code };
+  return NextResponse.json(body, { status: STATUS[error.code] });
 }
 
 /** Runs a route body, turning a RoomsError into its response; anything else is rethrown. */

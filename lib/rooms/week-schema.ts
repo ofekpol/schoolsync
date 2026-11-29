@@ -80,3 +80,10 @@ export function minutesOf(time: string): number {
   const [h, m] = time.split(":").map(Number);
   return h * 60 + m;
 }
+
+/** "09:30–11:00" for periods `first`..`last` on `date`, or null when the week has no such periods. */
+export function periodRangeTimes(week: Week | null, date: string, first: number, last: number): string | null {
+  const start = week && periodOf(week, date, first);
+  const end = week && periodOf(week, date, last);
+  return start && end ? `${start.start}–${end.end}` : null;
+}

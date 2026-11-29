@@ -8,6 +8,9 @@ import type { Room } from "@/lib/validations/rooms";
 import { RoomsError, isUniqueViolation } from "./errors";
 import type { Tx } from "./week";
 
+/** How many blocking uses an error lists. */
+const MAX_LISTED = 5;
+
 const ROOM_COLUMNS = { id: rooms.id, name: rooms.name, sortOrder: rooms.sortOrder };
 
 /** The school's active rooms in display order. */
@@ -76,19 +79,21 @@ export async function archiveRoom(schoolId: string, id: string): Promise<boolean
   const today = jerusalemDateString(new Date());
   return withSchool(schoolId, async (tx) => {
     if (!(await lockRoom(tx, id))) return false;
-    const slot = yearId
+    const weekly = yearId
       ? await tx
-          .select({ id: roomWeeklySlots.id })
+          .select({ day: roomWeeklySlots.day, period: roomWeeklySlots.period, label: roomWeeklySlots.label })
           .from(roomWeeklySlots)
           .where(and(eq(roomWeeklySlots.roomId, id), eq(roomWeeklySlots.academicYearId, yearId)))
-          .limit(1)
+          .orderBy(asc(roomWeeklySlots.day), asc(roomWeeklySlots.period))
+          .limit(MAX_LISTED)
       : [];
-    const booking = await tx
-      .select({ id: roomBookings.id })
+    const bookings = await tx
+      .selectDistinct({ date: roomBookings.date, period: roomBookings.period })
       .from(roomBookings)
       .where(and(eq(roomBookings.roomId, id), gte(roomBookings.date, today), isNull(roomBookings.canceledAt)))
-      .limit(1);
-    if (slot.length > 0 || booking.length > 0) throw new RoomsError("room_in_use");
+      .orderBy(asc(roomBookings.date), asc(roomBookings.period))
+      .limit(MAX_LISTED);
+    if (weekly.length > 0 || bookings.length > 0) throw new RoomsError("room_in_use", { weekly, bookings });
     await tx.update(rooms).set({ archivedAt: new Date() }).where(eq(rooms.id, id));
     return true;
   });

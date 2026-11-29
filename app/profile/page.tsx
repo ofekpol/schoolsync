@@ -33,7 +33,9 @@ export default async function ProfilePage() {
     getTranslations("profile"),
   ]);
   if (categories.length === 0) redirect(home);
-  const firstRun = !user.profileCompletedAt;
+  // Nothing to fill in when every category is admin-assigned: just show the labels, inside the app.
+  const readOnlyOnly = categories.every((c) => c.adminAssigned);
+  const firstRun = !user.profileCompletedAt && !readOnlyOnly;
 
   const content = (
     <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:pt-12">
@@ -41,9 +43,9 @@ export default async function ProfilePage() {
       <section aria-labelledby="profile-labels" className="mt-10 sm:mt-12">
         <h2 id="profile-labels"
           className="font-[family-name:var(--sg-font-display)] text-xl font-semibold text-[var(--sg-ink)] sm:text-2xl">
-          {t(firstRun ? "firstRunTitle" : "labelsTitle")}
+          {t(firstRun ? "firstRunTitle" : readOnlyOnly ? "myLabelsTitle" : "labelsTitle")}
         </h2>
-        <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-[var(--sg-ink-mute)]">{t("intro")}</p>
+        <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-[var(--sg-ink-mute)]">{t(readOnlyOnly ? "introReadOnly" : "intro")}</p>
         <div className="sg-card mt-5 rounded-2xl">
           <ProfileForm categories={categories} selected={selected} submitUrl="/api/v1/profile"
             variant="page" lockAdminAssigned

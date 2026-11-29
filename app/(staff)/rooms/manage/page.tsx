@@ -21,21 +21,30 @@ export default async function RoomsManagePage() {
   await requireService(user, "rooms");
   if (!(await hasPermission(user, "rooms.manage"))) notFound();
 
-  const [week, rooms, staff, t] = await Promise.all([
+  const [week, rooms, staff, t, tDays] = await Promise.all([
     getWeek(user.schoolId),
     listRooms(user.schoolId),
     listStaffUsers(user.schoolId),
     getTranslations("rooms"),
+    getTranslations("weekdays"),
   ]);
+  // "א׳ 8 שיעורים 08:00–14:00 · ו׳ 5 שיעורים 08:00–11:45" for the collapsed week editor.
+  const weekSummary = week?.days
+    .map((d) => t("manage.daySummary", {
+      day: tDays(`short_${d.day}` as "short_0"),
+      count: d.periods.length,
+      times: `${d.periods[0].start}–${d.periods.at(-1)!.end}`,
+    }))
+    .join(" · ");
   const staffOptions = staff
     .filter((member) => member.status === "active")
-    .map((member) => ({ id: member.id, name: member.fullName }))
+    .map((member) => ({ id: member.id, name: member.fullName, email: member.email }))
     .sort((a, b) => a.name.localeCompare(b.name, "he"));
 
-  const section = "space-y-3 rounded-2xl border border-neutral-200 bg-neutral-50/50 p-4";
+  const section = "sg-card space-y-3 rounded-2xl p-4";
   return (
     <main className="space-y-6 px-4 pb-12 pt-6 md:px-6">
-      <Link href="/rooms" className="text-sm text-violet-700 hover:underline">{t("backToRooms")}</Link>
+      <Link href="/rooms" className="text-sm text-blue-700 hover:underline">{t("backToRooms")}</Link>
       <header>
         <h1 className="text-2xl font-bold">{t("manage.title")}</h1>
         <p className="mt-1 text-sm text-neutral-600">{t("manage.intro")}</p>
@@ -43,11 +52,15 @@ export default async function RoomsManagePage() {
       {isDemoUser(user) && (
         <p role="note" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">{t("errors.demo_disabled")}</p>
       )}
-      <section aria-labelledby="week-heading" className={section}>
-        <h2 id="week-heading" className="text-lg font-semibold">{t("manage.weekTitle")}</h2>
+      <details open={!week} className={`${section} group`}>
+        <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2">
+          <h2 id="week-heading" className="text-lg font-semibold">{t("manage.weekTitle")}</h2>
+          {weekSummary && <span className="w-full text-sm text-neutral-600 group-open:hidden">{weekSummary}</span>}
+          <span className="text-sm text-blue-700 group-open:hidden">{t("manage.editWeek")}</span>
+        </summary>
         <p className="text-sm text-neutral-600">{t("manage.weekHint")}</p>
         <WeekEditor initial={week ?? DEFAULT_WEEK} />
-      </section>
+      </details>
       <section aria-labelledby="rooms-heading" className={section}>
         <h2 id="rooms-heading" className="text-lg font-semibold">{t("manage.roomsTitle")}</h2>
         <RoomsList rooms={rooms} />

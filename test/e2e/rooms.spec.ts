@@ -34,16 +34,18 @@ test("a teacher filters free rooms, books two periods, sees them and cancels", a
   await page.getByRole("checkbox", { name: /שיעור 3/ }).check();
   await page.getByRole("checkbox", { name: /שיעור 4/ }).check();
   await page.getByRole("button", { name: "הזמנה" }).click();
-  await expect(page.getByRole("status")).toHaveText("ההזמנה נשמרה.");
+  await expect(page.getByRole("status").filter({ hasText: "ההזמנה נשמרה." })).toBeVisible();
 
   await page.goto(`/rooms?date=${date}&mine=1`);
   await expect(page.getByRole("table")).toContainText("Demo Viewer");
+  await page.goto(`/rooms?date=${date}`);
 
   // Periods 3 and 4 are one booking group: one cancel frees both.
   await page.getByRole("link", { name: ROOM }).first().click();
-  await page.getByRole("button", { name: "ביטול ההזמנה שלי" }).first().click();
-  await expect(page.getByRole("status")).toHaveText("ההזמנה בוטלה.");
-  await expect(page.getByRole("button", { name: "ביטול ההזמנה שלי" })).toHaveCount(0);
+  await page.getByRole("button", { name: /ביטול ההזמנה שלי/ }).click();
+  await page.getByRole("button", { name: "כן, לבטל" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "ההזמנה בוטלה." })).toBeVisible();
+  await expect(page.getByRole("button", { name: /ביטול ההזמנה שלי/ })).toHaveCount(0);
   await viewer.close();
 });
 

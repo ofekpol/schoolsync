@@ -10,7 +10,7 @@ import { ALL_GRADES, EditStaffForm } from "@/components/admin/StaffEditForm";
 import { StaffRowItem, type StaffRow } from "@/components/admin/StaffRowItem";
 import { StaffDialog } from "@/components/admin/staff-ui";
 import { ProfileForm } from "@/components/profile/ProfileForm";
-import { labelNames, matchesLabelFilter, missesRequired, type LabelFilter } from "@/lib/profile/labels";
+import { labelNames, matchesLabelFilter, missesRequired, roomPower, type LabelFilter } from "@/lib/profile/labels";
 import type { ProfileCategory } from "@/lib/validations/profile";
 
 interface EventTypeRow {
@@ -28,6 +28,8 @@ interface Props {
   categories?: ProfileCategory[];
   /** staffUserId -> option ids held (active staff only). */
   labels?: Record<string, string[]>;
+  /** The school has the rooms service: show each person's room rights. */
+  roomsEnabled?: boolean;
 }
 
 const NO_CATEGORIES: ProfileCategory[] = [];
@@ -42,6 +44,7 @@ export function StaffTable({
   readOnly = false,
   categories = NO_CATEGORIES,
   labels = NO_LABELS,
+  roomsEnabled = false,
 }: Props) {
   const t = useTranslations("admin.staff");
   const router = useRouter();
@@ -216,6 +219,7 @@ export function StaffTable({
               busyId={busyId}
               readOnly={readOnly}
               labels={labelNames(categories, labels[s.id] ?? [])}
+              roomPower={roomsEnabled && !s.deactivatedAt ? roomPower(categories, labels[s.id] ?? [], s.role) : null}
               missingLabel={!s.deactivatedAt && missesRequired(categories, labels[s.id] ?? [])}
               showLabels={categories.length > 0}
               onEditLabels={categories.length > 0 ? setLabelsEditingId : undefined}
@@ -260,6 +264,7 @@ export function StaffTable({
             categories={categories}
             selected={labels[labelsRow.id] ?? []}
             submitUrl={`/api/v1/admin/staff/${labelsRow.id}/labels`}
+            onCancel={() => setLabelsEditingId(null)}
             onSaved={() => {
               setLabelsEditingId(null);
               startRouteProgress(2500);

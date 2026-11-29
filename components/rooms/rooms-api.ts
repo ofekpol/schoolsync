@@ -1,3 +1,5 @@
+import type { RoomsErrorDetails } from "@/lib/rooms/errors";
+
 /** Error codes the rooms API returns that have their own message under `rooms.errors`. */
 const KNOWN = new Set([
   "slot_taken",
@@ -24,7 +26,7 @@ export async function roomsFetch<T = unknown>(
   url: string,
   method: string,
   body?: unknown,
-): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+): Promise<{ ok: true; data: T } | { ok: false; error: string; details?: RoomsErrorDetails }> {
   try {
     const res = await fetch(url, {
       method,
@@ -32,7 +34,10 @@ export async function roomsFetch<T = unknown>(
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const json = res.status === 204 ? null : await res.json().catch(() => null);
-    if (!res.ok) return { ok: false, error: roomsErrorKey((json as { error?: string } | null)?.error) };
+    if (!res.ok) {
+      const failure = json as { error?: string; details?: RoomsErrorDetails } | null;
+      return { ok: false, error: roomsErrorKey(failure?.error), details: failure?.details };
+    }
     return { ok: true, data: json as T };
   } catch {
     return { ok: false, error: "generic" };

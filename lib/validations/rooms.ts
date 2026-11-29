@@ -11,7 +11,11 @@ export const RoomIdSchema = z.string().uuid();
 export const DateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)));
+  // Round-trip: Date.parse rolls "2026-02-30" over to March instead of failing.
+  .refine((d) => {
+    const parsed = new Date(`${d}T00:00:00Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === d;
+  });
 export const PeriodSchema = z.number().int().min(1).max(MAX_PERIODS_PER_DAY);
 export const DaySchema = z.number().int().min(0).max(6);
 export const TimeSchema = z.string().regex(TIME_OF_DAY_RE);
@@ -65,13 +69,14 @@ export const MyBookingSchema = z.object({
 export const MyBookingsResponseSchema = z.object({ bookings: z.array(MyBookingSchema) });
 
 const CellSchema = z.discriminatedUnion("state", [
-  z.object({ period: z.number().int(), state: z.literal("free") }),
+  z.object({ period: z.number().int(), state: z.literal("free"), released: z.boolean(), over: z.boolean() }),
   z.object({
     period: z.number().int(),
     state: z.literal("weekly"),
     slotId: z.string().uuid(),
     label: z.string(),
     staffName: z.string().nullable(),
+    over: z.boolean(),
   }),
   z.object({
     period: z.number().int(),
@@ -80,6 +85,7 @@ const CellSchema = z.discriminatedUnion("state", [
     staffName: z.string(),
     note: z.string().nullable(),
     mine: z.boolean(),
+    over: z.boolean(),
   }),
 ]);
 

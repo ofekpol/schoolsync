@@ -1,5 +1,5 @@
-import { DashboardLoadingSkeleton } from "@/components/staff/DashboardLoadingSkeleton";
+import { RoomsLoading } from "@/components/rooms/RoomsLoading";
 
 export default function Loading() {
-  return <DashboardLoadingSkeleton />;
+  return <RoomsLoading />;
 }

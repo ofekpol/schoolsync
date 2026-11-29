@@ -71,14 +71,14 @@ test("admin creates an admin-assigned category whose option books rooms", async 
   const page = await admin.newPage();
   await page.goto("/admin/staff?tab=categories");
 
-  await page.getByRole("button", { name: "הוסף קטגוריה" }).click();
-  const form = page.getByRole("form", { name: "הוסף קטגוריה" });
+  await page.getByRole("button", { name: "הוספת קטגוריה" }).click();
+  const form = page.getByRole("form", { name: "הוספת קטגוריה" });
   await form.getByLabel("שם הקטגוריה").fill(CATEGORY);
   await form.getByLabel("שיוך על ידי מנהל/ת בלבד").check();
-  await form.getByRole("button", { name: "הוסף אפשרות" }).click();
+  await form.getByRole("button", { name: "הוספת אפשרות" }).click();
   await form.getByLabel("אפשרות 1").fill("מורה");
   await form.getByRole("group", { name: "הרשאות של מורה" }).getByLabel("הזמנת חדרים").check();
-  await form.getByRole("button", { name: "שמור" }).click();
+  await form.getByRole("button", { name: "שמירה" }).click();
 
   const list = page.getByRole("list", { name: "רשימת קטגוריות" });
   await expect(list).toContainText(CATEGORY);

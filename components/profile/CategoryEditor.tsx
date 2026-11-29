@@ -59,6 +59,9 @@ export function CategoryEditor({ initial, isNew, onSave, onCancel }: Props) {
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<CategoryErrorKey | "errorDuplicateOption" | null>(null);
+  // Flipping "admin only" on an existing category changes people's labels or rights: ask once before saving.
+  const flipped = !isNew && adminAssigned !== (initial.adminAssigned ?? false);
+  const [confirmFlip, setConfirmFlip] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -66,6 +69,8 @@ export function CategoryEditor({ initial, isNew, onSave, onCancel }: Props) {
     if (new Set(input.options.map((o) => o.label)).size !== input.options.length) {
       return setError("errorDuplicateOption");
     }
+    if (flipped && !confirmFlip) return setConfirmFlip(true);
+    setConfirmFlip(false);
     setSaving(true);
     setError(null);
     const failure = await onSave(input);
@@ -95,7 +100,7 @@ export function CategoryEditor({ initial, isNew, onSave, onCancel }: Props) {
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={adminAssigned} className="accent-primary"
-            onChange={(e) => setAdminAssigned(e.target.checked)} />
+            onChange={(e) => { setConfirmFlip(false); setAdminAssigned(e.target.checked); }} />
           {t("adminAssigned")}
         </label>
       </div>
@@ -109,6 +114,15 @@ export function CategoryEditor({ initial, isNew, onSave, onCancel }: Props) {
         </Button>
         {error && <span role="alert" className="text-xs text-destructive">{t(error)}</span>}
       </div>
+      {confirmFlip && (
+        <div role="alert" className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+          <p>{t(adminAssigned ? "flipOnWarning" : "flipOffWarning")}</p>
+          <div className="flex gap-2">
+            <Button type="submit" size="sm" variant="destructive">{t("flipConfirm")}</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmFlip(false)}>{t("cancel")}</Button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }
@@ -189,15 +203,20 @@ function PermissionPicker({ label, value, onChange }: {
   return (
     <div role="group" aria-label={t("groupLabel", { name: label })}
       className="flex flex-wrap gap-x-4 gap-y-1 ps-2 pt-1 text-xs text-neutral-700">
-      {PERMISSIONS.map((permission) => (
-        <label key={permission} className="flex items-center gap-1.5">
-          <input type="checkbox" className="accent-primary" checked={value.includes(permission)}
-            onChange={(e) => onChange(e.target.checked
-              ? [...value, permission]
-              : value.filter((p) => p !== permission))} />
-          {t(permission)}
-        </label>
-      ))}
+      {PERMISSIONS.map((permission) => {
+        // Managing rooms includes booking them (lib/permissions), so show booking as included.
+        const implied = permission === "rooms.book" && value.includes("rooms.manage");
+        return (
+          <label key={permission} className="flex items-center gap-1.5">
+            <input type="checkbox" className="accent-primary" checked={implied || value.includes(permission)} disabled={implied}
+              onChange={(e) => onChange(e.target.checked
+                ? [...value, permission]
+                : value.filter((p) => p !== permission))} />
+            {t(permission)}
+            {implied && <span className="text-neutral-500">({t("included")})</span>}
+          </label>
+        );
+      })}
     </div>
   );
 }

@@ -31,3 +31,22 @@ export function matchesLabelFilter(
   if (filter === "missing") return missesRequired(categories, optionIds);
   return optionIds.includes(filter);
 }
+
+/**
+ * What the staff member may do with rooms, read off their labels (mirrors lib/permissions for display):
+ * admins manage; otherwise the strongest power on an option they hold in an admin-assigned category.
+ */
+export function roomPower(
+  categories: ProfileCategory[],
+  optionIds: string[],
+  role: "editor" | "admin" | "viewer",
+): "manage" | "book" | null {
+  if (role === "admin") return "manage";
+  const held = new Set(optionIds);
+  const powers = categories
+    .filter((category) => category.adminAssigned)
+    .flatMap((category) => category.options.filter((option) => held.has(option.id)))
+    .flatMap((option) => option.permissions);
+  if (powers.includes("rooms.manage")) return "manage";
+  return powers.includes("rooms.book") ? "book" : null;
+}

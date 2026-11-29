@@ -23,7 +23,7 @@ const WEEKLY_USE: [number, number, number, string][] = [
 const ROLE_CATEGORY = "תפקיד";
 const ROLE_OPTIONS = [
   { label: "מורה", permissions: ["rooms.book" as const], sortOrder: 1 },
-  { label: "מנהל/ת", permissions: ["rooms.manage" as const], sortOrder: 2 },
+  { label: "אחראי/ת חדרים", permissions: ["rooms.manage" as const], sortOrder: 2 },
 ];
 
 async function seedRoleCategory(tx: Tx, schoolId: string, viewerId: string): Promise<void> {

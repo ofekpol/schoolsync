@@ -25,6 +25,10 @@ describe("CategoryEditor permissions", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "adminAssigned" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "rooms.book" }));
     fireEvent.click(screen.getByRole("button", { name: "save" }));
+    // Flipping "admin only" on an existing category asks first.
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText("flipOnWarning")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "flipConfirm" }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0]).toMatchObject({
@@ -45,12 +49,26 @@ describe("CategoryEditor permissions", () => {
 
     fireEvent.click(screen.getByRole("checkbox", { name: "adminAssigned" }));
     fireEvent.click(screen.getByRole("button", { name: "save" }));
+    expect(screen.getByText("flipOffWarning")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "flipConfirm" }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0]).toMatchObject({
       adminAssigned: false,
       options: [{ label: "מורה", permissions: [] }],
     });
+  });
+});
+
+describe("CategoryEditor implied permission", () => {
+  afterEach(cleanup);
+
+  it("shows booking as included once managing is ticked", () => {
+    const initial = { ...ROLE, adminAssigned: true, options: [{ ...ROLE.options[0], permissions: ["rooms.manage" as const] }] };
+    render(<CategoryEditor initial={initial} isNew={false} onSave={vi.fn()} onCancel={vi.fn()} />);
+    const book = screen.getByRole("checkbox", { name: /rooms.book/ });
+    expect(book).toBeChecked();
+    expect(book).toBeDisabled();
   });
 });
 

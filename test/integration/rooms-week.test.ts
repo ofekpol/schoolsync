@@ -82,6 +82,13 @@ describe.skipIf(skipIfNoTestDb)("rooms guard and school week", () => {
       .values({ schoolId: testSchoolA, roomId, academicYearId: yearId, day: 0, period: 6, label: "ז1", createdBy: staff.id })
       .returning();
     await expect(saveWeek(testSchoolA, withoutSundaySix)).rejects.toEqual(new RoomsError("period_in_use"));
+    getStaffUserMock.mockResolvedValue(staff);
+    const refused = await PUT(jsonRequest("/api/v1/rooms/week", "PUT", { week: withoutSundaySix }));
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({
+      error: "period_in_use",
+      details: { blockers: [{ day: 0, period: 6, room: expect.any(String), label: "ז1" }] },
+    });
 
     await testDb!.delete(roomWeeklySlots).where(eq(roomWeeklySlots.id, slot.id));
     // 2099-01-04 is a Sunday, always in the future.

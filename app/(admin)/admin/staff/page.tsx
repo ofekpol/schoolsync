@@ -5,6 +5,7 @@ import { getStaffUser } from "@/lib/auth/session";
 import { isDemoUser } from "@/lib/auth/demo-guard";
 import { listStaffUsers } from "@/lib/db/staff";
 import { getSchoolById } from "@/lib/db/schools";
+import { hasService } from "@/lib/services";
 import { listInvitesForSchool } from "@/lib/db/invites";
 import { listPendingRegistrations } from "@/lib/db/pending";
 import { listEventTypes } from "@/lib/admin/event-types";
@@ -62,7 +63,7 @@ export default async function AdminStaffPage({
         </p>
       )}
       <StaffTable initialStaff={staff} eventTypes={eventTypes} readOnly={demo}
-        categories={categories} labels={labels} />
+        categories={categories} labels={labels} roomsEnabled={school ? hasService(school, "rooms") : false} />
     </div>
   );
 

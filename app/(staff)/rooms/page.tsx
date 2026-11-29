@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -9,12 +8,13 @@ import { formatCalendarDate, jerusalemDateString } from "@/lib/datetime";
 import { hasPermission } from "@/lib/permissions";
 import { listMyBookings } from "@/lib/rooms/bookings";
 import { getDay } from "@/lib/rooms/occupancy";
-import { dayOfDate } from "@/lib/rooms/week-schema";
+import { dayOfDate, periodRangeTimes } from "@/lib/rooms/week-schema";
 import { getWeek } from "@/lib/rooms/week";
 import type { SchoolUser } from "@/lib/rooms/guard";
 import { DayQuerySchema } from "@/lib/validations/rooms";
 import { RoomsDayGrid } from "@/components/rooms/RoomsDayGrid";
 import { RoomsFilterBar, type RoomsFilters } from "@/components/rooms/RoomsFilterBar";
+import { MyBookings, type MyBookingRow } from "@/components/rooms/MyBookings";
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -54,6 +54,15 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
     getLocale(),
   ]);
   const dayPeriods = week?.days.find((d) => d.day === dayOfDate(filters.date))?.periods ?? [];
+  const myRows: MyBookingRow[] = mine.map((b) => {
+    const first = Math.min(...b.periods);
+    const last = Math.max(...b.periods);
+    return {
+      groupId: b.groupId, roomId: b.roomId, roomName: b.roomName, date: b.date, note: b.note, first, last,
+      dateLabel: formatCalendarDate(b.date, locale),
+      times: periodRangeTimes(week, b.date, first, last),
+    };
+  });
 
   return (
     <main className="space-y-6 px-4 pb-12 pt-6 md:px-6">
@@ -63,7 +72,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
           <p className="mt-1 text-sm text-neutral-600">{t("intro")}</p>
         </div>
         {canManage && (
-          <Link href="/rooms/manage" className="flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium hover:bg-neutral-50">
+          <Link href="/rooms/manage" className="sg-card flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium hover:bg-neutral-50">
             <Settings aria-hidden="true" className="size-4" />
             {t("manageLink")}
           </Link>
@@ -82,23 +91,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
 
       <section aria-labelledby="my-bookings-heading" className="space-y-2">
         <h2 id="my-bookings-heading" className="text-lg font-semibold">{t("myBookings")}</h2>
-        {mine.length === 0 ? (
-          <p className="text-sm text-neutral-500">{t("noBookings")}</p>
-        ) : (
-          <ul className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white">
-            {mine.map((booking) => (
-              <li key={booking.groupId} className="px-4 py-3 text-sm">
-                <Link href={`/rooms/${booking.roomId}?date=${booking.date}` as Route} className="font-medium hover:underline">
-                  {booking.roomName}
-                </Link>
-                <span className="text-neutral-600">
-                  {" · "}{formatCalendarDate(booking.date, locale)}{" · "}{t("periodsList", { list: booking.periods.join(", ") })}
-                </span>
-                {booking.note && <span className="block text-neutral-500">{booking.note}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
+        <MyBookings bookings={myRows} />
       </section>
     </main>
   );
@@ -111,7 +104,7 @@ function DayBody({ week, day, canManage, filtered, t }: {
   canManage: boolean;
   t: Awaited<ReturnType<typeof getTranslations<"rooms">>>;
 }) {
-  const note = (text: string) => <p className="rounded-xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{text}</p>;
+  const note = (text: string) => <p className="sg-card rounded-xl p-4 text-sm text-neutral-600">{text}</p>;
   if (!week) return note(canManage ? `${t("noWeek")} ${t("noWeekManage")}` : t("noWeek"));
   if (day.periods.length === 0) return note(t("noSchoolDay"));
   if (day.rooms.length === 0) return note(filtered ? t("noMatch") : t("noRooms"));

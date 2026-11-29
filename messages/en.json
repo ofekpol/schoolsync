@@ -171,7 +171,7 @@
       "deactivatedOnly": "Deactivated",
       "staffListLabel": "Staff list",
       "fullAccess": "Full access",
-      "viewOnly": "View only",
+      "viewOnly": "View-only for events",
       "gradeChip": "Grade {grade}",
       "noScopes": "No grades or event types chosen yet",
       "addStaff": "Add staff",
@@ -211,7 +211,9 @@
         "noScopes": "No permissions",
         "scopeCount": "{count, plural, one {1 permission} other {# permissions}}",
         "labelCount": "{count, plural, one {1 label} other {# labels}}",
-        "noLabels": "No labels"
+        "noLabels": "No labels",
+        "roomsBook": "Rooms: book",
+        "roomsManage": "Rooms: manage"
       }
     },
     "eventTypes": {
@@ -296,7 +298,7 @@
     },
     "categories": {
       "title": "Profile categories",
-      "description": "Define categories and options (for example subject, grade, role). Staff are asked to pick theirs at their next sign-in. Labels in ordinary categories only describe people; only an admin-assigned category can grant permissions.",
+      "description": "Define categories and options (e.g. subject, grade, role). Staff are asked to pick theirs at their next sign-in, except in categories an admin assigns. Labels in regular categories only describe people; only an admin-assigned category can grant permissions.",
       "demoNote": "In the demo you can view categories but not change them.",
       "listLabel": "Category list",
       "empty": "No categories yet. Until there is one, no staff member is asked to fill in a profile.",
@@ -335,8 +337,12 @@
         "rooms": {
           "book": "Book rooms",
           "manage": "Manage rooms"
-        }
-      }
+        },
+        "included": "included in managing"
+      },
+      "flipOnWarning": "Only admins will assign this category. Labels staff picked themselves will be removed, and you will need to assign them again.",
+      "flipOffWarning": "Staff will pick this category themselves. Every permission on its options will be removed, and whoever got room booking or management through it will lose it.",
+      "flipConfirm": "Yes, save"
     }
   },
   "invite": {
@@ -519,7 +525,12 @@
     "saveContinue": "Save and continue",
     "back": "Back",
     "adminAssignedNote": "Assigned by management",
-    "errorAdminAssigned": "Management assigns this category. Refresh the page and try again."
+    "errorAdminAssigned": "Management assigns this category. Refresh the page and try again.",
+    "myLabelsTitle": "My labels",
+    "introReadOnly": "Management sets these labels.",
+    "grantsBook": "room booking",
+    "grantsManage": "room management",
+    "noneAssigned": "No label assigned."
   },
   "wizard": {
     "step1": {
@@ -823,7 +834,7 @@
   },
   "rooms": {
     "title": "Rooms",
-    "intro": "What is free today and on any other day. Pick a free room and book one period or several in a row.",
+    "intro": "Which rooms are free, on every day and in every period. Pick a free room and book one period or several in a row.",
     "manageLink": "Manage rooms",
     "date": "Date",
     "prevDay": "Previous day",
@@ -849,14 +860,12 @@
     "noMatch": "No rooms match the filter.",
     "myBookings": "My upcoming bookings",
     "noBookings": "You have no upcoming bookings.",
-    "periodsList": "Periods {list}",
     "backToRooms": "Back to all rooms",
     "pickPeriods": "Pick free periods in a row",
     "note": "Note (optional)",
     "book": "Book",
     "booking": "Booking…",
-    "cancelBooking": "Cancel the booking by {name}",
-    "cancelMine": "Cancel my booking",
+    "cancelBooking": "Cancel {name}'s booking ({periods})",
     "bookedOk": "Booking saved.",
     "canceledOk": "Booking canceled.",
     "notConsecutive": "You can only book periods in a row.",
@@ -868,19 +877,21 @@
       "no_active_year": "The school has no active school year.",
       "no_week": "The school has not set its period times yet.",
       "not_yours": "You can only cancel your own bookings.",
-      "room_in_use": "Cannot archive: the room has fixed use this year or future bookings. Clear them first.",
-      "period_in_use": "Cannot remove a period that fixed use or a future booking uses. Clear them first.",
+      "room_in_use": "Cannot archive a room with fixed use this year or future bookings. Remove them first.",
+      "period_in_use": "Cannot remove a period that fixed use or a future booking uses. Cancel or move them first.",
       "duplicate_name": "A room with this name already exists.",
       "invalid_staff": "Staff member not found.",
       "demo_disabled": "Changes are off in the demo.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "periodInUseList": "Cannot remove these periods because they are in use: {list}. Cancel or move them first.",
+      "roomInUseList": "Cannot archive the room because it has {list}. Remove them first."
     },
     "manage": {
       "title": "Manage rooms",
       "intro": "Set the period times, the rooms and each room's fixed use.",
       "weekTitle": "Period times",
       "weekHint": "For each weekday: its periods and their times. Days without periods do not appear for booking.",
-      "schoolDay": "School day",
+      "schoolDay": "School on {day}",
       "addPeriod": "Add period",
       "removePeriod": "Remove period {number} on {day}",
       "start": "Start",
@@ -888,7 +899,7 @@
       "periodTimes": "Period {number}, {day}",
       "saveWeek": "Save period times",
       "saved": "Saved.",
-      "weekInvalid": "Check that every period ends after it starts.",
+      "weekInvalid": "Check that every period ends after it starts, and starts after the previous one ends.",
       "roomsTitle": "Rooms",
       "roomName": "Room name",
       "addRoom": "Add room",
@@ -910,16 +921,64 @@
       "cellEmpty": "{day}, period {number}: free. Click to set fixed use",
       "cellSlot": "{day}, period {number}: {label}",
       "editSlot": "{day}, period {number}",
-      "slotLabel": "What happens in this period (e.g. 7A science)",
+      "slotLabel": "Who uses the room (e.g. 7A science)",
       "slotStaff": "Staff member (optional)",
       "noStaff": "None",
       "saveSlot": "Save",
-      "clearSlot": "Clear fixed use",
+      "clearSlot": "Remove fixed use",
       "releaseDate": "Free on date",
-      "release": "Free on this date",
-      "releasedOn": "Free on",
+      "release": "Free",
+      "releasedOn": "Free on:",
       "undoRelease": "Undo freeing on {date}",
-      "close": "Close"
-    }
+      "close": "Close",
+      "undoChanges": "Undo changes",
+      "unsaved": "Unsaved changes",
+      "editWeek": "Edit times",
+      "daySummary": "{day} {count, plural, one {1 period} other {# periods}} ({times})",
+      "added": "{name} added.",
+      "renamed": "Name updated.",
+      "moved": "{name} moved.",
+      "archived": "{name} archived.",
+      "slotsCaption": "Fixed use of {room}",
+      "releasedCount": "{count, plural, one {freed on 1 date} other {freed on # dates}}",
+      "editSlotIn": "{room} · {day}, period {number}",
+      "pickCell": "Pick a cell in the table to set, clear or free it.",
+      "wrongWeekday": "The chosen date is not a {day}.",
+      "releasedOk": "Freed on {date}.",
+      "clearConfirm": "Remove the fixed use “{label}” from every week?",
+      "cleared": "Fixed use removed.",
+      "releaseTitle": "Free once",
+      "releaseHint": "Free this period on one date so it can be booked. Only {day} dates.",
+      "otherDate": "Another date",
+      "undoConfirm": "Bring back the fixed use on {date}?",
+      "undoYes": "Yes, bring back",
+      "undone": "Freeing undone."
+    },
+    "over": "Ended",
+    "releasedTag": "Freed today",
+    "cellOver": "{room}, period {period}: ended",
+    "cellWeekly": "{room}, period {period}: fixed use, {label}",
+    "cellBooked": "{room}, period {period}: booked by {name}",
+    "searchHint": "e.g. lab",
+    "loading": "Loading rooms…",
+    "keep": "No",
+    "cancel": "Cancel",
+    "cancelYes": "Yes, cancel",
+    "cancelQuestionMine": "Cancel your booking of {room}, {periods}?",
+    "cancelQuestionOther": "Cancel {name}'s booking, {periods}?",
+    "cancelMineRange": "Cancel my booking ({periods})",
+    "periodRange": "{count, plural, one {period {first}} other {periods {first}–{last}}}",
+    "summary": "{room} · {date} · {periods} ({times})",
+    "pickHint": "Pick one free period, or several in a row.",
+    "dayTitle": "Periods on this day",
+    "bookedBy": "Booked by {name}",
+    "bookedByMe": "Booked by you",
+    "nothingToBook": "No free periods to book on this day.",
+    "blockerAt": "{day}, period {period}",
+    "blockerOnDate": "{date}, period {period}",
+    "blockerBooking": "{when}: a booking in {room}",
+    "blockerWeekly": "{when}: {room} ({label})",
+    "blockerWeeklyShort": "fixed use on {when} ({label})",
+    "blockerBookingShort": "a booking on {when}"
   }
 }

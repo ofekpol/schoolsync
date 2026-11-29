@@ -88,10 +88,16 @@ describe.skipIf(skipIfNoTestDb)("rooms CRUD", () => {
     });
 
     const other = (await (await create("אולם")).json()) as { id: string };
-    await testDb!.insert(roomBookings).values({
-      schoolId: testSchoolA, roomId: other.id, groupId: randomUUID(), date: "2099-01-04", period: 1, staffUserId: staff.id,
+    const groupId = randomUUID();
+    await testDb!.insert(roomBookings).values([1, 2].map((period) => ({
+      schoolId: testSchoolA, roomId: other.id, groupId, date: "2099-01-04", period, staffUserId: staff.id,
+    })));
+    const busy = await DELETE(jsonRequest(`/api/v1/rooms/${other.id}`, "DELETE"), ctx(other.id));
+    expect(busy.status).toBe(409);
+    expect(await busy.json()).toEqual({
+      error: "room_in_use",
+      details: { weekly: [], bookings: [{ date: "2099-01-04", first: 1, last: 2, name: staff.fullName }] },
     });
-    expect((await DELETE(jsonRequest(`/api/v1/rooms/${other.id}`, "DELETE"), ctx(other.id))).status).toBe(409);
   });
 
   it("archives an unused room and frees its name", async () => {

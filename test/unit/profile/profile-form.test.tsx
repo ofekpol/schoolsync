@@ -142,4 +142,17 @@ describe("ProfileForm", () => {
     render(<ProfileForm categories={[ROLE_ONLY]} selected={["teacher"]} submitUrl="/x" lockAdminAssigned />);
     expect(screen.queryByRole("button", { name: "save" })).toBeNull();
   });
+
+  it("asks before cancelling the future bookings of someone losing their booking label", async () => {
+    const onSaved = vi.fn();
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: "future_bookings", count: 2 }), { status: 409 }));
+    render(<ProfileForm categories={[SUBJECT]} selected={[]} submitUrl="/api/v1/admin/staff/x/labels" onSaved={onSaved} />);
+    fireEvent.click(screen.getByRole("button", { name: "save" }));
+    await waitFor(() => expect(screen.getByText("futureBookingsWarning")).toBeInTheDocument());
+    expect(onSaved).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "futureBookingsConfirm" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ optionIds: [], cancelFutureBookings: true });
+  });
 });

@@ -32,6 +32,11 @@ vi.mock("@/lib/profile/staff-labels", () => {
   };
 });
 
+vi.mock("@/lib/rooms/revoke", () => ({
+  bookingsOrphanedBy: async () => null,
+  cancelOrphanedBookings: async () => undefined,
+}));
+
 import { GET, PUT } from "@/app/api/v1/profile/route";
 import { PUT as PUT_ADMIN } from "@/app/api/v1/admin/staff/[id]/labels/route";
 import { ProfileValidationError } from "@/lib/profile/staff-labels";

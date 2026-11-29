@@ -30,7 +30,13 @@ export function useRoomsErrorText(): (error: string, details?: RoomsErrorDetails
     if (error === "room_in_use" && details && "weekly" in details) {
       const list = [
         ...details.weekly.map((w) => t("blockerWeeklyShort", { when: at(w.day, w.period), label: w.label })),
-        ...details.bookings.map((b) => t("blockerBookingShort", { when: t("blockerOnDate", { date: shortDate(b.date), period: b.period }) })),
+        ...details.bookings.map((b) =>
+          t("blockerBookingBy", {
+            name: b.name,
+            date: shortDate(b.date),
+            periods: t("periodRange", { first: b.first, last: b.last, count: b.last - b.first + 1 }),
+          }),
+        ),
       ];
       return t("errors.roomInUseList", { list: list.join("; ") });
     }

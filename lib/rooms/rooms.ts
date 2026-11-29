@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, gte, isNull, sql } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
+import { staffUsers } from "@/lib/db/schema";
 import { roomBookings, roomWeeklySlots, rooms } from "@/lib/db/schema-rooms";
 import { jerusalemDateString } from "@/lib/datetime";
 import type { Room } from "@/lib/validations/rooms";
@@ -88,10 +89,17 @@ export async function archiveRoom(schoolId: string, id: string): Promise<boolean
           .limit(MAX_LISTED)
       : [];
     const bookings = await tx
-      .selectDistinct({ date: roomBookings.date, period: roomBookings.period })
+      .select({
+        date: roomBookings.date,
+        first: sql<number>`min(${roomBookings.period})::int`,
+        last: sql<number>`max(${roomBookings.period})::int`,
+        name: staffUsers.fullName,
+      })
       .from(roomBookings)
+      .innerJoin(staffUsers, eq(staffUsers.id, roomBookings.staffUserId))
       .where(and(eq(roomBookings.roomId, id), gte(roomBookings.date, today), isNull(roomBookings.canceledAt)))
-      .orderBy(asc(roomBookings.date), asc(roomBookings.period))
+      .groupBy(roomBookings.groupId, roomBookings.date, staffUsers.fullName)
+      .orderBy(asc(roomBookings.date), sql`min(${roomBookings.period})`)
       .limit(MAX_LISTED);
     if (weekly.length > 0 || bookings.length > 0) throw new RoomsError("room_in_use", { weekly, bookings });
     await tx.update(rooms).set({ archivedAt: new Date() }).where(eq(rooms.id, id));

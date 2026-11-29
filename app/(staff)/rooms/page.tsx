@@ -4,11 +4,11 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Settings } from "lucide-react";
 import { getStaffUser } from "@/lib/auth/session";
 import { requireService } from "@/lib/auth/service-guard";
-import { formatCalendarDate, jerusalemDateString } from "@/lib/datetime";
+import { formatCalendarDate, jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import { hasPermission } from "@/lib/permissions";
 import { listMyBookings } from "@/lib/rooms/bookings";
 import { getDay } from "@/lib/rooms/occupancy";
-import { dayOfDate, periodRangeTimes } from "@/lib/rooms/week-schema";
+import { dayOfDate, firstOpenSchoolDate, periodRangeTimes } from "@/lib/rooms/week-schema";
 import { getWeek } from "@/lib/rooms/week";
 import type { SchoolUser } from "@/lib/rooms/guard";
 import { DayQuerySchema } from "@/lib/validations/rooms";
@@ -18,15 +18,15 @@ import { MyBookings, type MyBookingRow } from "@/components/rooms/MyBookings";
 
 type Search = Record<string, string | string[] | undefined>;
 
-/** URL query → filters; anything malformed falls back to "today, no filter". */
-function parseFilters(search: Search, today: string): RoomsFilters {
+/** URL query → filters; anything malformed falls back to `defaultDate` with no filter. */
+function parseFilters(search: Search, defaultDate: string): RoomsFilters {
   const flat = Object.fromEntries(
     Object.entries(search).map(([key, value]) => [key, Array.isArray(value) ? value.join(",") : value]),
   );
   const parsed = DayQuerySchema.safeParse(flat);
   const query = parsed.success ? parsed.data : {};
   return {
-    date: query.date ?? today,
+    date: query.date ?? defaultDate,
     periods: query.periods ?? [],
     freeOnly: query.free === "1",
     mine: query.mine === "1",
@@ -43,10 +43,15 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
   if (!(await hasPermission(user, "rooms.book"))) notFound();
   const schoolUser = user as SchoolUser;
 
-  const today = jerusalemDateString(new Date());
-  const filters = parseFilters(await searchParams, today);
-  const [week, day, mine, canManage, t, locale] = await Promise.all([
-    getWeek(user.schoolId),
+  const now = new Date();
+  const today = jerusalemDateString(now);
+  const week = await getWeek(user.schoolId);
+  // After the school day is over (or on a day off), open on the next day the school meets.
+  const openDate = week ? firstOpenSchoolDate(week, today, jerusalemTimeString(now)) : today;
+  const search = await searchParams;
+  const filters = parseFilters(search, openDate);
+  const movedAhead = !search.date && openDate !== today;
+  const [day, mine, canManage, t, locale] = await Promise.all([
     getDay(user.schoolId, filters.date, { ...filters }, user.id),
     listMyBookings(schoolUser, today),
     hasPermission(user, "rooms.manage"),
@@ -84,8 +89,9 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
       <section aria-labelledby="rooms-day-heading" className="space-y-3">
         <h2 id="rooms-day-heading" className="text-lg font-semibold">
           {formatCalendarDate(filters.date, locale)}
-          {filters.date === today && <span className="ms-2 text-sm font-normal text-neutral-500">({t("today")})</span>}
+          {filters.date === today && <span className="ms-2 text-sm font-normal text-neutral-500"><span className="sr-only">, </span>{t("today")}</span>}
         </h2>
+        {movedAhead && <p className="text-sm text-neutral-600">{t("movedAhead")}</p>}
         <DayBody week={week !== null} day={day} canManage={canManage} filtered={filters.freeOnly || filters.mine || filters.q !== ""} t={t} />
       </section>
 

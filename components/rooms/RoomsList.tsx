@@ -23,12 +23,13 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const busy = useRef(false);
-  const renameTrigger = useRef<HTMLButtonElement | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   /** Runs one change; buttons stay enabled (aria-disabled guards) so keyboard focus is never dropped. */
   async function run(roomId: string | null, url: string, method: string, body: unknown, okText: string): Promise<boolean> {
     if (busy.current) return false;
     busy.current = true;
+    setFeedback(null);
     const result = await roomsFetch(url, method, body);
     busy.current = false;
     setFeedback(result.ok ? { roomId, error: false, text: okText } : { roomId, error: true, text: errorText(result.error, result.details) });
@@ -49,9 +50,13 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
     if (ok) closeRename();
   }
 
+  /** Back to the room's pencil button: the form replaced it, so find it again once the row re-renders. */
   function closeRename() {
+    const roomId = editing?.id;
     setEditing(null);
-    requestAnimationFrame(() => renameTrigger.current?.focus());
+    requestAnimationFrame(() =>
+      listRef.current?.querySelector<HTMLButtonElement>(`[data-rename="${roomId}"]`)?.focus(),
+    );
   }
 
   function move(index: number, by: -1 | 1) {
@@ -64,7 +69,7 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
 
   const rowFeedback = (roomId: string | null) =>
     feedback && feedback.roomId === roomId ? (
-      <p role={feedback.error ? "alert" : "status"} className={feedback.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>
+      <p id={roomId ? `room-feedback-${roomId}` : undefined} role={feedback.error ? "alert" : "status"} className={feedback.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>
         {feedback.text}
       </p>
     ) : null;
@@ -74,12 +79,14 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
       {rooms.length === 0 ? (
         <p className="text-sm text-neutral-500">{t("manage.noRooms")}</p>
       ) : (
-        <ul aria-label={t("manage.roomsTitle")} className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white">
+        <ul ref={listRef} aria-label={t("manage.roomsTitle")} className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white">
           {rooms.map((room, index) => (
             <li key={room.id} className="space-y-1 px-3 py-2">
               {editing?.id === room.id ? (
                 <form onSubmit={rename} className="flex flex-wrap items-center gap-2" onKeyDown={(e) => { if (e.key === "Escape") closeRename(); }}>
-                  <input aria-label={t("manage.renameRoom", { name: room.name })} value={editing.name} onChange={(e) => setEditing({ id: room.id, name: e.target.value })} required maxLength={60} autoFocus className={`${INPUT} min-w-40 grow`} />
+                  <input aria-label={t("manage.renameRoom", { name: room.name })} value={editing.name}
+                    aria-invalid={feedback?.roomId === room.id && feedback.error}
+                    aria-describedby={feedback?.roomId === room.id ? `room-feedback-${room.id}` : undefined} onChange={(e) => setEditing({ id: room.id, name: e.target.value })} required maxLength={60} autoFocus className={`${INPUT} min-w-40 grow`} />
                   <button type="submit" className="sg-button-primary rounded-md px-3 py-1.5 text-sm">{t("manage.save")}</button>
                   <button type="button" onClick={closeRename} className="rounded-md px-2 py-1.5 text-sm hover:bg-neutral-100">{t("manage.cancel")}</button>
                 </form>
@@ -92,8 +99,8 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
                   <button type="button" aria-disabled={index === rooms.length - 1} aria-label={t("manage.moveDown", { name: room.name })} onClick={() => move(index, 1)} className={ICON_BUTTON}>
                     <ChevronDown aria-hidden="true" className="size-4" />
                   </button>
-                  <button type="button" aria-label={t("manage.renameRoom", { name: room.name })} className={ICON_BUTTON}
-                    onClick={(e) => { renameTrigger.current = e.currentTarget; setFeedback(null); setEditing({ id: room.id, name: room.name }); }}>
+                  <button type="button" data-rename={room.id} aria-label={t("manage.renameRoom", { name: room.name })} className={ICON_BUTTON}
+                    onClick={() => { setFeedback(null); setEditing({ id: room.id, name: room.name }); }}>
                     <Pencil aria-hidden="true" className="size-4" />
                   </button>
                   <ConfirmButton
@@ -105,7 +112,7 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
                       // The row disappears on success, so its message moves under the list.
                       if (await run(room.id, `/api/v1/rooms/${room.id}`, "DELETE", undefined, text)) setFeedback({ roomId: null, error: false, text });
                     }}
-                    className="p-1.5"
+                    className="p-1.5 text-neutral-600 hover:text-red-700 focus-visible:text-red-700"
                   >
                     <Archive aria-hidden="true" className="size-4" />
                   </ConfirmButton>

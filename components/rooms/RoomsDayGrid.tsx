@@ -56,7 +56,9 @@ function CellBody({ cell, t }: { cell: Cell; t: T }) {
 
 function cellLabel(cell: Cell, room: string, t: T): string {
   if (cell.state === "free") {
-    return cell.over ? t("cellOver", { room, period: cell.period }) : t("bookThis", { room, period: cell.period });
+    if (cell.over) return t("cellOver", { room, period: cell.period });
+    const label = t("bookThis", { room, period: cell.period });
+    return cell.released ? `${label}, ${t("releasedTag")}` : label;
   }
   if (cell.state === "weekly") return t("cellWeekly", { room, period: cell.period, label: cell.label });
   return t("cellBooked", { room, period: cell.period, name: cell.staffName });
@@ -139,7 +141,7 @@ export async function RoomsDayGrid({ day }: { day: DayView }) {
                     date={day.date}
                     t={t}
                     header={
-                      <span className="flex w-full justify-between gap-1 text-[11px] text-current/70">
+                      <span className="flex w-full justify-between gap-1 text-xs text-current/70">
                         <span>{t("period", { number: cell.period })}</span>
                         <Times p={timesOf(cell.period)} />
                       </span>

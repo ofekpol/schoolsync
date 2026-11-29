@@ -159,3 +159,24 @@ export async function listMyBookings(user: SchoolUser, fromDate: string): Promis
   }
   return [...groups.values()];
 }
+
+/** How many of the staff member's bookings (groups) are still ahead, from `fromDate` on. */
+export async function countFutureBookings(schoolId: string, staffUserId: string, fromDate: string): Promise<number> {
+  const rows = await withSchool(schoolId, (tx) =>
+    tx
+      .selectDistinct({ groupId: roomBookings.groupId })
+      .from(roomBookings)
+      .where(and(eq(roomBookings.staffUserId, staffUserId), gte(roomBookings.date, fromDate), isNull(roomBookings.canceledAt))),
+  );
+  return rows.length;
+}
+
+/** Cancels every booking of the staff member from `fromDate` on (they lost the right to book). */
+export function cancelFutureBookings(schoolId: string, staffUserId: string, fromDate: string, by: string): Promise<void> {
+  return withSchool(schoolId, async (tx) => {
+    await tx
+      .update(roomBookings)
+      .set({ canceledAt: new Date(), canceledBy: by })
+      .where(and(eq(roomBookings.staffUserId, staffUserId), gte(roomBookings.date, fromDate), isNull(roomBookings.canceledAt)));
+  });
+}

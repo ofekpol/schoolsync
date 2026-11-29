@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Cell } from "@/lib/rooms/day";
@@ -46,6 +46,7 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const bookable = !readOnly && cells.some((c) => c.state === "free" && !c.over);
   const sorted = [...picked].sort((a, b) => a - b);
   const valid = sorted.length > 0 && isConsecutive(sorted);
@@ -58,6 +59,8 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
     setStatus(null);
     const result = await roomsFetch(url, method, body);
     setBusy(false);
+    // The row that was acted on may disappear, so the outcome takes focus.
+    requestAnimationFrame(() => statusRef.current?.focus());
     if (!result.ok) return setStatus({ kind: "error", text: t(`errors.${result.error}`) });
     setPicked([]);
     setNote("");
@@ -80,7 +83,8 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
         room: roomName,
         date: dateLabel,
         periods: range({ first: sorted[0], last: sorted.at(-1)! }),
-        times: `${timesOf(sorted[0]).start}–${timesOf(sorted.at(-1)!).end}`,
+        // Isolated so the time range reads left to right inside the Hebrew sentence.
+        times: `⁦${timesOf(sorted[0]).start}–${timesOf(sorted.at(-1)!).end}⁩`,
       })
     : null;
 
@@ -119,7 +123,7 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
           </button>
         </div>
       )}
-      <p role={status?.kind === "error" ? "alert" : "status"} className={cn("text-sm", status?.kind === "error" ? "text-red-700" : "text-emerald-800")}>
+      <p ref={statusRef} tabIndex={-1} role={status?.kind === "error" ? "alert" : "status"} className={cn("text-sm outline-none", status?.kind === "error" ? "text-red-700" : "text-emerald-800")}>
         {status?.text}
       </p>
     </form>

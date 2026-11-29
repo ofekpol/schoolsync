@@ -49,6 +49,7 @@ export function MyBookings({ bookings }: { bookings: MyBookingRow[] }) {
                 {b.note && <span className="block text-neutral-500">{b.note}</span>}
               </div>
               <ConfirmButton
+                label={t("cancelBookingIn", { room: b.roomName, date: b.dateLabel, periods })}
                 question={t("cancelQuestionMine", { room: b.roomName, periods })}
                 confirmLabel={t("cancelYes")}
                 onConfirm={() => cancel(b.groupId)}

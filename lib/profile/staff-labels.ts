@@ -164,3 +164,15 @@ export function isActiveStaffOfSchool(schoolId: string, staffUserId: string): Pr
     return rows.length > 0;
   });
 }
+
+/** The role of an active staff member of this school, or null (RLS hides every other school's). */
+export function getActiveStaffRole(schoolId: string, staffUserId: string): Promise<"editor" | "admin" | "viewer" | null> {
+  return withSchool(schoolId, async (tx) => {
+    const [row] = await tx
+      .select({ role: staffUsers.role })
+      .from(staffUsers)
+      .where(and(eq(staffUsers.id, staffUserId), eq(staffUsers.status, "active")))
+      .limit(1);
+    return row?.role ?? null;
+  });
+}

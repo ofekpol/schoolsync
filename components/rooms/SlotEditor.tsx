@@ -99,7 +99,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           <button type="submit" disabled={busy} className="sg-button-primary rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50">{t("manage.saveSlot")}</button>
           {slot && (
             <ConfirmButton question={t("manage.clearConfirm", { label: slot.label })} confirmLabel={t("manage.clearSlot")} disabled={busy}
-              onConfirm={() => run(`/api/v1/rooms/slots/${slot.id}`, "DELETE", undefined, t("manage.cleared"), true)} className="text-sm">
+              onConfirm={() => run(`/api/v1/rooms/slots/${slot.id}`, "DELETE", undefined, t("manage.cleared"))} className="text-sm">
               {t("manage.clearSlot")}
             </ConfirmButton>
           )}

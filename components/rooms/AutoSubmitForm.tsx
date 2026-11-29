@@ -20,6 +20,15 @@ export function AutoSubmitForm({ action, className, children }: { action: string
   const formRef = useRef<HTMLFormElement>(null);
   const dateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Fields left out of the URL are disabled just before submit; a page restored by Back must get them back.
+  useEffect(() => {
+    const enable = () => formRef.current?.querySelectorAll("input:disabled").forEach((input) => {
+      (input as HTMLInputElement).disabled = false;
+    });
+    window.addEventListener("pageshow", enable);
+    return () => window.removeEventListener("pageshow", enable);
+  }, []);
+
   useEffect(() => {
     let key: string | null = null;
     try {

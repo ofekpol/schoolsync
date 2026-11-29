@@ -341,7 +341,7 @@
         "included": "כלול בניהול"
       },
       "flipOnWarning": "הקטגוריה תהפוך לשיוך על ידי מנהל/ת בלבד. {count, plural, =0 {אף איש צוות לא בחר בה עדיין.} one {הבחירה של איש צוות אחד תימחק, ותצטרכו לשייך אותה מחדש.} other {הבחירות של # אנשי צוות יימחקו, ותצטרכו לשייך אותן מחדש.}}",
-      "flipOffWarning": "הקטגוריה תהפוך לבחירה חופשית: ההרשאות של כל האפשרויות בה יוסרו. {count, plural, =0 {אף איש צוות לא מחזיק בה כרגע.} one {איש צוות אחד יאבד את ההרשאות שקיבל דרכה.} other {# אנשי צוות יאבדו את ההרשאות שקיבלו דרכה.}} אנשי צוות שעוד לא מילאו פרופיל יתבקשו לבחור בה בכניסה הבאה.",
+      "flipOffWarning": "הקטגוריה תהפוך לבחירה חופשית: ההרשאות של כל האפשרויות בה יוסרו. {count, plural, =0 {אף איש צוות לא מחזיק בה כרגע.} one {איש צוות אחד יאבד את ההרשאות שקיבל דרכה.} other {# אנשי צוות יאבדו את ההרשאות שקיבלו דרכה.}} אנשי צוות שעוד לא מילאו פרופיל יתבקשו לבחור בה בפעם הבאה שייכנסו לאפליקציה.",
       "flipConfirm": "כן, לשמור",
       "flipKeep": "לא"
     }
@@ -532,8 +532,8 @@
     "grantsBook": "הזמנת חדרים",
     "grantsManage": "ניהול חדרים",
     "noneAssigned": "לא שויך תיוג.",
-    "futureBookingsWarning": "{count, plural, one {לאיש הצוות יש הזמנת חדר עתידית אחת} other {לאיש הצוות יש # הזמנות חדרים עתידיות}}. בלי התיוג הזה לא יוכל לראות או לבטל אותן, ולכן הן יבוטלו.",
-    "futureBookingsConfirm": "להסיר את התיוג ולבטל את ההזמנות",
+    "futureBookingsWarning": "{count, plural, one {לאיש הצוות יש הזמנת חדר עתידית אחת. בלי התיוג לא תהיה אליה גישה, ולכן היא תבוטל.} other {לאיש הצוות יש # הזמנות חדרים עתידיות. בלי התיוג לא תהיה אליהן גישה, ולכן הן יבוטלו.}}",
+    "futureBookingsConfirm": "{count, plural, one {להסיר את התיוג ולבטל את ההזמנה} other {להסיר את התיוג ולבטל את ההזמנות}}",
     "futureBookingsKeep": "לא, להשאיר"
   },
   "wizard": {
@@ -972,7 +972,7 @@
     "cancelQuestionMine": "לבטל את ההזמנה שלך ב{room}, {periods}?",
     "cancelQuestionOther": "לבטל את ההזמנה של {name}, {periods}?",
     "cancelMineRange": "ביטול ההזמנה שלי ({periods})",
-    "periodRange": "{count, plural, one {שיעור {first}} other {שיעורים \u2066{first}–{last}\u2069}}",
+    "periodRange": "{count, plural, one {שיעור {first}} other {שיעורים ⁦{first}–{last}⁩}}",
     "summary": "{room} · {date} · {periods} ({times})",
     "pickHint": "בחרו שיעור פנוי אחד, או כמה שיעורים ברצף.",
     "dayTitle": "השיעורים ביום הזה",
@@ -985,7 +985,7 @@
     "blockerWeekly": "{when}: {room} ({label})",
     "blockerWeeklyShort": "שימוש קבוע ב{when} ({label})",
     "blockerBookingShort": "הזמנה ב־{when}",
-    "movedAhead": "היום כבר אין שיעורים, אז מוצג יום הלימודים הבא.",
+    "movedAhead": "השיעורים של היום הסתיימו, לכן מוצג יום הלימודים הבא.",
     "cancelBookingIn": "ביטול ההזמנה ב{room}, {date}, {periods}",
     "blockerBookingBy": "הזמנה של {name} ב־{date}, {periods}"
   }

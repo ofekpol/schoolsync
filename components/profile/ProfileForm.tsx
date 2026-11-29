@@ -153,7 +153,7 @@ export function ProfileForm({
           <div className="flex flex-wrap gap-2">
             <button type="button" autoFocus onClick={(e) => void submit(e, true)}
               className="rounded-full bg-red-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-red-800">
-              {t("futureBookingsConfirm")}
+              {t("futureBookingsConfirm", { count: futureBookings })}
             </button>
             <button type="button" onClick={() => setFutureBookings(null)}
               className="rounded-full px-3 py-1.5 text-sm hover:bg-white">

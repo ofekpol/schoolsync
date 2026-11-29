@@ -341,7 +341,7 @@
         "included": "included in managing"
       },
       "flipOnWarning": "Only admins will assign this category. {count, plural, =0 {No staff member has picked it yet.} one {One staff member's pick will be removed and must be assigned again.} other {# staff members' picks will be removed and must be assigned again.}}",
-      "flipOffWarning": "Staff will pick this category themselves, and every permission on its options is removed. {count, plural, =0 {Nobody holds it right now.} one {One staff member loses the permissions it gave.} other {# staff members lose the permissions it gave.}} Staff who haven't filled their profile will be asked to pick it at their next sign-in.",
+      "flipOffWarning": "Staff will pick this category themselves, and every permission on its options is removed. {count, plural, =0 {Nobody holds it right now.} one {One staff member loses the permissions it gave.} other {# staff members lose the permissions it gave.}} Staff who haven't filled their profile will be asked to pick it the next time they open the app.",
       "flipConfirm": "Yes, save",
       "flipKeep": "No"
     }
@@ -532,8 +532,8 @@
     "grantsBook": "room booking",
     "grantsManage": "room management",
     "noneAssigned": "No label assigned.",
-    "futureBookingsWarning": "{count, plural, one {This person has a future room booking} other {This person has # future room bookings}}. Without this label they can't see or cancel them, so they will be cancelled.",
-    "futureBookingsConfirm": "Remove the label and cancel the bookings",
+    "futureBookingsWarning": "{count, plural, one {This person has a future room booking. Without the label they can't reach it, so it will be cancelled.} other {This person has # future room bookings. Without the label they can't reach them, so they will be cancelled.}}",
+    "futureBookingsConfirm": "{count, plural, one {Remove the label and cancel the booking} other {Remove the label and cancel the bookings}}",
     "futureBookingsKeep": "No, keep"
   },
   "wizard": {
@@ -972,7 +972,7 @@
     "cancelQuestionMine": "Cancel your booking of {room}, {periods}?",
     "cancelQuestionOther": "Cancel {name}'s booking, {periods}?",
     "cancelMineRange": "Cancel my booking ({periods})",
-    "periodRange": "{count, plural, one {period {first}} other {periods \u2066{first}–{last}\u2069}}",
+    "periodRange": "{count, plural, one {period {first}} other {periods ⁦{first}–{last}⁩}}",
     "summary": "{room} · {date} · {periods} ({times})",
     "pickHint": "Pick one free period, or several in a row.",
     "dayTitle": "Periods on this day",
@@ -985,7 +985,7 @@
     "blockerWeekly": "{when}: {room} ({label})",
     "blockerWeeklyShort": "fixed use on {when} ({label})",
     "blockerBookingShort": "a booking on {when}",
-    "movedAhead": "No more periods today, so the next school day is shown.",
+    "movedAhead": "Today's periods are over, so the next school day is shown.",
     "cancelBookingIn": "Cancel the booking of {room}, {date}, {periods}",
     "blockerBookingBy": "a booking by {name} on {date}, {periods}"
   }

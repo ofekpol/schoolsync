@@ -82,7 +82,10 @@ describe.skipIf(skipIfNoTestDb)("rooms CRUD", () => {
     });
     const blocked = await DELETE(jsonRequest(`/api/v1/rooms/${room.id}`, "DELETE"), ctx(room.id));
     expect(blocked.status).toBe(409);
-    expect(await blocked.json()).toEqual({ error: "room_in_use" });
+    expect(await blocked.json()).toEqual({
+      error: "room_in_use",
+      details: { weekly: [{ day: 0, period: 1, label: "ז1" }], bookings: [] },
+    });
 
     const other = (await (await create("אולם")).json()) as { id: string };
     await testDb!.insert(roomBookings).values({

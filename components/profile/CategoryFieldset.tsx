@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { useTranslations } from "next-intl";
-import { Check } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ProfileCategory } from "@/lib/validations/profile";
 
@@ -46,7 +46,8 @@ export function CategoryFieldset({ category, picked, onToggle, className, locked
             {category.name}
           </span>
           {locked && (
-            <span className="rounded-full bg-[var(--sg-hairline-2)] px-2 py-0.5 text-xs font-medium text-[var(--sg-ink-mute)]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--sg-hairline-2)] px-2 py-0.5 text-xs font-medium text-[var(--sg-ink-mute)]">
+              <Lock aria-hidden className="size-3" />
               {t("adminAssignedNote")}
             </span>
           )}
@@ -60,14 +61,16 @@ export function CategoryFieldset({ category, picked, onToggle, className, locked
               {t("required")}
             </span>
           )}
-          {category.multiSelect && (
+          {category.multiSelect && !locked && (
             <span className="text-xs text-[var(--sg-ink-soft)]">
               {count > 0 ? t("selectedCount", { count }) : t("multiHint")}
             </span>
           )}
         </span>
       </legend>
-      {category.options.length === 0 ? (
+      {locked ? (
+        <LockedOptions category={category} picked={picked} />
+      ) : category.options.length === 0 ? (
         <p className="clear-both pt-3 text-sm text-[var(--sg-ink-soft)]">{t("noOptions")}</p>
       ) : (
         <div className="clear-both flex flex-wrap gap-2 pt-4">
@@ -78,6 +81,7 @@ export function CategoryFieldset({ category, picked, onToggle, className, locked
               <Check aria-hidden strokeWidth={2.5}
                 className="hidden size-3.5 text-[var(--sg-studio-blue)] group-has-checked:block" />
               {option.label}
+              <Grants permissions={option.permissions} />
             </label>
           ))}
           {!category.multiSelect && !category.required && (
@@ -90,5 +94,30 @@ export function CategoryFieldset({ category, picked, onToggle, className, locked
         </div>
       )}
     </fieldset>
+  );
+}
+
+/** "· הזמנת חדרים" after an option that grants a power, so admins see what a label does. */
+function Grants({ permissions }: { permissions: ProfileCategory["options"][number]["permissions"] }) {
+  const t = useTranslations("profile");
+  if (permissions.length === 0) return null;
+  const key = permissions.includes("rooms.manage") ? "grantsManage" : "grantsBook";
+  return <span className="text-xs font-normal text-[var(--sg-ink-soft)]">· {t(key)}</span>;
+}
+
+/** An admin-assigned category on one's own profile: what is assigned, as plain read-only tags. */
+function LockedOptions({ category, picked }: { category: ProfileCategory; picked: Set<string> }) {
+  const t = useTranslations("profile");
+  const held = category.options.filter((o) => picked.has(o.id));
+  if (held.length === 0) return <p className="clear-both pt-3 text-sm text-[var(--sg-ink-soft)]">{t("noneAssigned")}</p>;
+  return (
+    <ul className="clear-both flex flex-wrap gap-2 pt-4">
+      {held.map((option) => (
+        <li key={option.id} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--sg-hairline-2)] px-4 text-sm font-medium text-[var(--sg-ink)]">
+          {option.label}
+          <Grants permissions={option.permissions} />
+        </li>
+      ))}
+    </ul>
   );
 }

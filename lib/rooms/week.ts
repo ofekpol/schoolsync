@@ -1,10 +1,10 @@
 import "server-only";
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, isNull } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
-import { roomBookings, roomWeeklySlots, roomsWeek } from "@/lib/db/schema-rooms";
+import { roomBookings, roomWeeklySlots, rooms, roomsWeek } from "@/lib/db/schema-rooms";
 import { jerusalemDateString } from "@/lib/datetime";
-import { RoomsError } from "./errors";
+import { RoomsError, type PeriodBlocker } from "./errors";
 import { dayOfDate, type Week } from "./week-schema";
 
 export { WeekSchema, dayOfDate, periodOf, type Week } from "./week-schema";
@@ -34,7 +34,8 @@ export async function saveWeek(schoolId: string, week: Week): Promise<void> {
     const used = await usedCells(tx, yearId, today);
     const has = (day: number, period: number) =>
       week.days.some((d) => d.day === day && d.periods.some((p) => p.period === period));
-    if (used.some((cell) => !has(cell.day, cell.period))) throw new RoomsError("period_in_use");
+    const blockers = used.filter((cell) => !has(cell.day, cell.period));
+    if (blockers.length > 0) throw new RoomsError("period_in_use", { blockers: blockers.slice(0, MAX_BLOCKERS) });
     await tx
       .insert(roomsWeek)
       .values({ schoolId, week })
@@ -42,16 +43,23 @@ export async function saveWeek(schoolId: string, week: Week): Promise<void> {
   });
 }
 
-async function usedCells(tx: Tx, yearId: string | null, today: string): Promise<{ day: number; period: number }[]> {
+const MAX_BLOCKERS = 5;
+
+/** Every weekly use this year and every future booking, by weekday and period, with its room. */
+async function usedCells(tx: Tx, yearId: string | null, today: string): Promise<PeriodBlocker[]> {
   const slots = yearId
     ? await tx
-        .selectDistinct({ day: roomWeeklySlots.day, period: roomWeeklySlots.period })
+        .select({ day: roomWeeklySlots.day, period: roomWeeklySlots.period, room: rooms.name, label: roomWeeklySlots.label })
         .from(roomWeeklySlots)
+        .innerJoin(rooms, eq(rooms.id, roomWeeklySlots.roomId))
         .where(eq(roomWeeklySlots.academicYearId, yearId))
+        .orderBy(asc(roomWeeklySlots.day), asc(roomWeeklySlots.period))
     : [];
   const bookings = await tx
-    .selectDistinct({ date: roomBookings.date, period: roomBookings.period })
+    .selectDistinct({ date: roomBookings.date, period: roomBookings.period, room: rooms.name })
     .from(roomBookings)
-    .where(and(gte(roomBookings.date, today), isNull(roomBookings.canceledAt)));
-  return [...slots, ...bookings.map((b) => ({ day: dayOfDate(b.date), period: b.period }))];
+    .innerJoin(rooms, eq(rooms.id, roomBookings.roomId))
+    .where(and(gte(roomBookings.date, today), isNull(roomBookings.canceledAt)))
+    .orderBy(asc(roomBookings.date), asc(roomBookings.period));
+  return [...slots, ...bookings.map((b) => ({ day: dayOfDate(b.date), period: b.period, room: b.room, date: b.date }))];
 }

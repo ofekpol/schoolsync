@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, KeyRound, Pencil, Tags } from "lucide-react";
+import { ChevronDown, DoorOpen, KeyRound, Pencil, Tags } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RoleBadge, ScopeChips, StaffAvatar } from "@/components/admin/staff-ui";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,7 @@ export function StaffRowItem({
   busyId,
   readOnly,
   labels,
+  roomPower = null,
   missingLabel,
   showLabels,
   onEdit,
@@ -46,6 +47,8 @@ export function StaffRowItem({
   missingLabel: boolean;
   /** The school has profile categories: show the labels section. */
   showLabels: boolean;
+  /** Room rights from labels (or admin); null when none or the school has no rooms. */
+  roomPower?: "manage" | "book" | null;
   onEdit: (id: string) => void;
   /** Absent when labels can't be edited here: no labels button is shown. */
   onEditLabels?: (id: string) => void;
@@ -146,6 +149,12 @@ export function StaffRowItem({
                   eventTypeScopes={row.eventTypeScopes}
                   eventTypes={eventTypes}
                 />
+                {roomPower && (
+                  <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-900">
+                    <DoorOpen className="size-3.5" aria-hidden />
+                    {t(roomPower === "manage" ? "details.roomsManage" : "details.roomsBook")}
+                  </p>
+                )}
               </div>
             </DetailSection>
           </div>

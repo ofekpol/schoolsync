@@ -2,19 +2,26 @@
 
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
+import { X } from "lucide-react";
 import type { z } from "zod";
+import { addCalendarDays, jerusalemDateString } from "@/lib/datetime";
+import { dayOfDate } from "@/lib/rooms/week-schema";
 import type { WeeklySlotSchema } from "@/lib/validations/rooms";
+import { ConfirmButton } from "./ConfirmButton";
 import { roomsFetch } from "./rooms-api";
+import { useRoomsErrorText, useShortDate } from "./error-text";
 
 export type WeeklySlot = z.infer<typeof WeeklySlotSchema>;
 export interface StaffOption {
   id: string;
   name: string;
+  email: string;
 }
 
 interface Props {
   roomId: string;
   day: number;
+  dayName: string;
   period: number;
   title: string;
   slot: WeeklySlot | undefined;
@@ -24,81 +31,121 @@ interface Props {
 }
 
 const INPUT = "rounded-md border border-neutral-300 px-2 py-1.5 text-sm";
+const QUICK_DATES = 4;
+
+/** The next `count` dates (from today) that fall on weekday `day`. */
+function nextDatesOn(day: number, count: number): string[] {
+  const today = jerusalemDateString(new Date());
+  const first = addCalendarDays(today, (day - dayOfDate(today) + 7) % 7);
+  return Array.from({ length: count }, (_, i) => addCalendarDays(first, i * 7));
+}
 
 /** Set or clear one weekly cell of a room, and free it on single dates. */
-export function SlotEditor({ roomId, day, period, title, slot, staff, onChanged, onClose }: Props) {
+export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, onChanged, onClose }: Props) {
   const t = useTranslations("rooms");
+  const errorText = useRoomsErrorText();
+  const shortDate = useShortDate();
   const [label, setLabel] = useState(slot?.label ?? "");
   const [staffUserId, setStaffUserId] = useState(slot?.staffUserId ?? "");
   const [releaseDate, setReleaseDate] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
 
-  async function run(url: string, method: string, body?: unknown, close = false): Promise<void> {
+  async function run(url: string, method: string, body: unknown, okText: string, close = false): Promise<void> {
     setBusy(true);
-    setError(null);
+    setStatus(null);
     const result = await roomsFetch(url, method, body);
     setBusy(false);
-    if (!result.ok) return setError(t(`errors.${result.error}`));
+    if (!result.ok) return setStatus({ error: true, text: errorText(result.error, result.details) });
+    setStatus({ error: false, text: okText });
     onChanged();
     if (close) onClose();
   }
 
   function save(event: FormEvent) {
     event.preventDefault();
-    void run(`/api/v1/rooms/${roomId}/slots`, "PUT", { day, period, label, staffUserId: staffUserId || null }, true);
+    void run(`/api/v1/rooms/${roomId}/slots`, "PUT", { day, period, label, staffUserId: staffUserId || null }, t("manage.saved"));
   }
 
-  function release(event: FormEvent) {
-    event.preventDefault();
-    if (slot) void run(`/api/v1/rooms/slots/${slot.id}/releases`, "POST", { date: releaseDate });
+  function release(date: string) {
+    if (!slot) return;
+    if (dayOfDate(date) !== day) return setStatus({ error: true, text: t("manage.wrongWeekday", { day: dayName }) });
+    void run(`/api/v1/rooms/slots/${slot.id}/releases`, "POST", { date }, t("manage.releasedOk", { date: shortDate(date) }));
   }
+
+  const upcoming = slot ? nextDatesOn(day, QUICK_DATES).filter((d) => !slot.releasedDates.includes(d)) : [];
 
   return (
-    <section aria-label={title} className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/40 p-4">
-      <div className="flex items-center justify-between">
+    <section aria-label={title} className="sg-card space-y-4 rounded-xl p-4" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold">{title}</h3>
-        <button type="button" onClick={onClose} className="rounded px-2 py-1 text-sm hover:bg-neutral-100">{t("manage.close")}</button>
+        <button type="button" onClick={onClose} aria-label={t("manage.close")} className="rounded p-1 text-neutral-500 hover:bg-neutral-100">
+          <X aria-hidden="true" className="size-4" />
+        </button>
       </div>
-      <form onSubmit={save} className="flex flex-wrap items-end gap-2">
-        <label className="flex grow flex-col text-xs text-neutral-600">
+      <form onSubmit={save} className="space-y-2">
+        <label className="flex flex-col gap-1 text-xs text-neutral-600">
           {t("manage.slotLabel")}
           <input value={label} onChange={(e) => setLabel(e.target.value)} required maxLength={60} autoFocus className={INPUT} />
         </label>
-        <label className="flex flex-col text-xs text-neutral-600">
+        <label className="flex flex-col gap-1 text-xs text-neutral-600">
           {t("manage.slotStaff")}
           <select value={staffUserId} onChange={(e) => setStaffUserId(e.target.value)} className={INPUT}>
             <option value="">{t("manage.noStaff")}</option>
-            {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {staff.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.email}</option>)}
           </select>
         </label>
-        <button type="submit" disabled={busy} className="rounded-lg bg-violet-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("manage.saveSlot")}</button>
-        {slot && (
-          <button type="button" disabled={busy} onClick={() => void run(`/api/v1/rooms/slots/${slot.id}`, "DELETE", undefined, true)} className="rounded-lg px-3 py-2 text-sm text-red-700 hover:bg-red-50">
-            {t("manage.clearSlot")}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="submit" disabled={busy} className="sg-button-primary rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50">{t("manage.saveSlot")}</button>
+          {slot && (
+            <ConfirmButton question={t("manage.clearConfirm", { label: slot.label })} confirmLabel={t("manage.clearSlot")} disabled={busy}
+              onConfirm={() => run(`/api/v1/rooms/slots/${slot.id}`, "DELETE", undefined, t("manage.cleared"), true)} className="text-sm">
+              {t("manage.clearSlot")}
+            </ConfirmButton>
+          )}
+        </div>
       </form>
       {slot && (
-        <form onSubmit={release} className="flex flex-wrap items-end gap-2 border-t border-violet-100 pt-3">
-          <label className="flex flex-col text-xs text-neutral-600">
-            {t("manage.releaseDate")}
-            <input type="date" value={releaseDate} onChange={(e) => setReleaseDate(e.target.value)} required className={INPUT} />
-          </label>
-          <button type="submit" disabled={busy} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm hover:bg-white">{t("manage.release")}</button>
+        <div className="space-y-2 border-t border-neutral-200 pt-3">
+          <h4 className="text-sm font-semibold">{t("manage.releaseTitle")}</h4>
+          <p className="text-xs text-neutral-600">{t("manage.releaseHint", { day: dayName })}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {upcoming.map((date) => (
+              <button key={date} type="button" disabled={busy} onClick={() => release(date)}
+                className="rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-xs hover:border-blue-500 hover:text-blue-700">
+                {shortDate(date)}
+              </button>
+            ))}
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); release(releaseDate); }} className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1 text-xs text-neutral-600">
+              {t("manage.otherDate")}
+              <input type="date" value={releaseDate} onChange={(e) => setReleaseDate(e.target.value)} required className={INPUT} />
+            </label>
+            <button type="submit" disabled={busy} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-50">{t("manage.release")}</button>
+          </form>
           {slot.releasedDates.length > 0 && (
-            <div className="w-full text-sm">
-              <span className="text-neutral-600">{t("manage.releasedOn")}: </span>
-              {slot.releasedDates.map((date) => (
-                <button key={date} type="button" disabled={busy} aria-label={t("manage.undoRelease", { date })} onClick={() => void run(`/api/v1/rooms/slots/${slot.id}/releases?date=${date}`, "DELETE")} className="me-1 rounded-full border border-neutral-300 bg-white px-2 py-0.5 text-xs hover:border-red-300 hover:text-red-700" dir="ltr">
-                  {date} ×
-                </button>
-              ))}
+            <div className="space-y-1 text-sm">
+              <p className="text-neutral-600">{t("manage.releasedOn")}</p>
+              <ul className="flex flex-wrap gap-1.5">
+                {slot.releasedDates.map((date) => (
+                  <li key={date} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900">
+                    {shortDate(date)}
+                    <ConfirmButton label={t("manage.undoRelease", { date: shortDate(date) })} question={t("manage.undoConfirm", { date: shortDate(date) })}
+                      confirmLabel={t("manage.undoYes")} disabled={busy} className="p-0.5"
+                      onConfirm={() => run(`/api/v1/rooms/slots/${slot.id}/releases?date=${date}`, "DELETE", undefined, t("manage.undone"))}>
+                      <X aria-hidden="true" className="size-3" />
+                    </ConfirmButton>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
-        </form>
+        </div>
       )}
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <p role={status?.error ? "alert" : "status"} className={status?.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>
+        {status?.text}
+      </p>
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
 import { staffUsers } from "@/lib/db/schema";
 import { roomBookings, roomSlotReleases, roomWeeklySlots, rooms } from "@/lib/db/schema-rooms";
+import { jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import { buildDay, type DayFilter, type DayInput, type DayView } from "./day";
 import { dayOfDate, readWeek, type Tx } from "./week";
 
@@ -64,5 +65,6 @@ export async function getDay(schoolId: string, date: string, filter: DayFilter, 
     const bookings = await readBookings(tx, date);
     return { date, week, rooms: roomRows, slots, releasedSlotIds, bookings };
   });
-  return buildDay(input, filter, me);
+  const now = new Date();
+  return buildDay(input, filter, me, { date: jerusalemDateString(now), time: jerusalemTimeString(now) });
 }

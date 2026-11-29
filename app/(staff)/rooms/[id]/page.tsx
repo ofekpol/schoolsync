@@ -10,6 +10,8 @@ import { hasPermission } from "@/lib/permissions";
 import { getDay } from "@/lib/rooms/occupancy";
 import { DateSchema, PeriodSchema, RoomIdSchema } from "@/lib/validations/rooms";
 import { RoomDayBooking } from "@/components/rooms/RoomDayBooking";
+import { AutoSubmitForm } from "@/components/rooms/AutoSubmitForm";
+import { DayNav } from "@/components/rooms/DayNav";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -42,27 +44,25 @@ export default async function RoomDayPage({ params, searchParams }: PageProps) {
 
   return (
     <main className="mx-auto max-w-2xl space-y-5 px-4 pb-12 pt-6">
-      <Link href={`/rooms?date=${date}` as Route} className="text-sm text-violet-700 hover:underline">
+      <Link href={`/rooms?date=${date}` as Route} className="text-sm text-blue-700 hover:underline">
         {t("backToRooms")}
       </Link>
       <header>
         <h1 className="text-2xl font-bold">{room.name}</h1>
         <p className="text-neutral-600">{formatCalendarDate(date, locale)}</p>
       </header>
-      <form method="get" className="flex items-end gap-2">
-        <label className="flex flex-col text-xs text-neutral-600">
-          {t("date")}
-          <input type="date" name="date" defaultValue={date} min={today} required className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm text-neutral-900" />
-        </label>
-        <button type="submit" className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50">{t("apply")}</button>
-      </form>
+      <AutoSubmitForm action={`/rooms/${room.id}`} className="sg-card rounded-xl p-3">
+        <DayNav date={date} hrefFor={(d) => `/rooms/${room.id}?date=${d}` as Route} />
+      </AutoSubmitForm>
       {day.periods.length === 0 ? (
-        <p className="rounded-xl border border-neutral-200 bg-white p-4 text-sm text-neutral-600">{t("noSchoolDay")}</p>
+        <p className="sg-card rounded-xl p-4 text-sm text-neutral-600">{t("noSchoolDay")}</p>
       ) : (
         <RoomDayBooking
           key={`${room.id}-${date}`}
           roomId={room.id}
+          roomName={room.name}
           date={date}
+          dateLabel={formatCalendarDate(date, locale)}
           periods={day.periods}
           cells={room.cells}
           initialPeriod={period}

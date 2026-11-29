@@ -24,4 +24,21 @@ describe("WeekEditor", () => {
     expect(removers().map((b) => b.getAttribute("aria-label"))).toEqual(["manage.removePeriod 2 Sunday"]);
     expect(screen.getAllByDisplayValue("08:50")).toHaveLength(1);
   });
+
+  it("brings a day's periods back when it is unticked and ticked again", () => {
+    render(<WeekEditor initial={WEEK} />);
+    const day = screen.getByRole("checkbox", { name: /manage.schoolDay Sunday/ });
+    fireEvent.click(day);
+    expect(screen.queryAllByDisplayValue("08:50")).toHaveLength(0);
+    fireEvent.click(day);
+    expect(screen.getAllByDisplayValue("08:50")).toHaveLength(1);
+    expect(screen.getAllByDisplayValue("10:25")).toHaveLength(1);
+  });
+
+  it("flags a period that starts before the previous one ends", () => {
+    render(<WeekEditor initial={WEEK} />);
+    fireEvent.change(screen.getByDisplayValue("08:50"), { target: { value: "08:30" } });
+    const flagged = screen.getAllByDisplayValue(/./).filter((input) => input.getAttribute("aria-invalid") === "true");
+    expect(flagged.map((input) => (input as HTMLInputElement).value)).toEqual(["08:30", "09:35"]);
+  });
 });

@@ -43,10 +43,10 @@ describe("buildDay", () => {
     );
     const lab = day.rooms.find((r) => r.id === "lab")!;
     expect(lab.cells).toEqual([
-      { period: 1, state: "weekly", slotId: "s1", label: "ז1", staffName: "דנה" },
-      { period: 2, state: "free" },
-      { period: 3, state: "booked", groupId: "g1", staffName: "אני", note: "מבחן", mine: true },
-      { period: 4, state: "free" },
+      { period: 1, state: "weekly", slotId: "s1", label: "ז1", staffName: "דנה", over: false },
+      { period: 2, state: "free", released: true, over: false },
+      { period: 3, state: "booked", groupId: "g1", staffName: "אני", note: "מבחן", mine: true, over: false },
+      { period: 4, state: "free", released: false, over: false },
     ]);
     expect(day.periods.map((x) => x.period)).toEqual([1, 2, 3, 4]);
   });
@@ -91,5 +91,21 @@ describe("buildDay", () => {
     const day = buildDay(input({ date: "2026-12-05" }), {}, ME);
     expect(day.periods).toEqual([]);
     expect(day.rooms.every((r) => r.cells.length === 0)).toBe(true);
+  });
+
+  it("marks periods that already ended, and every period of a past date, and they are not free", () => {
+    const now = { date: "2026-12-01", time: "09:00" };
+    const today = buildDay(input(), {}, ME, now);
+    expect(today.rooms[0].cells.map((c) => c.over)).toEqual([true, false, false, false]);
+    expect(buildDay(input(), { freeOnly: true, periods: [1] }, ME, now).rooms).toEqual([]);
+    const past = buildDay(input(), {}, ME, { date: "2026-12-02", time: "07:00" });
+    expect(past.rooms[0].cells.every((c) => c.over)).toBe(true);
+    expect(buildDay(input(), {}, ME, { date: "2026-11-30", time: "23:00" }).rooms[0].cells.some((c) => c.over)).toBe(false);
+  });
+
+  it("finds rooms by the stem of a Hebrew word (מעבדה finds מעבדת מדעים)", () => {
+    const rooms = [{ id: "x", name: "מעבדת מדעים", sortOrder: 0 }, { id: "y", name: "אולם", sortOrder: 1 }];
+    expect(buildDay(input({ rooms }), { q: "מעבדה" }, ME).rooms.map((r) => r.id)).toEqual(["x"]);
+    expect(buildDay(input({ rooms }), { q: "מדע" }, ME).rooms.map((r) => r.id)).toEqual(["x"]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { labelNames, matchesLabelFilter, missesRequired } from "@/lib/profile/labels";
+import { labelNames, matchesLabelFilter, missesRequired, roomPower } from "@/lib/profile/labels";
 import type { ProfileCategory } from "@/lib/validations/profile";
 
 const GRADE: ProfileCategory = {
@@ -30,5 +30,24 @@ describe("profile label helpers", () => {
     expect(matchesLabelFilter("math", ALL, ["eng"])).toBe(false);
     expect(matchesLabelFilter("missing", ALL, ["math"])).toBe(true);
     expect(matchesLabelFilter("missing", ALL, ["g7"])).toBe(false);
+  });
+});
+
+describe("roomPower", () => {
+  const option = (id: string, permissions: ("rooms.book" | "rooms.manage")[] = []) => ({ id, label: id, sortOrder: 0, permissions });
+  const category = (id: string, adminAssigned: boolean, options: ReturnType<typeof option>[]): ProfileCategory => ({
+    id, name: id, multiSelect: true, required: false, adminAssigned, sortOrder: 0, options,
+  });
+  const role = category("role", true, [option("teacher", ["rooms.book"]), option("keeper", ["rooms.manage"])]);
+  const free = category("free", false, [option("x", ["rooms.manage"])]);
+
+  it("reads the strongest room power off admin-assigned labels", () => {
+    expect(roomPower([role], ["teacher"], "viewer")).toBe("book");
+    expect(roomPower([role], ["teacher", "keeper"], "editor")).toBe("manage");
+    expect(roomPower([role], [], "viewer")).toBeNull();
+  });
+  it("ignores free categories and gives admins management", () => {
+    expect(roomPower([free], ["x"], "viewer")).toBeNull();
+    expect(roomPower([], [], "admin")).toBe("manage");
   });
 });

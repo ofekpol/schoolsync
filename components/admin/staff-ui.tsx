@@ -136,9 +136,14 @@ export function StaffDialog({
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onCloseRef.current();
     }
+    // Return focus to whatever opened the dialog (keyboard and screen-reader users stay in place).
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     window.addEventListener("keydown", onKey);
     panelRef.current?.focus();
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
 
   return (

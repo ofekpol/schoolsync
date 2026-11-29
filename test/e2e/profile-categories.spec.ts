@@ -66,14 +66,14 @@ test("admin creates a category with two options", async ({ browser }) => {
   const page = await admin.newPage();
   await page.goto("/admin/staff?tab=categories");
 
-  await page.getByRole("button", { name: "הוסף קטגוריה" }).click();
-  const form = page.getByRole("form", { name: "הוסף קטגוריה" });
+  await page.getByRole("button", { name: "הוספת קטגוריה" }).click();
+  const form = page.getByRole("form", { name: "הוספת קטגוריה" });
   await form.getByLabel("שם הקטגוריה").fill(CATEGORY);
-  await form.getByRole("button", { name: "הוסף אפשרות" }).click();
+  await form.getByRole("button", { name: "הוספת אפשרות" }).click();
   await form.getByLabel("אפשרות 1").fill("מתמטיקה");
-  await form.getByRole("button", { name: "הוסף אפשרות" }).click();
+  await form.getByRole("button", { name: "הוספת אפשרות" }).click();
   await form.getByLabel("אפשרות 2").fill("אנגלית");
-  await form.getByRole("button", { name: "שמור" }).click();
+  await form.getByRole("button", { name: "שמירה" }).click();
 
   const list = page.getByRole("list", { name: "רשימת קטגוריות" });
   await expect(list).toContainText(CATEGORY);

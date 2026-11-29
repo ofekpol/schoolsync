@@ -57,7 +57,7 @@ describe.skipIf(skipIfNoTestDb)("rooms day view", () => {
     expect(view.periods).toHaveLength(6);
     const labCells = view.rooms.find((r) => r.id === lab)!.cells;
     expect(labCells.slice(0, 4)).toEqual([
-      { period: 1, state: "free" },
+      { period: 1, state: "free", released: true, over: false },
       expect.objectContaining({ period: 2, state: "weekly", label: "ח2" }),
       expect.objectContaining({ period: 3, state: "booked", staffName: teacher.fullName, note: "מבחן", mine: true }),
       expect.objectContaining({ period: 4, state: "booked", mine: true }),

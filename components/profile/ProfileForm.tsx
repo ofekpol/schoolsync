@@ -27,6 +27,8 @@ interface Props {
   saveLabel?: "save" | "saveContinue";
   /** The staff member's own profile: admin-assigned categories are read-only and never sent. */
   lockAdminAssigned?: boolean;
+  /** A Cancel button beside Save (the admin's labels dialog). */
+  onCancel?: () => void;
 }
 
 type ErrorKey =
@@ -68,7 +70,7 @@ function nextPicked(current: Set<string>, category: ProfileCategory, optionId: s
 /** The school's categories as pill groups (checkboxes for multi-select, radios for single). */
 export function ProfileForm({
   categories, selected, submitUrl, onSaved, savedHref, backHref, variant = "dialog", saveLabel = "save",
-  lockAdminAssigned = false,
+  lockAdminAssigned = false, onCancel,
 }: Props) {
   const t = useTranslations("profile");
   const router = useRouter();
@@ -103,6 +105,7 @@ export function ProfileForm({
   }
 
   const page = variant === "page";
+  const nothingToSave = categories.every(isLocked);
   return (
     <form onSubmit={submit} className={page ? "" : "space-y-5"}>
       <div className={page ? "divide-y divide-[var(--sg-hairline-2)]" : "space-y-5"}>
@@ -117,10 +120,18 @@ export function ProfileForm({
         "flex flex-wrap items-center gap-x-4 gap-y-2",
         page && "sticky bottom-0 rounded-b-2xl border-t border-[var(--sg-hairline)] bg-[var(--sg-surface-raised)]/95 px-5 py-4 shadow-[0_-10px_18px_-14px_rgb(37_99_235_/_22%)] backdrop-blur-sm sm:px-7",
       )}>
-        <Button type="submit" disabled={saving || missing}
-          className="sg-button-primary h-10 rounded-full px-6 text-sm font-semibold">
-          {saving ? t("saving") : t(saveLabel)}
-        </Button>
+        {!nothingToSave && (
+          <Button type="submit" disabled={saving || missing}
+            className="sg-button-primary h-10 rounded-full px-6 text-sm font-semibold">
+            {saving ? t("saving") : t(saveLabel)}
+          </Button>
+        )}
+        {onCancel && (
+          <button type="button" onClick={onCancel}
+            className="rounded-full px-3 py-2 text-sm text-[var(--sg-ink-mute)] hover:bg-[var(--sg-hairline-2)] hover:text-[var(--sg-ink)]">
+            {t("cancel")}
+          </button>
+        )}
         {backHref && (
           <Link href={backHref as Route}
             className="rounded-full px-3 py-2 text-sm text-[var(--sg-ink-mute)] hover:bg-[var(--sg-hairline-2)] hover:text-[var(--sg-ink)]">

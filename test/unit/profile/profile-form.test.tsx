@@ -113,7 +113,8 @@ describe("ProfileForm", () => {
       const onSaved = vi.fn();
       render(<ProfileForm categories={[SUBJECT, ROLE]} selected={["teacher"]} submitUrl="/api/v1/profile"
         lockAdminAssigned onSaved={onSaved} />);
-      expect(screen.getByRole("radio", { name: "מורה" })).toBeDisabled();
+      expect(screen.queryByRole("radio", { name: /מורה/ })).toBeNull();
+      expect(screen.getByRole("listitem")).toHaveTextContent("מורה· grantsBook");
       expect(screen.getByText("adminAssignedNote")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("checkbox", { name: "אנגלית" }));
       fireEvent.click(screen.getByRole("button", { name: "save" }));
@@ -128,8 +129,17 @@ describe("ProfileForm", () => {
 
     it("stays editable for an admin editing someone's labels", () => {
       render(<ProfileForm categories={[ROLE]} selected={[]} submitUrl="/x" />);
-      expect(screen.getByRole("radio", { name: "מורה" })).toBeEnabled();
+      expect(screen.getByRole("radio", { name: /מורה/ })).toBeEnabled();
       expect(screen.getByRole("button", { name: "save" })).toBeDisabled();
     });
+  });
+
+  it("has nothing to save when every category is admin-assigned", () => {
+    const ROLE_ONLY: ProfileCategory = {
+      id: "c9", name: "תפקיד", multiSelect: true, required: false, adminAssigned: true, sortOrder: 3,
+      options: [{ id: "teacher", label: "מורה", sortOrder: 0, permissions: ["rooms.book"] }],
+    };
+    render(<ProfileForm categories={[ROLE_ONLY]} selected={["teacher"]} submitUrl="/x" lockAdminAssigned />);
+    expect(screen.queryByRole("button", { name: "save" })).toBeNull();
   });
 });

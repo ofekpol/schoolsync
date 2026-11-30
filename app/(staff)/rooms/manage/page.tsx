@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getStaffUser } from "@/lib/auth/session";
@@ -66,7 +66,11 @@ export default async function RoomsManagePage() {
         <details open={!week} className={`${section} group`}>
           <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2">
             <h2 id="week-heading" className="text-lg font-semibold">{t("manage.weekTitle")}</h2>
-            <span className="text-sm font-medium text-blue-700 group-open:hidden">{t("manage.editWeek")}</span>
+            <span className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm font-medium text-neutral-800 shadow-sm transition-colors hover:bg-neutral-50">
+              <span className="group-open:hidden">{t("manage.editWeek")}</span>
+              <span className="hidden group-open:inline">{t("manage.close")}</span>
+              <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+            </span>
             {weekSummary && (
               <ul className="w-full space-y-0.5 text-sm text-neutral-700 group-open:hidden">
                 {weekSummary.map((line) => <li key={line}>{line}</li>)}

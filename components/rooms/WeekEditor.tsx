@@ -149,6 +149,10 @@ export function WeekEditor({ initial }: { initial: Week }) {
             <span className="text-sm text-amber-800">{t("manage.unsaved")}</span>
           </>
         )}
+        <button type="button" onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")}
+          className="rounded-lg px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100">
+          {t("manage.close")}
+        </button>
         <p id="week-status" role={status?.error ? "alert" : "status"} className={status?.error ? "basis-full text-sm text-red-700" : "text-sm text-emerald-800"}>
           {status?.text}
         </p>

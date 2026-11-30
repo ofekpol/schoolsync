@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getStaffUser } from "@/lib/auth/session";
@@ -44,7 +45,10 @@ export default async function RoomsManagePage() {
   const section = "sg-card space-y-3 rounded-2xl p-4";
   return (
     <main className="space-y-6 px-4 pb-12 pt-6 md:px-6">
-      <Link href="/rooms" className="text-sm text-blue-700 hover:underline">{t("backToRooms")}</Link>
+      <Link href="/rooms" className="inline-flex h-9 items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 text-sm font-medium text-neutral-800 shadow-sm transition-colors hover:bg-neutral-50 active:scale-[0.98]">
+        <ChevronRight aria-hidden="true" className="size-4 ltr:rotate-180" />
+        {t("backToRooms")}
+      </Link>
       <header>
         <h1 className="text-2xl font-bold">{t("manage.title")}</h1>
         <p className="mt-1 text-sm text-neutral-600">{t("manage.intro")}</p>

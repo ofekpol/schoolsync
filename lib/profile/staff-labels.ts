@@ -34,7 +34,10 @@ interface ActiveOption {
 }
 
 /** Who is saving: the staff member themself, or an admin of their school. */
-export type LabelsSavedBy = { kind: "self" } | { kind: "admin"; actorStaffId: string };
+export type LabelsSavedBy =
+  | { kind: "self" }
+  /** `actorAuthId`: the platform admin behind a support row (lib/auth/session.ts). */
+  | { kind: "admin"; actorStaffId: string; actorAuthId?: string };
 
 /** Every active option of every active category of the school in `tx`. */
 function loadActiveOptions(tx: Tx): Promise<ActiveOption[]> {
@@ -131,7 +134,7 @@ export function setStaffOptions(
         action: "staff.labels_set",
         targetTable: "staff_users",
         targetId: staffUserId,
-        payload: { optionIds: wanted },
+        payload: by.actorAuthId ? { optionIds: wanted, actorAuthId: by.actorAuthId } : { optionIds: wanted },
       });
     }
   });
@@ -159,7 +162,8 @@ export function isActiveStaffOfSchool(schoolId: string, staffUserId: string): Pr
     const rows = await tx
       .select({ id: staffUsers.id })
       .from(staffUsers)
-      .where(and(eq(staffUsers.id, staffUserId), eq(staffUsers.status, "active")))
+      // Support rows (migration 0031) are never relabelled by the school.
+      .where(and(eq(staffUsers.id, staffUserId), eq(staffUsers.status, "active"), eq(staffUsers.isPlatformSupport, false)))
       .limit(1);
     return rows.length > 0;
   });

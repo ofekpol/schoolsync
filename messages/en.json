@@ -695,6 +695,13 @@
         "hideWarning": "The service will be hidden. Its data is kept.",
         "save": "Save"
       }
+    },
+    "acting": {
+      "enter": "Enter as admin",
+      "alreadyActing": "You're already in a school. Exit it first.",
+      "enterFailed": "Couldn't enter. Try again.",
+      "banner": "You are in {school} as EduSolutions support",
+      "exit": "Exit school"
     }
   },
   "legal": {

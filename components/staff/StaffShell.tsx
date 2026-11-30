@@ -8,6 +8,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { SupportLink } from "@/components/support/SupportLink";
 import { DemoBanner } from "@/components/demo/DemoBanner";
+import { ActingBanner } from "@/components/platform/ActingBanner";
 import { isDemoUser } from "@/lib/auth/demo-guard";
 import { buildNavLinks, getCurrentPath } from "@/lib/nav";
 import { StaffChatPanel } from "@/components/ai/StaffChatPanel";
@@ -36,14 +37,16 @@ export async function StaffShell({ user, withChat, children }: StaffShellProps) 
     user.schoolId ? getSchoolById(user.schoolId) : null,
     hasPermission(user, "rooms.book"),
   ]);
-  const navLinks = await buildNavLinks(user.role, platform, school?.services, canBookRooms);
+  const acting = user.actingSessionId;
+  const navLinks = await buildNavLinks(user.role, platform || Boolean(acting), school?.services, canBookRooms);
   return (
     <>
       {user.demoExpiresAt && <DemoBanner expiresAt={user.demoExpiresAt} />}
+      {acting && school && <ActingBanner schoolName={school.name} sessionId={acting} />}
       <div className="print:hidden">
       <AppHeader
         title={school?.name ?? user.fullName}
-        subtitle={isDemoUser(user) ? undefined : user.email}
+        subtitle={isDemoUser(user) || acting ? undefined : user.email}
         navLinks={navLinks}
         currentPath={currentPath}
         rightSlot={

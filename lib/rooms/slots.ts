@@ -62,7 +62,10 @@ export async function listSlots(schoolId: string, roomId: string): Promise<Weekl
 }
 
 async function assertStaffInSchool(tx: Tx, staffUserId: string): Promise<void> {
-  const [row] = await tx.select({ id: staffUsers.id }).from(staffUsers).where(eq(staffUsers.id, staffUserId));
+  const [row] = await tx
+    .select({ id: staffUsers.id })
+    .from(staffUsers)
+    .where(and(eq(staffUsers.id, staffUserId), eq(staffUsers.isPlatformSupport, false)));
   if (!row) throw new RoomsError("invalid_staff");
 }
 

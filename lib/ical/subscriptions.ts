@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db, withSchool } from "@/lib/db/client";
-import { editorScopes, eventTypes, icalSubscriptions } from "@/lib/db/schema";
+import { editorScopes, eventTypes, icalSubscriptions, staffUsers } from "@/lib/db/schema";
 import { SCHOOL_GRADES } from "@/lib/grades";
 
 export interface SubscriptionRow {
@@ -211,7 +211,15 @@ export async function getSubscriptionByToken(
       revokedAt: icalSubscriptions.revokedAt,
     })
     .from(icalSubscriptions)
-    .where(and(eq(icalSubscriptions.token, token), isNull(icalSubscriptions.revokedAt)))
+    // Feeds owned by a support row (migration 0031) never serve: acting access must not outlive the session.
+    .innerJoin(staffUsers, eq(staffUsers.id, icalSubscriptions.staffUserId))
+    .where(
+      and(
+        eq(icalSubscriptions.token, token),
+        isNull(icalSubscriptions.revokedAt),
+        eq(staffUsers.isPlatformSupport, false),
+      ),
+    )
     .limit(1);
   return row ?? null;
 }

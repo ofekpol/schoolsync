@@ -11,7 +11,11 @@ export function LogoutButton({ label }: { label: string }) {
 
   async function handleLogout() {
     setLoading(true);
-    await fetch("/api/v1/auth/logout", { method: "POST" });
+    const response = await fetch("/api/v1/auth/logout", { method: "POST" }).catch(() => null);
+    if (!response?.ok) {
+      setLoading(false);
+      return;
+    }
     startRouteProgress();
     router.replace("/auth/login");
     router.refresh();

@@ -18,6 +18,12 @@ export interface StaffUserRecord {
   demoExpiresAt?: Date | null;
   /** When the staff member first saved their profile labels; null = never (lib/profile/gate.ts). */
   profileCompletedAt?: Date | null;
+  /** True while a platform admin acts as this school's support row (lib/db/platform-support.ts). */
+  isPlatformSupport?: boolean;
+  /** The acting session id the banner sends back on writes (lib/auth/act-session.ts). */
+  actingSessionId?: string;
+  /** The verified platform admin behind an acting session, for audit payloads. */
+  actingAuthUserId?: string;
 }
 
 /**
@@ -222,7 +228,8 @@ export async function updateStaffUser(
     const [target] = await tx
       .select({ id: staffUsers.id })
       .from(staffUsers)
-      .where(eq(staffUsers.id, staffUserId))
+      // Support rows (migration 0031) are never managed by the school.
+      .where(and(eq(staffUsers.id, staffUserId), eq(staffUsers.isPlatformSupport, false)))
       .limit(1);
     if (!target) throw new Response(null, { status: 404, statusText: "Not found" });
 
@@ -357,7 +364,8 @@ export async function listStaffUsers(
         deactivatedAt: staffUsers.deactivatedAt,
         status: staffUsers.status,
       })
-      .from(staffUsers);
+      .from(staffUsers)
+      .where(eq(staffUsers.isPlatformSupport, false));
 
     if (rows.length === 0) return [];
 

@@ -31,6 +31,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
   const saved = await saveStaffOptions(user.schoolId, id.data, parsed.data.optionIds, {
     kind: "admin",
     actorStaffId: user.id,
+    actorAuthId: user.actingAuthUserId,
   });
   if (orphaned && saved.status === 204) await cancelOrphanedBookings(user.schoolId, id.data, user.id);
   return saved;

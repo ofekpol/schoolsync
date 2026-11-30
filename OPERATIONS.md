@@ -17,7 +17,7 @@ Copy `.env.example` to `.env.local` and fill these in:
 | `GROQ_API_KEY` / `AI_MODEL` | Staff AI chat + smart adder. Unset = AI hidden (Production today) | `lib/ai/` |
 | `GITHUB_SUPPORT_REPO` / `GITHUB_SUPPORT_TOKEN` | Staff "עזרה" form → issues in the private support repo. Unset = Help link hidden. Setup: §9 "Support reports" | `lib/support/` |
 | `TEST_LOGIN_ENABLED` | Enables the e2e test login route. Never on Production | `app/api/v1/auth/login` |
-| `PLAYWRIGHT_BASE_URL` / `VERCEL_AUTOMATION_BYPASS_SECRET` | Run e2e against a deployment (bypass needed for protected previews). Revoke the bypass after testing | `playwright.config.ts` |
+| `PLAYWRIGHT_BASE_URL` / `VERCEL_AUTOMATION_BYPASS_SECRET` | Run e2e against a deployment (bypass needed for protected previews). | `playwright.config.ts` |
 
 Never commit `.env.local`. The `.env.example` file is the canonical list of expected variables.
 
@@ -38,7 +38,6 @@ Never commit `.env.local`. The `.env.example` file is the canonical list of expe
 Schema lives in `lib/db/schema.ts`. To apply schema changes:
 
 ```bash
-pnpm db:generate        # writes a new .sql file to db/migrations/
 pnpm db:migrate         # applies pending migrations against DATABASE_URL
 ```
 
@@ -138,7 +137,7 @@ Blocked until `edusolutions.co.il` DNS is live (`nslookup edusolutions.co.il 1.1
 7. **Company site (EduSolutions repo):** set `NEXT_PUBLIC_GANTT_URL=https://app.edusolutions.co.il`.
 8. **Check:** password reset from `/auth/login` arrives from `no-reply@edusolutions.co.il` and its link opens on the new domain; Google sign-in works; an old `school-gantt.vercel.app/<token>` link still opens.
 
-**E2E against staging:** `PLAYWRIGHT_BASE_URL=<staging url> VERCEL_AUTOMATION_BYPASS_SECRET=<from .env.staging.local> pnpm playwright`. Generate the bypass in Vercel → Settings → Deployment Protection; it applies to the whole project, so revoke it afterwards.
+**E2E against staging:** `PLAYWRIGHT_BASE_URL=<staging url> VERCEL_AUTOMATION_BYPASS_SECRET=<from .env.staging.local> pnpm playwright`. Generate the bypass in Vercel → Settings → Deployment Protection; it applies to the whole project.
 
 **Plans:** Vercel Hobby and Supabase Free today. Hobby forbids commercial use; see `docs/COST_PLAN.md` (PR #55) for upgrade thresholds.
 
@@ -353,6 +352,14 @@ Production cutover (one-time, per new Supabase project):
 3. Apply migrations: `DATABASE_URL=<prod-pooler-url> pnpm db:migrate`.
 4. Run `pnpm provision:school …` with prod env loaded.
 5. `vercel --prod` to redeploy with the new env.
+
+### 12a. Turning on rooms (חדרים) for a school
+
+1. On `/platform/schools`, tick **חדרים** for the school and save. If the school has no active academic year, the current one (Sept 1 → Aug 31) is created and made active; bookings run until its end.
+2. The school admin opens `/rooms/manage` (admins hold every room permission): sets the period times, adds rooms, and marks fixed weekly use.
+3. On `/admin/staff?tab=categories`, the admin makes an **admin-assigned** category (e.g. "תפקיד") whose options grant `הזמנת חדרים` / `ניהול חדרים`, then assigns those labels to staff from the staff list. Only staff holding such a label (or admins) see "חדרים" in the menu.
+
+The demo seed (`db/seed-rooms.ts`) does all of this for the demo school: six rooms, a Sun–Thu 8 / Fri 5 week, some fixed use, and `viewer@demo-school.test` as "מורה".
 
 ## 13. Versioning + releases
 

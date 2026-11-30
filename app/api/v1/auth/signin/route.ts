@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { clearDemoCookie } from "@/lib/auth/demo-guard";
+import { endActingSession } from "@/lib/auth/end-acting";
 import {
   createStaffUserFromInvite,
   getStaffUserByAuthId,
@@ -25,6 +26,7 @@ const SignInSchema = z.object({
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   await clearDemoCookie();
+  await endActingSession();
   const body = await request.json().catch(() => null);
   const parsed = SignInSchema.safeParse(body);
   if (!parsed.success) {

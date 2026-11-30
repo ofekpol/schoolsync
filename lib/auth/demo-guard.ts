@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { DEMO_COOKIE, demoSecret, verifyDemoSession } from "@/lib/auth/demo-session";
+import { ACT_COOKIE } from "@/lib/auth/act-session";
 
 /** True for the staff user of a public demo school (lib/db/demo.ts). */
 export function isDemoUser(user: { demoExpiresAt?: Date | null } | null | undefined): boolean {
@@ -54,11 +55,24 @@ export async function clearDemoCookie(): Promise<void> {
 
 /** Where a signed-out staff page sends the browser: the "demo ended" screen if it held a demo. */
 export async function signedOutPath(): Promise<Route> {
-  return (await cookies()).has(DEMO_COOKIE) ? ("/demo?expired=1" as Route) : "/auth/login";
+  const cookieStore = await cookies();
+  if (cookieStore.has(DEMO_COOKIE)) return "/demo?expired=1" as Route;
+  // A failed acting check (membership removed, other user): clear it through the audited exit.
+  return cookieStore.has(ACT_COOKIE) ? ("/auth/exit-acting" as Route) : "/auth/login";
 }
 
 /** True when this request carries a valid demo session (no DB or Supabase lookup). */
 export async function hasDemoSession(): Promise<boolean> {
   const token = (await cookies()).get(DEMO_COOKIE)?.value;
   return (await verifyDemoSession(token, demoSecret())).status === "valid";
+}
+
+/** True while a platform admin acts as a school's support row (lib/db/platform-support.ts). */
+export function isSupportUser(user: { isPlatformSupport?: boolean } | null | undefined): boolean {
+  return user?.isPlatformSupport === true;
+}
+
+/** Account actions that would outlive an acting session (calendar feeds, password) are off for support. */
+export function supportDisabledResponse(): NextResponse {
+  return NextResponse.json({ error: "support_disabled" }, { status: 403 });
 }

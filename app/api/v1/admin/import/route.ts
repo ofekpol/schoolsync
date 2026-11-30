@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getStaffUser } from "@/lib/auth/session";
+import { serviceDisabledResponse } from "@/lib/auth/service-guard";
 import { assertAdmin } from "@/lib/auth/admin";
 import { listEventTypes } from "@/lib/admin/event-types";
 import { createPublishedEvents } from "@/lib/events/crud";
 import { parseCalendarImport } from "@/lib/import/calendar-import";
 import { invalidatePublicViewerCache } from "@/lib/views/public-viewer-data";
 import { withDemoLimits } from "@/lib/auth/demo-guard";
+import { guardFailureResponse } from "@/lib/auth/thrown-response";
 
 const MAX_CSV_CHARS = 1_000_000;
 
@@ -25,9 +27,10 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
   try {
     assertAdmin(user);
   } catch (e) {
-    if (e instanceof Response) return NextResponse.json({ error: "Forbidden" }, { status: e.status });
-    throw e;
+    return guardFailureResponse(e);
   }
+  const ganttOff = await serviceDisabledResponse(user!.schoolId, "gantt");
+  if (ganttOff) return ganttOff;
   const parsed = ImportRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "validation_error" }, { status: 422 });
 

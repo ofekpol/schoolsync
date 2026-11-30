@@ -1,0 +1,139 @@
+"use client";
+
+import { useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Archive, ChevronDown, ChevronUp, Pencil, Plus } from "lucide-react";
+import type { Room } from "@/lib/validations/rooms";
+import { ConfirmButton } from "./ConfirmButton";
+import { roomsFetch } from "./rooms-api";
+import { useRoomsErrorText } from "./error-text";
+
+const INPUT = "rounded-md border border-neutral-300 px-2 py-1.5 text-sm";
+const ICON_BUTTON = "rounded p-1.5 text-neutral-600 hover:bg-neutral-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-30";
+
+type Feedback = { roomId: string | null; error: boolean; text: string } | null;
+
+/** Add, rename, reorder and archive the school's rooms. Errors show next to the room they concern. */
+export function RoomsList({ rooms }: { rooms: Room[] }) {
+  const t = useTranslations("rooms");
+  const errorText = useRoomsErrorText();
+  const router = useRouter();
+  const [newName, setNewName] = useState("");
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+  const busy = useRef(false);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  /** Runs one change; buttons stay enabled (aria-disabled guards) so keyboard focus is never dropped. */
+  async function run(roomId: string | null, url: string, method: string, body: unknown, okText: string): Promise<boolean> {
+    if (busy.current) return false;
+    busy.current = true;
+    setFeedback(null);
+    const result = await roomsFetch(url, method, body);
+    busy.current = false;
+    setFeedback(result.ok ? { roomId, error: false, text: okText } : { roomId, error: true, text: errorText(result.error, result.details) });
+    if (result.ok) router.refresh();
+    return result.ok;
+  }
+
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    const name = newName.trim();
+    if (await run(null, "/api/v1/rooms", "POST", { name }, t("manage.added", { name }))) setNewName("");
+  }
+
+  async function rename(event: FormEvent) {
+    event.preventDefault();
+    if (!editing) return;
+    const ok = await run(editing.id, `/api/v1/rooms/${editing.id}`, "PATCH", { name: editing.name }, t("manage.renamed"));
+    if (ok) closeRename();
+  }
+
+  /** Back to the room's pencil button: the form replaced it, so find it again once the row re-renders. */
+  function closeRename() {
+    const roomId = editing?.id;
+    setEditing(null);
+    requestAnimationFrame(() =>
+      listRef.current?.querySelector<HTMLButtonElement>(`[data-rename="${roomId}"]`)?.focus(),
+    );
+  }
+
+  function move(index: number, by: -1 | 1) {
+    const target = index + by;
+    if (target < 0 || target >= rooms.length) return;
+    const ids = rooms.map((r) => r.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    void run(rooms[index].id, "/api/v1/rooms/order", "PUT", { ids }, t("manage.moved", { name: rooms[index].name }));
+  }
+
+  const rowFeedback = (roomId: string | null) =>
+    feedback && feedback.roomId === roomId ? (
+      <p id={roomId ? `room-feedback-${roomId}` : undefined} role={feedback.error ? "alert" : "status"} className={feedback.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>
+        {feedback.text}
+      </p>
+    ) : null;
+
+  return (
+    <div className="space-y-3">
+      {rooms.length === 0 ? (
+        <p className="text-sm text-neutral-500">{t("manage.noRooms")}</p>
+      ) : (
+        <ul ref={listRef} aria-label={t("manage.roomsTitle")} className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white">
+          {rooms.map((room, index) => (
+            <li key={room.id} className="space-y-1 px-3 py-2">
+              {editing?.id === room.id ? (
+                <form onSubmit={rename} className="flex flex-wrap items-center gap-2" onKeyDown={(e) => { if (e.key === "Escape") closeRename(); }}>
+                  <input aria-label={t("manage.renameRoom", { name: room.name })} value={editing.name}
+                    aria-invalid={feedback?.roomId === room.id && feedback.error}
+                    aria-describedby={feedback?.roomId === room.id ? `room-feedback-${room.id}` : undefined} onChange={(e) => setEditing({ id: room.id, name: e.target.value })} required maxLength={60} autoFocus className={`${INPUT} min-w-40 grow`} />
+                  <button type="submit" className="sg-button-primary rounded-md px-3 py-1.5 text-sm">{t("manage.save")}</button>
+                  <button type="button" onClick={closeRename} className="rounded-md px-2 py-1.5 text-sm hover:bg-neutral-100">{t("manage.cancel")}</button>
+                </form>
+              ) : (
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="min-w-0 grow font-medium">{room.name}</span>
+                  <button type="button" aria-disabled={index === 0} aria-label={t("manage.moveUp", { name: room.name })} onClick={() => move(index, -1)} className={ICON_BUTTON}>
+                    <ChevronUp aria-hidden="true" className="size-4" />
+                  </button>
+                  <button type="button" aria-disabled={index === rooms.length - 1} aria-label={t("manage.moveDown", { name: room.name })} onClick={() => move(index, 1)} className={ICON_BUTTON}>
+                    <ChevronDown aria-hidden="true" className="size-4" />
+                  </button>
+                  <button type="button" data-rename={room.id} aria-label={t("manage.renameRoom", { name: room.name })} className={ICON_BUTTON}
+                    onClick={() => { setFeedback(null); setEditing({ id: room.id, name: room.name }); }}>
+                    <Pencil aria-hidden="true" className="size-4" />
+                  </button>
+                  <ConfirmButton
+                    label={t("manage.archiveRoom", { name: room.name })}
+                    question={t("manage.archiveConfirm", { name: room.name })}
+                    confirmLabel={t("manage.archive")}
+                    onConfirm={async () => {
+                      const text = t("manage.archived", { name: room.name });
+                      // The row disappears on success, so its message moves under the list.
+                      if (await run(room.id, `/api/v1/rooms/${room.id}`, "DELETE", undefined, text)) setFeedback({ roomId: null, error: false, text });
+                    }}
+                    className="p-1.5 text-neutral-600 hover:text-red-700 focus-visible:text-red-700"
+                  >
+                    <Archive aria-hidden="true" className="size-4" />
+                  </ConfirmButton>
+                </div>
+              )}
+              {rowFeedback(room.id)}
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={add} className="flex flex-wrap items-end gap-2">
+        <label className="flex min-w-40 grow flex-col text-xs text-neutral-600">
+          {t("manage.roomName")}
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} required maxLength={60} className={INPUT} />
+        </label>
+        <button type="submit" className="sg-button-primary flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold">
+          <Plus aria-hidden="true" className="size-4" />
+          {t("manage.addRoom")}
+        </button>
+      </form>
+      {rowFeedback(null)}
+    </div>
+  );
+}

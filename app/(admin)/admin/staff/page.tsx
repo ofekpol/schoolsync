@@ -5,19 +5,24 @@ import { getStaffUser } from "@/lib/auth/session";
 import { isDemoUser } from "@/lib/auth/demo-guard";
 import { listStaffUsers } from "@/lib/db/staff";
 import { getSchoolById } from "@/lib/db/schools";
+import { hasService } from "@/lib/services";
 import { listInvitesForSchool } from "@/lib/db/invites";
 import { listPendingRegistrations } from "@/lib/db/pending";
 import { listEventTypes } from "@/lib/admin/event-types";
+import { listCategories } from "@/lib/profile/categories";
+import { listStaffLabels } from "@/lib/profile/staff-labels";
 import { StaffTable } from "@/components/admin/StaffTable";
 import { PendingRequestsTable } from "@/components/admin/PendingRequestsTable";
 import { AddStaffDialog } from "@/components/admin/AddStaffDialog";
 import { InviteTable } from "@/components/admin/InviteTable";
 import { SchoolLinks } from "@/components/admin/SchoolLinks";
 import { StaffTabs, type StaffTab } from "@/components/admin/StaffTabs";
+import { CategoryManager } from "@/components/profile/CategoryManager";
 
 /**
  * Admin staff management page — Server Component.
- * Tabs: staff list / pending sign-ups / invite links / school links, with one
+ * Tabs: staff list / pending sign-ups / invite links / profile categories /
+ * school links, with one
  * "Add staff" dialog (create account or invite link). ADMIN-01 entry point.
  */
 export default async function AdminStaffPage({
@@ -29,7 +34,7 @@ export default async function AdminStaffPage({
   if (!user?.schoolId) redirect("/auth/login");
   if (user.role !== "admin") redirect("/dashboard");
 
-  const [staff, eventTypes, pendingRegs, invites, school, requestHeaders, params] =
+  const [staff, eventTypes, pendingRegs, invites, school, requestHeaders, params, categories, labels] =
     await Promise.all([
       listStaffUsers(user.schoolId),
       listEventTypes(user.schoolId),
@@ -38,11 +43,23 @@ export default async function AdminStaffPage({
       getSchoolById(user.schoolId),
       headers(),
       searchParams,
+      listCategories(user.schoolId),
+      listStaffLabels(user.schoolId),
     ]);
   const origin = process.env.NEXT_PUBLIC_APP_URL ?? `${requestHeaders.get("x-forwarded-proto") ?? "https"}://${requestHeaders.get("host")}`;
 
+  // How many staff hold an option of each category (the "admin only" warning names them).
+  const optionCategory = new Map(categories.flatMap((c) => c.options.map((o) => [o.id, c.id] as const)));
+  const holders: Record<string, number> = {};
+  for (const ids of Object.values(labels)) {
+    for (const categoryId of new Set(ids.map((id) => optionCategory.get(id)).filter((c): c is string => !!c))) {
+      holders[categoryId] = (holders[categoryId] ?? 0) + 1;
+    }
+  }
+
   const t = await getTranslations("admin.staff");
   const tDemo = await getTranslations("demo");
+  const tCategories = await getTranslations("admin.categories");
   const demo = isDemoUser(user);
   const activeCount = staff.filter((member) => !member.deactivatedAt).length;
   const openInviteCount = invites.filter((invite) => !invite.usedAt && !invite.revokedAt).length;
@@ -54,7 +71,8 @@ export default async function AdminStaffPage({
           {tDemo("staffDisabled")}
         </p>
       )}
-      <StaffTable initialStaff={staff} eventTypes={eventTypes} readOnly={demo} />
+      <StaffTable initialStaff={staff} eventTypes={eventTypes} readOnly={demo}
+        categories={categories} labels={labels} roomsEnabled={school ? hasService(school, "rooms") : false} />
     </div>
   );
 
@@ -89,6 +107,24 @@ export default async function AdminStaffPage({
       },
     );
   }
+  tabs.push({
+    id: "categories",
+    label: t("tabs.categories"),
+    count: categories.length,
+    panel: (
+      <div className="space-y-4">
+        <p className="max-w-xl text-sm text-neutral-600">{tCategories("description")}</p>
+        {demo && (
+          <p role="note" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            {tCategories("demoNote")}
+          </p>
+        )}
+        <div className="max-w-2xl">
+          <CategoryManager initial={categories} readOnly={demo} holders={holders} />
+        </div>
+      </div>
+    ),
+  });
   if (school) {
     tabs.push({
       id: "links",

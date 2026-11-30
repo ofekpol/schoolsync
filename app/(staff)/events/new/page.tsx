@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getStaffUser } from "@/lib/auth/session";
+import { requireService } from "@/lib/auth/service-guard";
 import {
   getEditorAllowedGrades,
   getEventForEditor,
@@ -7,6 +8,7 @@ import {
 } from "@/lib/events/queries";
 import { WizardShell } from "@/components/wizard/WizardShell";
 import { jerusalemOffset } from "@/lib/datetime";
+import { SCHOOL_GRADES } from "@/lib/grades";
 
 interface PageProps {
   searchParams: Promise<{ resumeId?: string; date?: string }>;
@@ -20,6 +22,7 @@ interface PageProps {
 export default async function NewEventPage({ searchParams }: PageProps) {
   const user = await getStaffUser();
   if (!user || !user.schoolId) redirect("/");
+  await requireService(user, "gantt");
   if (user.role === "viewer") redirect("/dashboard");
 
   const { resumeId, date } = await searchParams;
@@ -29,7 +32,7 @@ export default async function NewEventPage({ searchParams }: PageProps) {
     listEventTypes(user.schoolId),
     user.role === "editor"
       ? getEditorAllowedGrades(user.schoolId, user.id)
-      : Promise.resolve([7, 8, 9, 10, 11, 12] as number[]),
+      : Promise.resolve([...SCHOOL_GRADES] as number[]),
   ]);
 
   const allowedGrades = allowedGradesRaw;

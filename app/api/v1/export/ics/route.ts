@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { resolveSchoolFromParam } from "@/lib/db/schools";
+import { resolveGanttSchoolFromParam } from "@/lib/db/schools";
 import { getAgendaForSchool } from "@/lib/views/agenda";
 import { serializeCalendar, type ICalEvent } from "@/lib/ical/serializer";
+import { GradeSchema } from "@/lib/validations/grade";
 
 /**
  * Public, unauthenticated bulk `.ics` export for a school's events, keyed by
@@ -28,7 +29,7 @@ const csvNumbers = z
           .map(Number)
       : [],
   )
-  .pipe(z.array(z.number().int().min(7).max(12)));
+  .pipe(z.array(GradeSchema));
 
 /** "trip,exam" → ["trip", "exam"]; empty/absent → []. */
 const csvStrings = z
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest): Promise<Response> {
 
   const { school: accessToken, grades, eventTypes } = parsed.data;
 
-  const school = await resolveSchoolFromParam(accessToken);
+  const school = await resolveGanttSchoolFromParam(accessToken);
   if (!school) return new NextResponse("Not found", { status: 404 });
 
   const events = await getAgendaForSchool(school.id, {

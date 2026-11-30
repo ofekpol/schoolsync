@@ -2,6 +2,7 @@ const PUBLIC_PREFIXES = [
   "/accessibility",
   "/privacy",
   "/auth/login",
+  "/auth/exit-acting",
   "/auth/callback",
   "/auth/confirm",
   "/auth/register",

@@ -6,7 +6,8 @@ import type { AgendaItem } from "@/lib/views/agenda-model";
 import { formatGradeLabel } from "@/lib/grades";
 import { buildGoogleCalendarUrl } from "@/lib/google-calendar-url";
 import { jerusalemWallClockToIso } from "@/lib/datetime";
-import type { EventType } from "@/components/wizard/WizardShell";
+import type { EventType } from "@/lib/events/event-type";
+import { TIME_OF_DAY_RE } from "@/lib/datetime";
 
 interface Props {
   event: (AgendaItem & { canEdit?: boolean }) | null;
@@ -52,7 +53,6 @@ const timeFmt = new Intl.DateTimeFormat("he-IL", {
   minute: "2-digit",
 });
 
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export function EventDrawer({
   event,
@@ -119,7 +119,7 @@ export function EventDrawer({
     if (!draft.date) return t1("errorRequired");
     if (!draft.eventTypeId) return t3("errorRequired");
     if (draft.grades.length === 0) return t2("errorRequired");
-    if (!draft.allDay && (!TIME_RE.test(draft.startTime) || !TIME_RE.test(draft.endTime))) {
+    if (!draft.allDay && (!TIME_OF_DAY_RE.test(draft.startTime) || !TIME_OF_DAY_RE.test(draft.endTime))) {
       return t5("errorInvalid");
     }
     if (!draft.allDay && draft.startTime >= draft.endTime) return t5("errorInverted");
@@ -310,7 +310,9 @@ export function EventDrawer({
                     dir="ltr"
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "1fr 1fr auto",
+                      // minmax(0, …) lets the time inputs shrink below their intrinsic
+                      // width; plain 1fr pushed the start time off-screen on phones.
+                      gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
                       gap: 8,
                       alignItems: "center",
                     }}
@@ -321,7 +323,7 @@ export function EventDrawer({
                       value={draft.startTime}
                       disabled={draft.allDay}
                       onChange={(e) => patchDraft({ startTime: e.target.value })}
-                      style={inputStyle}
+                      style={{ ...inputStyle, minWidth: 0 }}
                     />
                     <input
                       type="time"
@@ -329,11 +331,11 @@ export function EventDrawer({
                       value={draft.endTime}
                       disabled={draft.allDay}
                       onChange={(e) => patchDraft({ endTime: e.target.value })}
-                      style={inputStyle}
+                      style={{ ...inputStyle, minWidth: 0 }}
                     />
                     <label
                       dir="rtl"
-                      style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, whiteSpace: "nowrap" }}
+                      style={{ gridColumn: "1 / -1", display: "flex", gap: 6, alignItems: "center", fontSize: 12, whiteSpace: "nowrap" }}
                     >
                       <input
                         type="checkbox"
@@ -465,7 +467,7 @@ export function EventDrawer({
 
         {/* Footer */}
         <div style={{
-          display: "flex", gap: 8, padding: 14,
+          display: "flex", flexWrap: "wrap", gap: 8, padding: 14,
           justifyContent: "flex-end",
           borderTop: "1px solid var(--sg-hairline)",
           background: "var(--sg-surface-2)",
@@ -556,7 +558,7 @@ export function EventDrawer({
             type="button"
             onClick={onClose}
             style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
+              display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap",
               height: 32, padding: "0 14px",
               borderRadius: 8, border: "1px solid var(--sg-hairline)",
               background: "transparent", color: "var(--sg-ink-mute)",
@@ -586,6 +588,7 @@ const inputStyle: CSSProperties = {
 
 const primaryButtonStyle: CSSProperties = {
   display: "inline-flex",
+  whiteSpace: "nowrap",
   alignItems: "center",
   gap: 6,
   height: 32,
@@ -601,6 +604,7 @@ const primaryButtonStyle: CSSProperties = {
 
 const secondaryButtonStyle: CSSProperties = {
   display: "inline-flex",
+  whiteSpace: "nowrap",
   alignItems: "center",
   gap: 6,
   height: 32,
@@ -616,6 +620,7 @@ const secondaryButtonStyle: CSSProperties = {
 
 const dangerButtonStyle: CSSProperties = {
   display: "inline-flex",
+  whiteSpace: "nowrap",
   alignItems: "center",
   gap: 6,
   height: 32,

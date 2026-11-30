@@ -7,6 +7,9 @@
  * local midnight).
  */
 
+/** "HH:MM" on a 24-hour clock, 00:00–23:59. */
+export const TIME_OF_DAY_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export const SCHOOL_TIMEZONE = "Asia/Jerusalem";
 
 const offsetFormatter = new Intl.DateTimeFormat("en-US", {
@@ -77,4 +80,11 @@ const timeFormatter = new Intl.DateTimeFormat("en-GB", {
 /** "HH:MM" of `instant` on the Jerusalem clock. */
 export function jerusalemTimeString(instant: Date): string {
   return timeFormatter.format(instant);
+}
+
+/** "יום שלישי, 1 בדצמבר" for a `YYYY-MM-DD` calendar date (no timezone shift). */
+export function formatCalendarDate(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
 }

@@ -28,3 +28,6 @@ test/e2e/.auth/
 ruvector.db
 agentdb*
 .vercel
+
+__pycache__/
+.pytest_cache/

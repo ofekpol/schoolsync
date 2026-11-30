@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { Service } from "@/lib/services";
 import {
   boolean,
   check,
@@ -32,7 +33,7 @@ export const scopeKindEnum = pgEnum("scope_kind", ["grade", "event_type"]);
 
 // ─── RLS helper ───────────────────────────────────────────────────────────────
 
-const schoolIsolation = pgPolicy("school_isolation", {
+export const schoolIsolation = pgPolicy("school_isolation", {
   as: "permissive",
   for: "all",
   using: sql`school_id = NULLIF(current_setting('app.school_id', TRUE), '')::uuid`,
@@ -57,6 +58,8 @@ export const schools = pgTable("schools", {
   activeAcademicYearId: uuid("active_academic_year_id"),
   /** Set only on public demo schools (migration 0019); a school is a demo iff this is non-null. */
   demoExpiresAt: timestamp("demo_expires_at", { withTimezone: true }),
+  /** Products the school has: only "gantt" today (migration 0021). */
+  services: text().array().$type<Service[]>().notNull().default(sql`'{gantt}'::text[]`),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -100,6 +103,9 @@ export const staffUsers = pgTable(
     mustChangePassword: boolean("must_change_password").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
+    profileCompletedAt: timestamp("profile_completed_at", { withTimezone: true }),
+    // Migration 0031: the school's "EduSolutions support" row platform admins act as.
+    isPlatformSupport: boolean("is_platform_support").notNull().default(false),
   },
   () => [schoolIsolation],
 );

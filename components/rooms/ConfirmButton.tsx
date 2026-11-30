@@ -1,0 +1,54 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  /** The trigger's visible text (or icon) and its accessible name. */
+  children: ReactNode;
+  label?: string;
+  /** The question, naming exactly what goes ("לבטל את ההזמנה של דנה, שיעורים 3–4?"). */
+  question: string;
+  confirmLabel: string;
+  onConfirm: () => void | Promise<void>;
+  disabled?: boolean;
+  className?: string;
+}
+
+/** A destructive action that asks in place first: the trigger turns into "question · yes · no". */
+export function ConfirmButton({ children, label, question, confirmLabel, onConfirm, disabled, className }: Props) {
+  const t = useTranslations("rooms");
+  const [asking, setAsking] = useState(false);
+  const yesRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasAsking = useRef(false);
+
+  useEffect(() => {
+    if (asking) yesRef.current?.focus();
+    else if (wasAsking.current) triggerRef.current?.focus();
+    wasAsking.current = asking;
+  }, [asking]);
+
+  if (!asking) {
+    return (
+      <button ref={triggerRef} type="button" aria-label={label} disabled={disabled} onClick={() => setAsking(true)}
+        className={cn("rounded-md px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50", className)}>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <span role="group" aria-label={question} className="inline-flex flex-wrap items-center gap-1.5 rounded-md bg-red-50 px-2 py-1 text-xs"
+      onKeyDown={(e) => { if (e.key === "Escape") setAsking(false); }}>
+      <span className="text-red-900">{question}</span>
+      <button ref={yesRef} type="button" onClick={async () => { setAsking(false); await onConfirm(); }}
+        className="rounded bg-red-700 px-2 py-0.5 font-semibold text-white hover:bg-red-800">
+        {confirmLabel}
+      </button>
+      <button type="button" onClick={() => setAsking(false)} className="rounded px-2 py-0.5 text-neutral-700 hover:bg-white">
+        {t("keep")}
+      </button>
+    </span>
+  );
+}

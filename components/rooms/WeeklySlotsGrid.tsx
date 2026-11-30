@@ -57,26 +57,26 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
 
   return (
     <div className="space-y-3">
-      <label className="flex w-fit flex-col text-xs text-neutral-600">
+      <label className="flex w-fit items-center gap-2 text-sm font-medium text-neutral-700">
         {t("manage.pickRoom")}
-        <select value={roomId} onChange={(e) => setRoomId(e.target.value)} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm text-neutral-900">
+        <select value={roomId} onChange={(e) => setRoomId(e.target.value)} className="h-9 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm font-normal text-neutral-900">
           {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </label>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
-        <div className="overflow-x-auto" aria-busy={!ready}>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="min-w-0 overflow-x-auto" aria-busy={!ready}>
           <table className={cn("border-separate border-spacing-1 text-sm transition-opacity", !ready && "opacity-40")}>
             <caption className="sr-only">{t("manage.slotsCaption", { room: roomName })}</caption>
             <thead>
               <tr>
                 <td />
-                {week.days.map((d) => <th key={d.day} scope="col" className="min-w-24 text-start font-semibold text-neutral-600">{dayName(d.day)}</th>)}
+                {week.days.map((d) => <th key={d.day} scope="col" className="min-w-24 px-1 text-start text-xs font-semibold text-neutral-600">{dayName(d.day)}</th>)}
               </tr>
             </thead>
             <tbody>
               {Array.from({ length: maxPeriods }, (_, i) => i + 1).map((period) => (
                 <tr key={period}>
-                  <th scope="row" className="pe-2 text-start font-medium text-neutral-600">{t("period", { number: period })}</th>
+                  <th scope="row" className="whitespace-nowrap pe-2 text-start text-xs font-medium text-neutral-600">{t("period", { number: period })}</th>
                   {week.days.map((d) => {
                     if (period > d.periods.length) return <td key={d.day} />;
                     const slot = slotAt(d.day, period);
@@ -110,7 +110,7 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
             </tbody>
           </table>
         </div>
-        <div ref={editorRef} className="xl:sticky xl:top-4">
+        <div ref={editorRef} className="w-full lg:sticky lg:top-4 lg:w-80 lg:shrink-0">
           {cell && ready ? (
             <SlotEditor
               key={`${roomId}-${cell.day}-${cell.period}`}
@@ -125,7 +125,7 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
               onClose={() => setCell(null)}
             />
           ) : (
-            <p className="hidden rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-500 xl:block">{t("manage.pickCell")}</p>
+            <p className="hidden rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-600 lg:block">{t("manage.pickCell")}</p>
           )}
         </div>
       </div>

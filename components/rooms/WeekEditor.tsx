@@ -13,7 +13,7 @@ import { useRoomsErrorText } from "./error-text";
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 const NEW_PERIOD_MINUTES = 45;
 const BREAK_MINUTES = 5;
-const TIME = "w-24 rounded-md border border-neutral-300 px-1.5 py-1 text-sm tabular-nums aria-invalid:border-red-600 aria-invalid:bg-red-50";
+const TIME = "w-[5.5rem] rounded-md border border-neutral-300 px-1.5 py-1 text-sm tabular-nums aria-invalid:border-red-600 aria-invalid:bg-red-50";
 
 type Draft = Record<number, WeekPeriod[]>;
 
@@ -94,7 +94,7 @@ export function WeekEditor({ initial }: { initial: Week }) {
 
   return (
     <form onSubmit={save} className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {DAYS.map((day) => {
           const periods = draft[day] ?? [];
           const name = dayName(day);
@@ -111,7 +111,7 @@ export function WeekEditor({ initial }: { initial: Week }) {
                   const what = t("manage.periodTimes", { number: index + 1, day: name });
                   return (
                     <li key={index} className="flex items-center gap-1.5 text-sm">
-                      <span className="w-14 text-neutral-600">{t("period", { number: index + 1 })}</span>
+                      <span className="w-12 shrink-0 text-neutral-600">{t("period", { number: index + 1 })}</span>
                       <input type="time" value={p.start} required aria-invalid={bad} aria-describedby={bad ? "week-status" : undefined} aria-label={`${what} · ${t("manage.start")}`} onChange={(e) => setTime(day, index, "start", e.target.value)} className={TIME} />
                       <span aria-hidden="true">–</span>
                       <input type="time" value={p.end} required aria-invalid={bad} aria-describedby={bad ? "week-status" : undefined} aria-label={`${what} · ${t("manage.end")}`} onChange={(e) => setTime(day, index, "end", e.target.value)} className={TIME} />

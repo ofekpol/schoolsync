@@ -9,8 +9,8 @@ import { ConfirmButton } from "./ConfirmButton";
 import { roomsFetch } from "./rooms-api";
 import { useRoomsErrorText } from "./error-text";
 
-const INPUT = "rounded-md border border-neutral-300 px-2 py-1.5 text-sm";
-const ICON_BUTTON = "rounded p-1.5 text-neutral-600 hover:bg-neutral-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-30";
+const INPUT = "h-9 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm";
+const ICON_BUTTON = "rounded-md p-1 text-neutral-600 hover:bg-neutral-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-30";
 
 type Feedback = { roomId: string | null; error: boolean; text: string } | null;
 
@@ -81,7 +81,7 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
       ) : (
         <ul ref={listRef} aria-label={t("manage.roomsTitle")} className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white">
           {rooms.map((room, index) => (
-            <li key={room.id} className="space-y-1 px-3 py-2">
+            <li key={room.id} className="space-y-1 py-1.5 pe-1.5 ps-3">
               {editing?.id === room.id ? (
                 <form onSubmit={rename} className="flex flex-wrap items-center gap-2" onKeyDown={(e) => { if (e.key === "Escape") closeRename(); }}>
                   <input aria-label={t("manage.renameRoom", { name: room.name })} value={editing.name}
@@ -91,8 +91,8 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
                   <button type="button" onClick={closeRename} className="rounded-md px-2 py-1.5 text-sm hover:bg-neutral-100">{t("manage.cancel")}</button>
                 </form>
               ) : (
-                <div className="flex flex-wrap items-center gap-1">
-                  <span className="min-w-0 grow font-medium">{room.name}</span>
+                <div className="flex items-center gap-0.5">
+                  <span className="min-w-0 grow truncate text-sm font-medium">{room.name}</span>
                   <button type="button" aria-disabled={index === 0} aria-label={t("manage.moveUp", { name: room.name })} onClick={() => move(index, -1)} className={ICON_BUTTON}>
                     <ChevronUp aria-hidden="true" className="size-4" />
                   </button>
@@ -112,7 +112,7 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
                       // The row disappears on success, so its message moves under the list.
                       if (await run(room.id, `/api/v1/rooms/${room.id}`, "DELETE", undefined, text)) setFeedback({ roomId: null, error: false, text });
                     }}
-                    className="p-1.5 text-neutral-600 hover:text-red-700 focus-visible:text-red-700"
+                    className="p-1 text-neutral-600 hover:text-red-700 focus-visible:text-red-700"
                   >
                     <Archive aria-hidden="true" className="size-4" />
                   </ConfirmButton>
@@ -123,12 +123,12 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
           ))}
         </ul>
       )}
-      <form onSubmit={add} className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-40 grow flex-col text-xs text-neutral-600">
-          {t("manage.roomName")}
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} required maxLength={60} className={INPUT} />
+      <form onSubmit={add} className="flex items-center gap-2">
+        <label className="min-w-0 grow">
+          <span className="sr-only">{t("manage.roomName")}</span>
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} required maxLength={60} placeholder={t("manage.roomName")} className={`${INPUT} w-full`} />
         </label>
-        <button type="submit" className="sg-button-primary flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold">
+        <button type="submit" className="sg-button-primary flex h-9 shrink-0 items-center gap-1 rounded-lg px-3 text-sm font-semibold">
           <Plus aria-hidden="true" className="size-4" />
           {t("manage.addRoom")}
         </button>

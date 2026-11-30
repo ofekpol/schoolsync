@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ShieldCheck } from "lucide-react";
 import { ACT_HEADER } from "@/lib/auth/act-session";
@@ -34,10 +34,12 @@ function installActHeader(sessionId: string): () => void {
 export function ActingBanner({ schoolName, sessionId }: ActingBannerProps) {
   const t = useTranslations("platform.acting");
   const [leaving, setLeaving] = useState(false);
+  const channelRef = useRef<BroadcastChannel | null>(null);
 
   useEffect(() => {
     const restore = installActHeader(sessionId);
     const channel = "BroadcastChannel" in window ? new BroadcastChannel(CHANNEL) : null;
+    channelRef.current = channel;
     channel?.postMessage(sessionId);
     if (channel) {
       channel.onmessage = (event: MessageEvent<string | null>) => {
@@ -57,11 +59,8 @@ export function ActingBanner({ schoolName, sessionId }: ActingBannerProps) {
       setLeaving(false);
       return;
     }
-    if ("BroadcastChannel" in window) {
-      const channel = new BroadcastChannel(CHANNEL);
-      channel.postMessage(null);
-      channel.close();
-    }
+    // Post through this banner's own channel: a second channel in this tab would hear it and reload over the navigation.
+    channelRef.current?.postMessage(null);
     window.location.assign("/platform/schools");
   }
 

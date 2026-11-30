@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock @/lib/supabase/server so getSession() is testable in isolation
 const getUserMock = vi.fn();
@@ -14,11 +14,25 @@ vi.mock("@/lib/db/staff", () => ({
   getStaffUserByAuthId: (...args: unknown[]) => getStaffUserByAuthIdMock(...args),
 }));
 
-import { getSession, getStaffUser } from "@/lib/auth/session";
+const isPlatformAdminMock = vi.fn();
+vi.mock("@/lib/db/platform-admins", () => ({
+  isPlatformAdmin: (...args: unknown[]) => isPlatformAdminMock(...args),
+}));
+const getSupportStaffUserMock = vi.fn();
+vi.mock("@/lib/db/platform-support", () => ({
+  getSupportStaffUser: (...args: unknown[]) => getSupportStaffUserMock(...args),
+}));
 
-// Route handlers read the demo cookie; there is no request scope in unit tests.
+import { getSession, getStaffUser } from "@/lib/auth/session";
+import { ACT_COOKIE, actSecret, signActSession } from "@/lib/auth/act-session";
+
+// Route handlers read the demo / acting cookies; there is no request scope in unit tests.
+const cookieValues = new Map<string, string>();
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: () => undefined, delete: () => undefined }),
+  cookies: async () => ({
+    get: (name: string) => (cookieValues.has(name) ? { value: cookieValues.get(name) } : undefined),
+    delete: () => undefined,
+  }),
 }));
 
 describe("AUTH-04: getSession()", () => {
@@ -100,5 +114,62 @@ describe("AUTH-04: getStaffUser()", () => {
     const s = await getStaffUser();
     expect(s?.schoolId).toBe("s1");
     expect(getStaffUserByAuthIdMock).toHaveBeenCalledWith("u1");
+  });
+});
+
+describe("getStaffUser() while acting as a school's support admin", () => {
+  const AUTH_ID = "44444444-4444-4444-8444-444444444444";
+  const SUPPORT = { id: "11111111-1111-4111-8111-111111111111", schoolId: "22222222-2222-4222-8222-222222222222" };
+
+  beforeEach(async () => {
+    vi.stubEnv("DEMO_SESSION_SECRET", "s".repeat(32));
+    getUserMock.mockReset();
+    getStaffUserByAuthIdMock.mockReset();
+    isPlatformAdminMock.mockReset();
+    getSupportStaffUserMock.mockReset();
+    const token = await signActSession(
+      {
+        sid: "33333333-3333-4333-8333-333333333333",
+        authUserId: AUTH_ID,
+        schoolId: SUPPORT.schoolId,
+        staffId: SUPPORT.id,
+        exp: Date.now() + 60_000,
+      },
+      (await actSecret())!,
+    );
+    cookieValues.set(ACT_COOKIE, token);
+    // The user's own staff row in their home school: must never be returned while acting.
+    getStaffUserByAuthIdMock.mockResolvedValue({ id: AUTH_ID, schoolId: "home" });
+    getSupportStaffUserMock.mockResolvedValue({ ...SUPPORT, role: "admin", isPlatformSupport: true });
+  });
+  afterEach(() => {
+    cookieValues.clear();
+    vi.unstubAllEnvs();
+  });
+
+  it("returns the support row with the acting session id for a platform admin", async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: AUTH_ID } }, error: null });
+    isPlatformAdminMock.mockResolvedValue(true);
+    const user = await getStaffUser();
+    expect(user).toMatchObject({ id: SUPPORT.id, actingSessionId: "33333333-3333-4333-8333-333333333333" });
+    expect(getSupportStaffUserMock).toHaveBeenCalledWith(SUPPORT.id, SUPPORT.schoolId);
+  });
+
+  it.each([
+    ["removed from platform_admins", AUTH_ID, false],
+    ["signed in as another user", "55555555-5555-4555-8555-555555555555", true],
+  ])("returns null, not the home-school row, when %s", async (_label, authId, platform) => {
+    getUserMock.mockResolvedValue({ data: { user: { id: authId } }, error: null });
+    isPlatformAdminMock.mockResolvedValue(platform);
+    await expect(getStaffUser()).resolves.toBeNull();
+    expect(getStaffUserByAuthIdMock).not.toHaveBeenCalled();
+  });
+
+  it("returns null when the support row is no longer valid", async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: AUTH_ID } }, error: null });
+    isPlatformAdminMock.mockResolvedValue(true);
+    getSupportStaffUserMock.mockResolvedValue(null);
+    await expect(getStaffUser()).resolves.toBeNull();
+    expect(getStaffUserByAuthIdMock).not.toHaveBeenCalled();
   });
 });

@@ -104,6 +104,8 @@ export const staffUsers = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     profileCompletedAt: timestamp("profile_completed_at", { withTimezone: true }),
+    // Migration 0031: the school's "EduSolutions support" row platform admins act as.
+    isPlatformSupport: boolean("is_platform_support").notNull().default(false),
   },
   () => [schoolIsolation],
 );

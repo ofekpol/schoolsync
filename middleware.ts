@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { shouldBypassAuthRefresh } from "@/lib/auth/public-request";
 import { DEMO_COOKIE, demoSecret, verifyDemoSession } from "@/lib/auth/demo-session";
+import { ACT_COOKIE, ACT_HEADER, actSecret, verifyActSession } from "@/lib/auth/act-session";
 
 /**
  * Auth gate + Supabase session refresh.
@@ -19,13 +20,19 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   // Opening the login page leaves the demo; otherwise it bounces straight back into it.
-  if (pathname === "/auth/login" && request.cookies.has(DEMO_COOKIE)) {
+  // It also ends any platform "enter school" session.
+  if (pathname === "/auth/login" && (request.cookies.has(DEMO_COOKIE) || request.cookies.has(ACT_COOKIE))) {
     request.cookies.delete(DEMO_COOKIE);
+    request.cookies.delete(ACT_COOKIE);
     response = NextResponse.next({ request: { headers: request.headers } });
     response.cookies.delete(DEMO_COOKIE);
+    response.cookies.delete(ACT_COOKIE);
     return response;
   }
   if (shouldBypassAuthRefresh(pathname)) return response;
+
+  const actRejection = await checkActingContext(request);
+  if (actRejection) return actRejection;
 
   // Demo sessions are checked before (and instead of) Supabase.
   const demoToken = request.cookies.get(DEMO_COOKIE)?.value;
@@ -76,6 +83,47 @@ export async function middleware(request: NextRequest) {
 }
 
 const PLATFORM_PREFIXES = ["/platform", "/api/v1/platform"];
+
+/** Writes that never use the staff identity, so a stale acting context cannot misdirect them. */
+const ACT_EXEMPT_PREFIXES = ["/api/v1/platform/", "/api/v1/auth/logout", "/api/v1/auth/login", "/api/v1/auth/signin"];
+
+/**
+ * While a platform admin acts as a school's support row, every /api/v1 write must carry the
+ * acting session id the page was rendered with (the acting banner adds it). A form rendered
+ * before entering, in another school, or before exiting gets 409 instead of writing to the
+ * wrong school. An invalid or expired acting cookie is cleared.
+ */
+async function checkActingContext(request: NextRequest): Promise<NextResponse | null> {
+  const { pathname } = request.nextUrl;
+  const token = request.cookies.get(ACT_COOKIE)?.value;
+  const header = request.headers.get(ACT_HEADER);
+  const isWrite = pathname.startsWith("/api/v1/") && !["GET", "HEAD", "OPTIONS"].includes(request.method);
+  const exempt = ACT_EXEMPT_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  if (!token) {
+    return isWrite && !exempt && header ? actingChanged() : null;
+  }
+  const session = await verifyActSession(token, await actSecret());
+  if (!session) {
+    // Exempt routes never read the staff identity, so they go on (logout clears the cookie).
+    if (exempt) return null;
+    const rejected = isWrite ? actingChanged() : clearedActCookie(request);
+    rejected.cookies.delete(ACT_COOKIE);
+    return rejected;
+  }
+  return isWrite && !exempt && header !== session.sid ? actingChanged() : null;
+}
+
+function actingChanged(): NextResponse {
+  return NextResponse.json({ error: "acting_context_changed" }, { status: 409 });
+}
+
+/** An expired or forged acting cookie: pages go back to /platform/schools, reads get 401. */
+function clearedActCookie(request: NextRequest): NextResponse {
+  const isApi = request.nextUrl.pathname.startsWith("/api/");
+  return isApi
+    ? NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    : NextResponse.redirect(new URL("/platform/schools", request.url));
+}
 
 /**
  * A valid demo cookie authenticates staff/admin routes (never platform ones).

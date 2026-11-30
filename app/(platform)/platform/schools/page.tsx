@@ -6,6 +6,7 @@ import { listAllSchools } from "@/lib/db/schools";
 import { ProvisionSchoolForm } from "@/components/platform/ProvisionSchoolForm";
 import { SchoolServicesForm } from "@/components/platform/SchoolServicesForm";
 import { SchoolLinks } from "@/components/admin/SchoolLinks";
+import { EnterSchoolButton } from "@/components/platform/EnterSchoolButton";
 import { ExternalLink } from "lucide-react";
 
 /** Platform admin page: provisions new schools and lists every school's share links. */
@@ -46,6 +47,8 @@ export default async function PlatformSchoolsPage() {
               <h3 className="font-semibold">
                 {school.name} <span className="text-sm font-normal text-neutral-600" dir="ltr">({school.slug})</span>
               </h3>
+              <div className="flex flex-wrap items-center gap-2">
+              <EnterSchoolButton schoolId={school.id} />
               <a
                 href={`/${school.accessToken}`}
                 target="_blank"
@@ -55,6 +58,7 @@ export default async function PlatformSchoolsPage() {
                 <ExternalLink className="size-4" aria-hidden />
                 {t("open")}
               </a>
+              </div>
             </div>
             <SchoolLinks accessToken={school.accessToken} origin={origin} />
             <SchoolServicesForm schoolId={school.id} services={school.services} />

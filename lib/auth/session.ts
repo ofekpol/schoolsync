@@ -6,6 +6,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getStaffUserByAuthId, type StaffUserRecord } from "@/lib/db/staff";
 import { getDemoStaffUser } from "@/lib/db/demo";
 import { DEMO_COOKIE, demoSecret, verifyDemoSession } from "@/lib/auth/demo-session";
+import { ACT_COOKIE, actSecret, verifyActSession } from "@/lib/auth/act-session";
+import { isPlatformAdmin } from "@/lib/db/platform-admins";
+import { getSupportStaffUser } from "@/lib/db/platform-support";
 
 /**
  * Returns the authenticated Supabase auth user or null.
@@ -27,17 +30,34 @@ export type { StaffUserRecord };
  * client directly (CLAUDE.md: the service-role client must only be imported inside `lib/db/`).
  */
 async function resolveStaffUser(): Promise<StaffUserRecord | null> {
+  const cookieStore = await cookies();
   // A demo cookie is checked first and never touches Supabase (demo schools have no Auth users).
-  const demoToken = (await cookies()).get(DEMO_COOKIE)?.value;
+  const demoToken = cookieStore.get(DEMO_COOKIE)?.value;
   if (demoToken) {
     const check = await verifyDemoSession(demoToken, demoSecret());
     if (check.status !== "valid") return null;
     return getDemoStaffUser(check.session.staffId, check.session.schoolId);
   }
+  const actToken = cookieStore.get(ACT_COOKIE)?.value;
+  if (actToken) return resolveActingStaffUser(actToken);
   const authUser = await getSession();
   if (!authUser) return null;
   // Bind by auth id only: an email match would let any account with that email inherit the row.
   return getStaffUserByAuthId(authUser.id);
+}
+
+/**
+ * A platform admin acting as a school's support row. Acting-only: any failed check is
+ * null, never the user's own staff row, so a stale request cannot land in their home school.
+ */
+async function resolveActingStaffUser(token: string): Promise<StaffUserRecord | null> {
+  const session = await verifyActSession(token, await actSecret());
+  if (!session) return null;
+  const authUser = await getSession();
+  if (!authUser || authUser.id !== session.authUserId) return null;
+  if (!(await isPlatformAdmin(authUser.id))) return null;
+  const row = await getSupportStaffUser(session.staffId, session.schoolId);
+  return row ? { ...row, actingSessionId: session.sid } : null;
 }
 
 /**

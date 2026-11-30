@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LogoutButton } from "@/components/auth/LogoutButton";
@@ -20,6 +20,7 @@ vi.mock("@/components/RouteProgress", () => ({
 
 describe("LogoutButton", () => {
   beforeEach(() => {
+    cleanup();
     replaceMock.mockReset();
     refreshMock.mockReset();
     startRouteProgressMock.mockReset();
@@ -39,5 +40,14 @@ describe("LogoutButton", () => {
     expect(startRouteProgressMock).toHaveBeenCalledOnce();
     expect(replaceMock).toHaveBeenCalledWith("/auth/login");
     expect(refreshMock).toHaveBeenCalledOnce();
+  });
+
+  it("stays on the page when the server did not log out", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
+    const user = userEvent.setup();
+    render(<LogoutButton label="Logout" />);
+    await user.click(screen.getByRole("button", { name: "Logout" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Logout" })).toBeEnabled());
+    expect(replaceMock).not.toHaveBeenCalled();
   });
 });

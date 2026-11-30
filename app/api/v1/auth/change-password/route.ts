@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSession, getStaffUser } from "@/lib/auth/session";
-import { demoDisabledResponse, isDemoUser } from "@/lib/auth/demo-guard";
+import { demoDisabledResponse, isDemoUser, isSupportUser, supportDisabledResponse } from "@/lib/auth/demo-guard";
 import { db } from "@/lib/db/client";
 import { staffUsers } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -16,7 +16,9 @@ const ChangePasswordSchema = z.object({
 });
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  if (isDemoUser(await getStaffUser())) return demoDisabledResponse();
+  const current = await getStaffUser();
+  if (isDemoUser(current)) return demoDisabledResponse();
+  if (isSupportUser(current)) return supportDisabledResponse();
   const authUser = await getSession();
   if (!authUser) {
     return NextResponse.json({ error: "unauthenticated" }, { status: 401 });

@@ -62,3 +62,13 @@ export async function hasDemoSession(): Promise<boolean> {
   const token = (await cookies()).get(DEMO_COOKIE)?.value;
   return (await verifyDemoSession(token, demoSecret())).status === "valid";
 }
+
+/** True while a platform admin acts as a school's support row (lib/db/platform-support.ts). */
+export function isSupportUser(user: { isPlatformSupport?: boolean } | null | undefined): boolean {
+  return user?.isPlatformSupport === true;
+}
+
+/** Account actions that would outlive an acting session (calendar feeds, password) are off for support. */
+export function supportDisabledResponse(): NextResponse {
+  return NextResponse.json({ error: "support_disabled" }, { status: 403 });
+}

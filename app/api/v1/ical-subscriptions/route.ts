@@ -6,7 +6,7 @@ import {
   listSubscriptionsForStaff,
 } from "@/lib/ical/subscriptions";
 import { ICalSubscriptionSchema } from "@/lib/validations/events";
-import { withDemoLimits } from "@/lib/auth/demo-guard";
+import { isSupportUser, supportDisabledResponse, withDemoLimits } from "@/lib/auth/demo-guard";
 
 export async function GET(): Promise<NextResponse> {
   const user = await getStaffUser();
@@ -24,6 +24,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
   if (user.status !== "active" || user.mustChangePassword) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  if (isSupportUser(user)) return supportDisabledResponse();
   const ganttOff = await serviceDisabledResponse(user.schoolId, "gantt");
   if (ganttOff) return ganttOff;
 

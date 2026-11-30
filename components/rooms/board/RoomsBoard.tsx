@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { filterDay, type DayView } from "@/lib/rooms/day";
 import { currentPeriod } from "@/lib/rooms/spans";
+import { firstOpenSchoolDate } from "@/lib/rooms/week-schema";
 import { formatCalendarDate, jerusalemTimeString } from "@/lib/datetime";
 import { MyBookings } from "../MyBookings";
 import { BoardFilters } from "./BoardFilters";
@@ -71,7 +72,9 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
   };
 
   const isToday = filters.date === ctx.today;
-  const movedAhead = filters.date === ctx.defaultDate && ctx.defaultDate !== ctx.today;
+  // Looking at today after its last period: offer the next school day.
+  const nextSchoolDay = isToday && ctx.week ? firstOpenSchoolDate(ctx.week, ctx.today, nowTime) : null;
+  const dayOver = nextSchoolDay !== null && nextSchoolDay !== ctx.today;
   const filtered = filters.view !== "all" || filters.q !== "";
 
   return (
@@ -91,11 +94,11 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
           </h2>
           <Legend />
         </div>
-        {movedAhead && (
+        {dayOver && (
           <p className="flex flex-wrap items-center gap-x-2 rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-900">
-            {t("movedAhead")}
-            <button type="button" onClick={() => goTo(ctx.today)} className="font-semibold underline underline-offset-2">
-              {t("board.showToday")}
+            {t("board.dayOver")}
+            <button type="button" onClick={() => goTo(nextSchoolDay)} className="font-semibold underline underline-offset-2">
+              {t("board.goNextDay")}
             </button>
           </p>
         )}

@@ -17,35 +17,54 @@ function nextSunday(): string {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + ahead)).toISOString().slice(0, 10);
 }
 
-test("a teacher filters free rooms, books two periods, sees them and cancels", async ({ browser }) => {
+test("a teacher filters free rooms, books two periods in the panel, sees them and cancels", async ({ browser }) => {
   const viewer = await browser.newContext({ storageState: "test/e2e/.auth/viewer.json" });
   const page = await viewer.newPage();
   const date = nextSunday();
 
   await page.goto(`/rooms?date=${date}`);
-  await page.getByRole("checkbox", { name: "שיעור 3" }).check();
-  await page.getByRole("checkbox", { name: "רק חדרים פנויים" }).check();
-  await page.getByRole("button", { name: "הצג" }).click();
+  // Filters apply in the browser: the URL follows, the page never reloads.
+  await page.evaluate(() => ((window as unknown as { __noReload: boolean }).__noReload = true));
+  await page.getByRole("button", { name: "שיעור 3", exact: true }).click();
+  await page.getByRole("radio", { name: "פנויים" }).check();
   await expect(page).toHaveURL(/periods=3/);
-  await expect(page.getByRole("link", { name: ROOM }).first()).toBeVisible();
+  await expect(page).toHaveURL(/free=1/);
+  expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
+  await expect(page.locator("input[type=date]")).toHaveValue(date);
 
-  await page.getByRole("link", { name: ROOM }).first().click();
-  await expect(page.getByRole("heading", { level: 1, name: ROOM })).toBeVisible();
-  await page.getByRole("checkbox", { name: /שיעור 3/ }).check();
-  await page.getByRole("checkbox", { name: /שיעור 4/ }).check();
-  await page.getByRole("button", { name: "הזמנה" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "ההזמנה נשמרה." })).toBeVisible();
+  await page.getByRole("button", { name: new RegExp(`^${ROOM}, שיעור 3: פנוי`) }).first().click();
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("heading", { name: ROOM })).toBeVisible();
+  await expect(panel.getByRole("checkbox", { name: /שיעור 3/ })).toBeChecked();
+  await panel.getByRole("checkbox", { name: /שיעור 4/ }).check();
+  await panel.getByRole("button", { name: "הזמנה" }).click();
+  await expect(panel.getByRole("status").filter({ hasText: "ההזמנה נשמרה." })).toBeVisible();
+  await page.keyboard.press("Escape");
 
-  await page.goto(`/rooms?date=${date}&mine=1`);
-  await expect(page.getByRole("table")).toContainText("Demo Viewer");
-  await page.goto(`/rooms?date=${date}`);
+  await page.getByRole("radio", { name: "שהזמנתי" }).check();
+  await expect(page.getByRole("table")).toContainText("שלי");
 
   // Periods 3 and 4 are one booking group: one cancel frees both.
-  await page.getByRole("link", { name: ROOM }).first().click();
-  await page.getByRole("button", { name: /ביטול ההזמנה שלי/ }).click();
-  await page.getByRole("button", { name: "כן, לבטל" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "ההזמנה בוטלה." })).toBeVisible();
-  await expect(page.getByRole("button", { name: /ביטול ההזמנה שלי/ })).toHaveCount(0);
+  await page.getByRole("button", { name: `${ROOM}: כל השיעורים ביום הזה` }).first().click();
+  await panel.getByRole("button", { name: /ביטול ההזמנה שלי/ }).click();
+  await panel.getByRole("button", { name: "כן, לבטל" }).click();
+  await expect(panel.getByRole("status").filter({ hasText: "ההזמנה בוטלה." })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /ביטול ההזמנה שלי/ })).toHaveCount(0);
+  await viewer.close();
+});
+
+test("the date field follows the week strip and Back returns to the previous day", async ({ browser }) => {
+  const viewer = await browser.newContext({ storageState: "test/e2e/.auth/viewer.json" });
+  const page = await viewer.newPage();
+  const date = nextSunday();
+  await page.goto(`/rooms?date=${date}`);
+  await page.getByRole("button", { name: "השבוע הבא" }).click();
+  await expect(page).toHaveURL(/date=/);
+  const moved = await page.locator("input[type=date]").inputValue();
+  expect(moved).not.toBe(date);
+  await expect(page.getByRole("heading", { level: 2 }).first()).not.toHaveText("");
+  await page.goBack();
+  await expect(page.locator("input[type=date]")).toHaveValue(date);
   await viewer.close();
 });
 

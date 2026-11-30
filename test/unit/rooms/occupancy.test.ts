@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDay, type DayInput } from "@/lib/rooms/day";
+import { buildDay, filterDay, type DayFilter, type DayInput } from "@/lib/rooms/day";
 
 const ME = "me";
 const p = (period: number, start: string, end: string) => ({ period, start, end });
@@ -107,5 +107,26 @@ describe("buildDay", () => {
     const rooms = [{ id: "x", name: "מעבדת מדעים", sortOrder: 0 }, { id: "y", name: "אולם", sortOrder: 1 }];
     expect(buildDay(input({ rooms }), { q: "מעבדה" }, ME).rooms.map((r) => r.id)).toEqual(["x"]);
     expect(buildDay(input({ rooms }), { q: "מדע" }, ME).rooms.map((r) => r.id)).toEqual(["x"]);
+  });
+});
+
+describe("filterDay", () => {
+  const full = input({
+    bookings: [{ roomId: "art", groupId: "g", period: 2, staffUserId: ME, staffName: "אני", note: null, canceled: false }],
+    slots: [{ id: "s1", roomId: "gym", period: 3, label: "ז1", staffName: null }],
+  });
+  const filters: DayFilter[] = [
+    {},
+    { periods: [3] },
+    { periods: [2, 3], freeOnly: true },
+    { freeOnly: true },
+    { mine: true },
+    { q: "אמנ" },
+    { periods: [9] },
+  ];
+
+  it.each(filters)("filtering the full day on the client matches the server filter (%o)", (filter) => {
+    const now = { date: "2026-12-01", time: "08:50" };
+    expect(filterDay(buildDay(full, {}, ME, now), filter)).toEqual(buildDay(full, filter, ME, now));
   });
 });

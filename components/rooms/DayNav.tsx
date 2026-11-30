@@ -20,7 +20,7 @@ export async function DayNav({ date, hrefFor }: { date: string; hrefFor: (date: 
       </Link>
       <label className="flex flex-col text-xs text-neutral-600">
         {t("date")}
-        <input type="date" name="date" defaultValue={date} required
+        <input key={date} type="date" name="date" defaultValue={date} required
           className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm text-neutral-900" />
       </label>
       <Link href={hrefFor(addCalendarDays(date, 1))} aria-label={t("nextDay")} className={ARROW}>

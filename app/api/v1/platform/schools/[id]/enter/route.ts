@@ -42,11 +42,9 @@ export async function POST(_request: NextRequest, { params }: RouteContext): Pro
   const staffId = await ensureSupportStaff(id.data);
   if (!staffId) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const token = await signActSession(
-    { sid: randomUUID(), authUserId, schoolId: id.data, staffId, exp: Date.now() + ACT_SESSION_MS },
-    secret,
-  );
-  await auditSupportAccess(id.data, staffId, "platform_support_enter", authUserId);
+  const session = { sid: randomUUID(), authUserId, schoolId: id.data, staffId, exp: Date.now() + ACT_SESSION_MS };
+  const token = await signActSession(session, secret);
+  await auditSupportAccess(session, "platform_support_enter");
   await clearDemoCookie();
   cookieStore.set(ACT_COOKIE, token, actCookieOptions());
   return NextResponse.json({ ok: true }, { status: 200 });

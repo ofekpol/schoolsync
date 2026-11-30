@@ -23,32 +23,38 @@ export async function ensureSupportStaff(schoolId: string): Promise<string | nul
       .limit(1);
     if (!school || school.demoExpiresAt) return null;
     const id = randomUUID();
-    // A concurrent enter that loses the partial-unique-index race inserts nothing; re-read below.
-    await db
-      .insert(staffUsers)
-      .values({
-        id,
-        schoolId,
-        email: `support+${id}@edusolutions.invalid`,
-        fullName: SUPPORT_NAME,
-        role: "admin",
-        status: "active",
-        isPlatformSupport: true,
-        profileCompletedAt: new Date(),
-      })
-      .onConflictDoNothing();
-    const [row] = await db
-      .select({ id: staffUsers.id })
-      .from(staffUsers)
-      .where(and(eq(staffUsers.schoolId, schoolId), eq(staffUsers.isPlatformSupport, true)))
-      .limit(1);
-    return row?.id ?? null;
+    return await withSchool(schoolId, async (tx) => {
+      // A concurrent enter that loses the partial-unique-index race inserts nothing; re-read below.
+      await tx
+        .insert(staffUsers)
+        .values({
+          id,
+          schoolId,
+          email: `support+${id}@edusolutions.invalid`,
+          fullName: SUPPORT_NAME,
+          role: "admin",
+          status: "active",
+          isPlatformSupport: true,
+          profileCompletedAt: new Date(),
+        })
+        .onConflictDoNothing();
+      const [row] = await tx
+        .select({ id: staffUsers.id })
+        .from(staffUsers)
+        .where(and(eq(staffUsers.schoolId, schoolId), eq(staffUsers.isPlatformSupport, true)))
+        .limit(1);
+      return row?.id ?? null;
+    });
   } catch (error) {
     rethrowWithDatabaseHint(error, "Failed to prepare support staff");
   }
 }
 
-/** The support row when it is this school's active admin support row; null otherwise. */
+/**
+ * The support row when it is this school's active admin support row; null otherwise.
+ * An identity lookup like getStaffUserByAuthId: it joins `schools`, which `withSchool` cannot read,
+ * and filters on the school id itself.
+ */
 export async function getSupportStaffUser(staffId: string, schoolId: string): Promise<StaffUserRecord | null> {
   const [row] = await db
     .select({
@@ -80,11 +86,10 @@ export async function getSupportStaffUser(staffId: string, schoolId: string): Pr
 
 /** Records a platform admin entering or leaving a school, attributed to the support row. */
 export async function auditSupportAccess(
-  schoolId: string,
-  staffId: string,
+  session: { schoolId: string; staffId: string; authUserId: string; sid: string },
   action: "platform_support_enter" | "platform_support_exit",
-  actorAuthId: string,
 ): Promise<void> {
+  const { schoolId, staffId, authUserId, sid } = session;
   await withSchool(schoolId, (tx) =>
     tx.insert(auditLog).values({
       schoolId,
@@ -92,7 +97,7 @@ export async function auditSupportAccess(
       action,
       targetTable: "staff_users",
       targetId: staffId,
-      payload: { actorAuthId },
+      payload: { actorAuthId: authUserId, sid },
     }),
   );
 }

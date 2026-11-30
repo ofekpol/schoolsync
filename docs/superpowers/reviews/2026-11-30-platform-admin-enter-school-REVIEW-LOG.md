@@ -19,3 +19,17 @@ Raw runner artifacts: session scratchpad (claudex-r1..r4), not committed.
 
 ## Round 4: APPROVED
 Plan SHA256 01584d7cdabd220ab0c4e1ed6c467bea2ff54da6d7cf658b416d1fbc14a15ffb. No findings. Limitations: design only, no code, no live checks.
+
+## Build: Claude. Inspection 1 (Codex, fresh): REVISE
+- PS-01 test cleanup too broad: fixed (scoped to test schools, transactional).
+- PS-02 acting check ran after public bypass (personal feed POST): fixed.
+- PS-03 change-password fell through on failed acting: fixed (refused while any acting cookie).
+- PS-04 label audit lacked real actor: fixed.
+- PS-05 logout/login exits unaudited: fixed (`endActingSession`, `/auth/exit-acting`).
+
+## Inspection 2 (Codex, fresh): REVISE (budget exhausted after this round)
+- PA-01 support insert outside withSchool: insert/select moved into withSchool; identity lookup kept outside like getStaffUserByAuthId (joins `schools`). Partially accepted.
+- PA-02 copied cookie could forge exit audits: fixed (audit only when signed-in user matches; sid in payload).
+- PA-03 AI quota / support-report audit rows lack real actor: rejected, they are usage counters; plan narrowed.
+- PA-04 stuck acting cookie after failed resolution: fixed via signedOutPath → /auth/exit-acting.
+The PA fixes were not re-inspected by Codex (inspection budget of 2 used).

@@ -89,13 +89,14 @@ describe.skipIf(skipIfNoTestDb)("platform support rows", () => {
     if (shouldSkip()) return;
     const id = (await ensureSupportStaff(testSchoolA))!;
     const actor = randomUUID();
-    await auditSupportAccess(testSchoolA, id, "platform_support_enter", actor);
-    await auditSupportAccess(testSchoolA, id, "platform_support_exit", actor);
+    const session = { schoolId: testSchoolA, staffId: id, authUserId: actor, sid: randomUUID() };
+    await auditSupportAccess(session, "platform_support_enter");
+    await auditSupportAccess(session, "platform_support_exit");
     const rows = await testDb!
       .select({ action: schema.auditLog.action, payload: schema.auditLog.payload })
       .from(schema.auditLog)
       .where(and(eq(schema.auditLog.actorStaffId, id), eq(schema.auditLog.schoolId, testSchoolA)));
     expect(rows.map((row) => row.action).sort()).toEqual(["platform_support_enter", "platform_support_exit"]);
-    expect(rows[0].payload).toEqual({ actorAuthId: actor });
+    expect(rows[0].payload).toEqual({ actorAuthId: actor, sid: session.sid });
   });
 });

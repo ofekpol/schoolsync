@@ -1,0 +1,76 @@
+"use client";
+
+import { useState } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import { useLocale, useTranslations } from "next-intl";
+import { X } from "lucide-react";
+import type { DayView } from "@/lib/rooms/day";
+import { formatCalendarDate } from "@/lib/datetime";
+import { RoomDayBooking } from "../RoomDayBooking";
+import type { SheetTarget } from "./types";
+
+interface Props {
+  target: SheetTarget | null;
+  /** The full (unfiltered) day the target is on, once it has loaded. */
+  day: DayView | null;
+  canManage: boolean;
+  readOnly: boolean;
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+}
+
+/** Spring-like ease-out for the panel; it leaves faster than it arrives. */
+const POPUP =
+  "fixed z-50 flex flex-col bg-white shadow-2xl outline-none transition-transform duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] " +
+  "inset-x-0 bottom-0 max-h-[88dvh] rounded-t-2xl data-[starting-style]:translate-y-full data-[ending-style]:translate-y-full data-[ending-style]:duration-150 " +
+  "md:inset-y-0 md:end-0 md:start-auto md:max-h-none md:w-[27rem] md:rounded-none md:rounded-s-2xl " +
+  "md:data-[starting-style]:translate-y-0 md:data-[ending-style]:translate-y-0 " +
+  "md:data-[starting-style]:translate-x-full md:data-[ending-style]:translate-x-full " +
+  "md:rtl:data-[starting-style]:-translate-x-full md:rtl:data-[ending-style]:-translate-x-full " +
+  "motion-reduce:transition-none";
+
+/** One room's day in a side panel (bottom sheet on phones): book free periods, cancel bookings. */
+export function BookingSheet({ target: openTarget, day, canManage, readOnly, onClose, onChanged }: Props) {
+  const t = useTranslations("rooms");
+  const locale = useLocale();
+  // Keep drawing the last room while the panel slides out after closing.
+  const [target, setTarget] = useState(openTarget);
+  if (openTarget && openTarget !== target) setTarget(openTarget);
+  const room = target && day?.date === target.date ? day.rooms.find((r) => r.id === target.roomId) : undefined;
+  const dateLabel = target ? formatCalendarDate(target.date, locale) : "";
+
+  return (
+    <Dialog.Root open={openTarget !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-neutral-950/25 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
+        <Dialog.Popup className={POPUP}>
+          <header className="flex items-start justify-between gap-3 border-b border-neutral-200 px-4 pb-3 pt-4">
+            <div className="min-w-0">
+              <Dialog.Title className="truncate text-lg font-bold text-neutral-900">{room?.name ?? t("loading")}</Dialog.Title>
+              <Dialog.Description className="text-sm text-neutral-600">{dateLabel}</Dialog.Description>
+            </div>
+            <Dialog.Close aria-label={t("board.close")}
+              className="grid size-9 shrink-0 place-items-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 active:scale-95">
+              <X aria-hidden="true" className="size-5" />
+            </Dialog.Close>
+          </header>
+          <div className="min-h-0 grow overflow-y-auto overscroll-contain px-4 pb-4 pt-3">
+            {room && day && target ? (
+              day.periods.length === 0 ? (
+                <p className="text-sm text-neutral-600">{t("noSchoolDay")}</p>
+              ) : (
+                <RoomDayBooking key={`${room.id}-${target.date}-${target.period ?? ""}`} roomId={room.id} roomName={room.name}
+                  date={target.date} dateLabel={dateLabel} periods={day.periods} cells={room.cells}
+                  initialPeriod={target.period} canManage={canManage} readOnly={readOnly} onChanged={onChanged} />
+              )
+            ) : (
+              <div aria-hidden="true" className="space-y-1.5">
+                {[0, 1, 2, 3, 4].map((i) => <div key={i} className="sg-skel h-12 rounded-xl" />)}
+              </div>
+            )}
+          </div>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

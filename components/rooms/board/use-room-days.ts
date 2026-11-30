@@ -1,0 +1,98 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DayView } from "@/lib/rooms/day";
+import { DayViewSchema } from "@/lib/validations/rooms";
+
+/** A cached day older than this is shown at once but fetched again in the background. */
+const FRESH_MS = 30_000;
+
+interface Entry {
+  day: DayView;
+  at: number;
+}
+
+async function fetchDay(date: string): Promise<DayView> {
+  const res = await fetch(`/api/v1/rooms?date=${date}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`rooms day ${res.status}`);
+  return DayViewSchema.parse(await res.json());
+}
+
+export interface RoomDays {
+  /** The day to draw: `date`'s if loaded, else the last day shown (dimmed while `loading`). */
+  day: DayView;
+  loading: boolean;
+  failed: boolean;
+  /** Fetch `date` again, ignoring the cache (after booking or cancelling). */
+  reload: (date?: string) => Promise<void>;
+  /** Warm the cache for dates the user is likely to open next. */
+  prefetch: (dates: string[]) => void;
+}
+
+/**
+ * Unfiltered days by date, fetched once and kept: changing a filter never touches the network,
+ * moving to a cached day is instant, and a tab brought back to the front refreshes what it shows.
+ */
+export function useRoomDays(initial: DayView, date: string): RoomDays {
+  const cache = useRef(new Map<string, Entry>([[initial.date, { day: initial, at: Date.now() }]]));
+  const inflight = useRef(new Map<string, Promise<DayView>>());
+  const [shown, setShown] = useState<DayView>(initial);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const wanted = useRef(date);
+  wanted.current = date;
+
+  const load = useCallback(async (target: string, force = false): Promise<DayView> => {
+    const pending = inflight.current.get(target);
+    if (pending && !force) return pending;
+    const request = fetchDay(target).finally(() => inflight.current.delete(target));
+    inflight.current.set(target, request);
+    const day = await request;
+    cache.current.set(target, { day, at: Date.now() });
+    return day;
+  }, []);
+
+  const show = useCallback(
+    async (target: string, force: boolean) => {
+      const hit = cache.current.get(target);
+      const current = wanted.current === target;
+      if (hit && current) setShown(hit.day);
+      if (hit && !force && Date.now() - hit.at < FRESH_MS) return setLoading(false);
+      if (current) setLoading(!hit);
+      try {
+        const day = await load(target, force);
+        if (wanted.current === target) {
+          setShown(day);
+          setFailed(false);
+        }
+      } catch {
+        if (wanted.current === target) setFailed(true);
+      } finally {
+        if (wanted.current === target) setLoading(false);
+      }
+    },
+    [load],
+  );
+
+  useEffect(() => {
+    void show(date, false);
+  }, [date, show]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void show(wanted.current, true);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [show]);
+
+  const reload = useCallback((target = wanted.current) => show(target, true), [show]);
+  const prefetch = useCallback(
+    (dates: string[]) => {
+      for (const d of dates) if (!cache.current.has(d)) load(d).catch(() => cache.current.delete(d));
+    },
+    [load],
+  );
+
+  return { day: shown, loading: loading || shown.date !== date, failed, reload, prefetch };
+}

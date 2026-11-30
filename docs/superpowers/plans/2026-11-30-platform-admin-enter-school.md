@@ -23,7 +23,7 @@ Ofek and Maor (rows in `platform_admins`) can open any school from `/platform/sc
 6. **Support row cannot be managed by schools.** Staff-management writers (`PATCH /api/v1/admin/staff/[id]`, labels PUT, deactivation, `updateStaffUser`) reject targets with `is_platform_support` (404). Support rows are excluded from `/admin/staff` lists, staff pickers (e.g. room weekly-slot owner), counts and exports; authored items show "EduSolutions support".
 7. **No lasting credentials from the support identity.** Support identities get 403 on personal iCal subscription creation (`/api/v1/ical-subscriptions`, `/personal`), change-password and other account routes (same list the demo guard uses). The iCal feed additionally refuses subscriptions owned by a support row, covering any created before this rule.
 8. **UX.** Banner on every staff/admin page while acting ("You are in <school> as EduSolutions support" + Exit). Exit = DELETE on the enter endpoint, clears cookie, back to `/platform/schools`.
-9. **Audit.** `audit_log` row (school-scoped, actor = support row, payload includes the real auth user id) on every enter and exit. Mutations while acting add the real auth user id to the audit payload where audit rows already exist.
+9. **Audit.** `audit_log` row (school-scoped, actor = support row, payload includes the real auth user id) on every enter and exit. Every explicit exit path (Exit, logout, sign-in, opening `/auth/login`, which middleware routes through `/auth/exit-acting`) goes through one audited `endActingSession()`. An 8 h expiry is not an exit and is not audited. Mutations while acting add the real auth user id to the audit payload where audit rows already exist.
 
 ## Open questions
 

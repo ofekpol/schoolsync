@@ -22,6 +22,8 @@ export interface StaffUserRecord {
   isPlatformSupport?: boolean;
   /** The acting session id the banner sends back on writes (lib/auth/act-session.ts). */
   actingSessionId?: string;
+  /** The verified platform admin behind an acting session, for audit payloads. */
+  actingAuthUserId?: string;
 }
 
 /**

@@ -14,6 +14,7 @@ import {
   verifyActSession,
 } from "@/lib/auth/act-session";
 import { auditSupportAccess, ensureSupportStaff } from "@/lib/db/platform-support";
+import { endActingSession } from "@/lib/auth/end-acting";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -52,11 +53,6 @@ export async function POST(_request: NextRequest, { params }: RouteContext): Pro
 }
 
 export async function DELETE(): Promise<NextResponse> {
-  const cookieStore = await cookies();
-  const session = await verifyActSession(cookieStore.get(ACT_COOKIE)?.value, await actSecret());
-  cookieStore.delete(ACT_COOKIE);
-  if (session) {
-    await auditSupportAccess(session.schoolId, session.staffId, "platform_support_exit", session.authUserId);
-  }
+  await endActingSession();
   return NextResponse.json({ ok: true }, { status: 200 });
 }

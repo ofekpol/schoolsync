@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { ACT_COOKIE } from "@/lib/auth/act-session";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -18,7 +20,8 @@ const ChangePasswordSchema = z.object({
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const current = await getStaffUser();
   if (isDemoUser(current)) return demoDisabledResponse();
-  if (isSupportUser(current)) return supportDisabledResponse();
+  // Any acting cookie, valid or not: a failed acting check must not fall through to the real account.
+  if (isSupportUser(current) || (await cookies()).has(ACT_COOKIE)) return supportDisabledResponse();
   const authUser = await getSession();
   if (!authUser) {
     return NextResponse.json({ error: "unauthenticated" }, { status: 401 });

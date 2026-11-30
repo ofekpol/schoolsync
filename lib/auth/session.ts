@@ -57,7 +57,7 @@ async function resolveActingStaffUser(token: string): Promise<StaffUserRecord | 
   if (!authUser || authUser.id !== session.authUserId) return null;
   if (!(await isPlatformAdmin(authUser.id))) return null;
   const row = await getSupportStaffUser(session.staffId, session.schoolId);
-  return row ? { ...row, actingSessionId: session.sid } : null;
+  return row ? { ...row, actingSessionId: session.sid, actingAuthUserId: authUser.id } : null;
 }
 
 /**

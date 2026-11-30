@@ -76,8 +76,19 @@ describe("middleware: acting context", () => {
     expect(passedThrough(await middleware(request("/api/v1/auth/logout", { cookie, method: "POST" })))).toBe(true);
   });
 
-  it("clears the acting cookie on the login page", async () => {
-    const res = await middleware(request("/auth/login", { cookie: await actCookie(60_000) }));
-    expect(res.headers.get("set-cookie")).toContain(`${ACT_COOKIE}=;`);
+  it("sends the login page through the audited exit route", async () => {
+    const res = await middleware(request("/auth/login?next=%2Fdashboard", { cookie: await actCookie(60_000) }));
+    expect(res.headers.get("location")).toBe("http://localhost/auth/exit-acting?next=%2Fdashboard");
+    expect(passedThrough(await middleware(request("/auth/exit-acting", { cookie: await actCookie(60_000) })))).toBe(true);
+  });
+
+  it("checks writes on public paths that still act as staff", async () => {
+    const res = await middleware(request("/api/v1/ical-subscriptions/personal", { header: SID, method: "POST" }));
+    expect(res.status).toBe(409);
+  });
+
+  it("leaves public pages alone when the acting cookie expired", async () => {
+    const res = await middleware(request("/schedule", { cookie: await actCookie(-1000) }));
+    expect(passedThrough(res)).toBe(true);
   });
 });

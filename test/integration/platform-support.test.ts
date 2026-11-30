@@ -12,16 +12,24 @@ import { testDb, testSchoolA, testSchoolB, shouldSkip, skipIfNoTestDb } from "./
 describe.skipIf(skipIfNoTestDb)("platform support rows", () => {
   const lookalikeId = randomUUID();
 
+  // Only this suite's rows: support rows of the two test schools and the lookalike.
   afterAll(async () => {
     if (shouldSkip()) return;
     const support = await testDb!
       .select({ id: schema.staffUsers.id })
       .from(schema.staffUsers)
-      .where(eq(schema.staffUsers.isPlatformSupport, true));
+      .where(
+        and(
+          eq(schema.staffUsers.isPlatformSupport, true),
+          inArray(schema.staffUsers.schoolId, [testSchoolA, testSchoolB]),
+        ),
+      );
     const ids = [...support.map((row) => row.id), lookalikeId];
-    await testDb!.delete(schema.icalSubscriptions).where(inArray(schema.icalSubscriptions.staffUserId, ids));
-    await testDb!.delete(schema.auditLog).where(inArray(schema.auditLog.actorStaffId, ids));
-    await testDb!.delete(schema.staffUsers).where(inArray(schema.staffUsers.id, ids));
+    await testDb!.transaction(async (tx) => {
+      await tx.delete(schema.icalSubscriptions).where(inArray(schema.icalSubscriptions.staffUserId, ids));
+      await tx.delete(schema.auditLog).where(inArray(schema.auditLog.actorStaffId, ids));
+      await tx.delete(schema.staffUsers).where(inArray(schema.staffUsers.id, ids));
+    });
   });
 
   it("creates one support row per school, also under concurrent enters", async () => {

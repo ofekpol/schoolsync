@@ -20,19 +20,23 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   // Opening the login page leaves the demo; otherwise it bounces straight back into it.
-  // It also ends any platform "enter school" session.
-  if (pathname === "/auth/login" && (request.cookies.has(DEMO_COOKIE) || request.cookies.has(ACT_COOKIE))) {
+  if (pathname === "/auth/login" && request.cookies.has(DEMO_COOKIE)) {
     request.cookies.delete(DEMO_COOKIE);
-    request.cookies.delete(ACT_COOKIE);
     response = NextResponse.next({ request: { headers: request.headers } });
     response.cookies.delete(DEMO_COOKIE);
-    response.cookies.delete(ACT_COOKIE);
     return response;
   }
-  if (shouldBypassAuthRefresh(pathname)) return response;
-
-  const actRejection = await checkActingContext(request);
+  // It also ends a platform "enter school" session, through a Node route that audits the exit.
+  if (pathname === "/auth/login" && request.cookies.has(ACT_COOKIE)) {
+    const exit = new URL("/auth/exit-acting", request.url);
+    exit.search = request.nextUrl.search;
+    return NextResponse.redirect(exit);
+  }
+  // Before the public bypass: some public paths (personal calendar feed) still write as staff.
+  const isPublic = shouldBypassAuthRefresh(pathname);
+  const actRejection = await checkActingContext(request, isPublic);
   if (actRejection) return actRejection;
+  if (isPublic) return response;
 
   // Demo sessions are checked before (and instead of) Supabase.
   const demoToken = request.cookies.get(DEMO_COOKIE)?.value;
@@ -93,7 +97,7 @@ const ACT_EXEMPT_PREFIXES = ["/api/v1/platform/", "/api/v1/auth/logout", "/api/v
  * before entering, in another school, or before exiting gets 409 instead of writing to the
  * wrong school. An invalid or expired acting cookie is cleared.
  */
-async function checkActingContext(request: NextRequest): Promise<NextResponse | null> {
+async function checkActingContext(request: NextRequest, isPublic: boolean): Promise<NextResponse | null> {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(ACT_COOKIE)?.value;
   const header = request.headers.get(ACT_HEADER);
@@ -105,7 +109,8 @@ async function checkActingContext(request: NextRequest): Promise<NextResponse | 
   const session = await verifyActSession(token, await actSecret());
   if (!session) {
     // Exempt routes never read the staff identity, so they go on (logout clears the cookie).
-    if (exempt) return null;
+    // Public pages and reads (guest views, feeds) never depend on it either.
+    if (exempt || (isPublic && !isWrite)) return null;
     const rejected = isWrite ? actingChanged() : clearedActCookie(request);
     rejected.cookies.delete(ACT_COOKIE);
     return rejected;

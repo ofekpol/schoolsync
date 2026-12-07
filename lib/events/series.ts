@@ -18,7 +18,8 @@ export class SeriesError extends Error {
   }
 }
 
-async function activeYearEnd(schoolId: string): Promise<string> {
+/** End date (YYYY-MM-DD) of the active academic year, making the current year active when none is. */
+export async function activeYearEnd(schoolId: string): Promise<string> {
   const yearId = await ensureActiveAcademicYear(schoolId);
   const [year] = await withSchool(schoolId, (tx) =>
     tx.select({ end: academicYears.endDate }).from(academicYears).where(eq(academicYears.id, yearId)),

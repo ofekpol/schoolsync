@@ -133,10 +133,11 @@ describe.skipIf(skipIfNoTestDb)("event series API", () => {
     const res = await PATCH(jsonRequest(`/api/v1/events/${rows[1].id}?scope=series`, "PATCH", patch), ctx(rows[1].id));
     expect(res.status).toBe(200);
     const after = await occurrences(rows[0].seriesId!);
-    expect(after.slice(0, 4).map((row) => [row.title, row.startAt.toISOString(), row.version])).toEqual([
-      ["B", "2026-12-06T10:00:00.000Z", 2], ["B", "2026-12-09T10:00:00.000Z", 2],
-      ["B", "2026-12-13T10:00:00.000Z", 2], ["B", "2026-12-16T10:00:00.000Z", 2],
+    expect(after.slice(0, 4).map((row) => [row.title, row.startAt.toISOString()])).toEqual([
+      ["B", "2026-12-06T10:00:00.000Z"], ["B", "2026-12-09T10:00:00.000Z"],
+      ["B", "2026-12-13T10:00:00.000Z"], ["B", "2026-12-16T10:00:00.000Z"],
     ]);
+    expect(after.slice(0, 4).map((row, index) => row.version - rows[index].version)).toEqual([1, 1, 1, 1]);
     expect(after[4].status).toBe("canceled");
   });
 

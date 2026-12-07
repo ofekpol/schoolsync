@@ -7,6 +7,7 @@ import {
   listEventTypes,
 } from "@/lib/events/queries";
 import { WizardShell } from "@/components/wizard/WizardShell";
+import { activeYearEnd } from "@/lib/events/series";
 import { jerusalemOffset } from "@/lib/datetime";
 import { SCHOOL_GRADES } from "@/lib/grades";
 
@@ -28,11 +29,12 @@ export default async function NewEventPage({ searchParams }: PageProps) {
   const { resumeId, date } = await searchParams;
   const initialDate = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
 
-  const [eventTypeList, allowedGradesRaw] = await Promise.all([
+  const [eventTypeList, allowedGradesRaw, maxRepeatUntil] = await Promise.all([
     listEventTypes(user.schoolId),
     user.role === "editor"
       ? getEditorAllowedGrades(user.schoolId, user.id)
       : Promise.resolve([...SCHOOL_GRADES] as number[]),
+    activeYearEnd(user.schoolId),
   ]);
 
   const allowedGrades = allowedGradesRaw;
@@ -65,6 +67,7 @@ export default async function NewEventPage({ searchParams }: PageProps) {
       resumeDraft={resumeDraft}
       resumeId={resumeId ?? null}
       initialDate={initialDate}
+      maxRepeatUntil={maxRepeatUntil}
     />
   );
 }

@@ -83,6 +83,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     eventTypeColor: e.eventTypeColor,
     eventTypeGlyph: e.eventTypeGlyph,
     grades: e.grades,
+    seriesId: e.seriesId ?? null,
     status: e.status ?? "approved",
     isCanceled: e.isCanceled === true,
     isUpdated: e.isUpdated === true,

@@ -48,3 +48,9 @@ export function occurrenceTimes(startAt: Date, endAt: Date, date: string): { sta
     endAt: jerusalemWallClockToIso(addCalendarDays(date, daysBetween(start.date, end.date)), end.time),
   };
 }
+
+/** The rule with `startDate`'s weekday always among its days (the first occurrence is the start date). */
+export function withStartDay(rule: WeeklyRule, startDate: string): WeeklyRule {
+  const days = [...new Set([...rule.days, weekdayOf(startDate)])].sort((a, b) => a - b);
+  return { ...rule, days };
+}

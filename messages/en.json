@@ -1013,5 +1013,23 @@
       "dayOver": "Today's periods are over.",
       "goNextDay": "Go to the next school day"
     }
+  },
+  "recurrence": {
+    "repeat": "Repeats weekly",
+    "days": "Days of the week",
+    "every": "Every",
+    "weeks": "{count, plural, one {week} other {# weeks}}",
+    "until": "Until",
+    "summary": "{count, plural, =0 {No occurrences in this range} one {One occurrence} other {# occurrences}}",
+    "scopeLegend": "Apply to",
+    "scopeOne": "Only this occurrence",
+    "scopeSeries": "All upcoming occurrences in the series",
+    "recurringEvent": "Recurring event",
+    "errors": {
+      "no_occurrences": "There are no occurrences between the start and end dates",
+      "start_not_in_days": "The first date's weekday must be one of the repeat days",
+      "out_of_range": "The end date must be within the school year"
+    },
+    "deleteSeriesConfirm": "Cancel all upcoming occurrences in the series? They will be removed from every view."
   }
 }

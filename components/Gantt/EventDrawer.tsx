@@ -8,14 +8,17 @@ import { buildGoogleCalendarUrl } from "@/lib/google-calendar-url";
 import { jerusalemWallClockToIso } from "@/lib/datetime";
 import type { EventType } from "@/lib/events/event-type";
 import { TIME_OF_DAY_RE } from "@/lib/datetime";
+import { Repeat } from "lucide-react";
+import { ScopeChoice, type SeriesScope } from "@/components/recurrence/ScopeChoice";
 
 interface Props {
   event: (AgendaItem & { canEdit?: boolean }) | null;
   canEdit?: boolean;
   eventTypes?: EventType[];
   allowedGrades?: number[];
-  onSave?: (patch: EventEditPatch) => Promise<boolean>;
-  onDelete?: () => Promise<boolean>;
+  /** `scope` is "series" only for an occurrence of a series when the user picked the whole series. */
+  onSave?: (patch: EventEditPatch, scope: SeriesScope) => Promise<boolean>;
+  onDelete?: (scope: SeriesScope) => Promise<boolean>;
   onDismiss?: () => Promise<boolean>;
   onClose: () => void;
 }
@@ -82,6 +85,8 @@ export function EventDrawer({
   const [deleting, setDeleting] = useState(false);
   const [dismissing, setDismissing] = useState(false);
   const [error, setError] = useState("");
+  const [scope, setScope] = useState<SeriesScope>("one");
+  const tr = useTranslations("recurrence");
 
   useEffect(() => {
     if (!event) return;
@@ -92,6 +97,7 @@ export function EventDrawer({
     setSaving(false);
     setDeleting(false);
     setDismissing(false);
+    setScope("one");
     const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -146,7 +152,7 @@ export function EventDrawer({
       startAt,
       endAt,
       allDay: draft.allDay,
-    });
+    }, scope);
     setSaving(false);
     if (!ok) {
       setError(t7("submitError"));
@@ -157,10 +163,10 @@ export function EventDrawer({
 
   async function deleteEvent() {
     if (!onDelete) return;
-    const confirmed = window.confirm(td("deleteConfirm"));
+    const confirmed = window.confirm(scope === "series" ? tr("deleteSeriesConfirm") : td("deleteConfirm"));
     if (!confirmed) return;
     setDeleting(true);
-    const ok = await onDelete();
+    const ok = await onDelete(scope);
     setDeleting(false);
     if (!ok) {
       setError(td("deleteError"));
@@ -227,6 +233,12 @@ export function EventDrawer({
             }}>
               {headerLabel}
             </span>
+            {event.seriesId && (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, color: "#1e40af" }}>
+                <Repeat size={12} aria-hidden="true" />
+                {tr("recurringEvent")}
+              </span>
+            )}
             {statusLabel && (
               <span
                 style={{
@@ -463,6 +475,12 @@ export function EventDrawer({
           <p role="alert" style={{ margin: "0 14px 12px", borderRadius: 8, background: "#fef2f2", padding: "8px 10px", color: "#b91c1c", fontSize: 13 }}>
             {error}
           </p>
+        )}
+
+        {canEdit && event.seriesId && !event.isCanceled && (
+          <div style={{ padding: "0 14px 12px" }}>
+            <ScopeChoice value={scope} onChange={setScope} />
+          </div>
         )}
 
         {/* Footer */}

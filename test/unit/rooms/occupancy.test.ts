@@ -45,7 +45,7 @@ describe("buildDay", () => {
     expect(lab.cells).toEqual([
       { period: 1, state: "weekly", slotId: "s1", label: "ז1", staffName: "דנה", over: false },
       { period: 2, state: "free", released: true, over: false },
-      { period: 3, state: "booked", groupId: "g1", staffName: "אני", note: "מבחן", mine: true, over: false },
+      { period: 3, state: "booked", groupId: "g1", seriesId: null, staffName: "אני", note: "מבחן", mine: true, over: false },
       { period: 4, state: "free", released: false, over: false },
     ]);
     expect(day.periods.map((x) => x.period)).toEqual([1, 2, 3, 4]);

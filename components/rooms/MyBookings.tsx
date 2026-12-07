@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Repeat } from "lucide-react";
 import { formatCalendarDate } from "@/lib/datetime";
 import { periodRangeTimes, type Week } from "@/lib/rooms/week-schema";
 import { ConfirmButton } from "./ConfirmButton";
@@ -49,7 +49,10 @@ export function MyBookings({ bookings, week, onOpen, onChanged }: Props) {
           return (
             <li key={b.groupId} className="sg-card flex flex-col gap-2 rounded-xl p-3 text-sm">
               <button type="button" onClick={() => onOpen(b)} className="min-w-0 rounded-md text-start hover:underline">
-                <span className="block font-semibold text-neutral-900">{b.roomName}</span>
+                <span className="block font-semibold text-neutral-900">
+                  {b.seriesId && <Repeat aria-label={t("seriesTag")} className="me-1 inline size-3.5" />}
+                  {b.roomName}
+                </span>
                 <span className="block text-neutral-700">{dateLabel}</span>
                 <span className="block text-neutral-600">
                   {periods}

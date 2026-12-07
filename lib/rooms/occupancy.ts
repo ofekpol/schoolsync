@@ -47,6 +47,7 @@ async function readBookings(tx: Tx, date: string): Promise<DayInput["bookings"]>
     .select({
       roomId: roomBookings.roomId,
       groupId: roomBookings.groupId,
+      seriesId: roomBookings.seriesId,
       period: roomBookings.period,
       staffUserId: roomBookings.staffUserId,
       staffName: staffUsers.fullName,

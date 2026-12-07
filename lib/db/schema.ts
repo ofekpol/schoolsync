@@ -11,6 +11,7 @@ import {
   pgPolicy,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -182,6 +183,26 @@ export const eventTypes = pgTable(
   ],
 );
 
+/** A weekly repeat rule; its occurrences are ordinary events with series_id (migration 0032). */
+export const eventSeries = pgTable(
+  "event_series",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    days: smallint().array().notNull(),
+    intervalWeeks: smallint("interval_weeks").notNull(),
+    startDate: date("start_date").notNull(),
+    until: date().notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => staffUsers.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  () => [schoolIsolation],
+);
+
 export const events = pgTable(
   "events",
   {
@@ -202,6 +223,7 @@ export const events = pgTable(
     version: integer().notNull().default(1),
     /** Self-referential FK for revision-of-approved events. */
     parentEventId: uuid("parent_event_id"),
+    seriesId: uuid("series_id").references(() => eventSeries.id, { onDelete: "set null" }),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => staffUsers.id),

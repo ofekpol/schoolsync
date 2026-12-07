@@ -59,13 +59,15 @@ export async function createPublishedEvents(
 }
 
 type PublishedEventResult = { id: string; version: number; status: "approved" };
-type SchoolTx = Parameters<Parameters<typeof withSchool>[1]>[0];
+export type SchoolTx = Parameters<Parameters<typeof withSchool>[1]>[0];
 
-async function insertPublishedEvent(
+/** Inserts one approved event with its grades and 'published' revision; `seriesId` ties it to a series. */
+export async function insertPublishedEvent(
   tx: SchoolTx,
   schoolId: string,
   createdBy: string,
   input: EventQuickPublishInput,
+  seriesId: string | null = null,
 ): Promise<PublishedEventResult> {
   const [event] = await tx
     .insert(events)
@@ -81,6 +83,7 @@ async function insertPublishedEvent(
       allDay: input.allDay ?? false,
       status: "approved",
       version: 1,
+      seriesId,
     })
     .returning({
       id: events.id,

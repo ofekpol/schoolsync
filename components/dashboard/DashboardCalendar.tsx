@@ -26,6 +26,8 @@ import { GradeSelector } from "./GradeSelector";
 import { GradeColorLegend } from "@/components/GradeColorLegend";
 import { TOOLBAR_BUTTON_CLASS } from "./toolbar-styles";
 import { monthIndexForKey, monthKey } from "@/lib/views/month-key";
+import { jerusalemDateString } from "@/lib/datetime";
+import type { SeriesScope } from "@/components/recurrence/ScopeChoice";
 
 interface SerializedEvent {
   id: string;
@@ -41,6 +43,7 @@ interface SerializedEvent {
   eventTypeColor: string;
   eventTypeGlyph: string;
   grades: number[];
+  seriesId?: string | null;
   status: "approved" | "canceled";
   isCanceled: boolean;
   isUpdated: boolean;
@@ -205,8 +208,9 @@ export function DashboardCalendar({
     startAt: string;
     endAt: string;
     allDay: boolean;
-  }): Promise<boolean> {
+  }, scope: SeriesScope = "one"): Promise<boolean> {
     if (!selectedEvent?.canEdit) return false;
+    if (scope === "series") return saveSeries(selectedEvent.id, patch);
     const res = await fetch(`/api/v1/events/${selectedEvent.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -234,8 +238,33 @@ export function DashboardCalendar({
     return true;
   }
 
-  async function deleteSelectedEvent(): Promise<boolean> {
+  /** Series edits move every occurrence, so the page reloads its events rather than patching one locally. */
+  async function saveSeries(id: string, patch: object): Promise<boolean> {
+    const res = await fetch(`/api/v1/events/${id}?scope=series`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) refreshInBackground();
+    return res.ok;
+  }
+
+  async function deleteSeries(seriesId: string): Promise<boolean> {
+    if (!selectedEvent) return false;
+    const res = await fetch(`/api/v1/events/${selectedEvent.id}?scope=series`, { method: "DELETE" });
+    if (!res.ok) return false;
+    const today = jerusalemDateString(new Date());
+    setSelectedEventId(null);
+    setVisibleEvents((current) =>
+      current.filter((event) => event.seriesId !== seriesId || jerusalemDateString(new Date(event.startAt)) < today),
+    );
+    refreshInBackground();
+    return true;
+  }
+
+  async function deleteSelectedEvent(scope: SeriesScope = "one"): Promise<boolean> {
     if (!selectedEvent?.canEdit) return false;
+    if (scope === "series" && selectedEvent.seriesId) return deleteSeries(selectedEvent.seriesId);
     const res = await fetch(`/api/v1/events/${selectedEvent.id}`, { method: "DELETE" });
     if (!res.ok) return false;
     const body = (await res.json().catch(() => null)) as { status?: string } | null;

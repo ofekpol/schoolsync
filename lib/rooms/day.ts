@@ -12,6 +12,8 @@ export type Cell =
       period: number;
       state: "booked";
       groupId: string;
+      /** Set when the booking is one date of a weekly series. */
+      seriesId?: string | null;
       staffName: string;
       note: string | null;
       mine: boolean;
@@ -47,6 +49,7 @@ export interface DayInput {
   bookings: {
     roomId: string;
     groupId: string;
+    seriesId?: string | null;
     period: number;
     staffUserId: string;
     staffName: string;
@@ -65,7 +68,8 @@ function cellFor(input: DayInput, roomId: string, period: WeekPeriod, me: string
   const booking = input.bookings.find((b) => !b.canceled && b.roomId === roomId && b.period === period.period);
   if (booking) {
     const { groupId, staffName, note } = booking;
-    return { period: period.period, state: "booked", groupId, staffName, note, mine: booking.staffUserId === me, over };
+    const seriesId = booking.seriesId ?? null;
+    return { period: period.period, state: "booked", groupId, seriesId, staffName, note, mine: booking.staffUserId === me, over };
   }
   return { period: period.period, state: "free", released, over };
 }

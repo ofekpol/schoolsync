@@ -1,14 +1,19 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, Repeat, UserRound } from "lucide-react";
 import type { Cell } from "@/lib/rooms/day";
+import type { BookSeriesResult, SeriesRule } from "@/lib/rooms/series";
 import type { WeekPeriod } from "@/lib/rooms/week-schema";
+import { withStartDay, type WeeklyRule } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
+import { RecurrenceFields } from "@/components/recurrence/RecurrenceFields";
+import { ScopeChoice, type SeriesScope } from "@/components/recurrence/ScopeChoice";
 import { ConfirmButton } from "./ConfirmButton";
 import { roomsFetch } from "./rooms-api";
+import { SeriesResult } from "./SeriesResult";
 
 interface Props {
   roomId: string;
@@ -22,6 +27,8 @@ interface Props {
   readOnly: boolean;
   /** After a booking or a cancel succeeds; defaults to refreshing the server page. */
   onChanged?: () => void | Promise<void>;
+  /** Latest end date of a weekly repeat; null or missing hides the repeat option. */
+  maxRepeatUntil?: string | null;
 }
 
 type Status = { kind: "ok" | "error"; text: string } | null;
@@ -40,10 +47,25 @@ function groupSpans(cells: Cell[]): Map<string, Span> {
   return spans;
 }
 
-/** One room's periods on one date: tick free periods in a row and book them; cancel bookings you may cancel. */
-export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cells, initialPeriod, canManage, readOnly, onChanged }: Props) {
+/** While a series is edited, its own periods on this date count as free so they can be picked again. */
+function cellsForEdit(cells: Cell[], seriesId: string | null): Cell[] {
+  if (!seriesId) return cells;
+  return cells.map((c) =>
+    c.state === "booked" && c.seriesId === seriesId ? { period: c.period, state: "free", released: false, over: c.over } : c,
+  );
+}
+
+/** One room's periods on one date: tick free periods in a row and book them (once or weekly); cancel what you may. */
+export function RoomDayBooking({
+  roomId, roomName, date, dateLabel, periods, cells: dayCells, initialPeriod, canManage, readOnly, onChanged, maxRepeatUntil,
+}: Props) {
   const t = useTranslations("rooms");
   const router = useRouter();
+  const [recurrence, setRecurrence] = useState<WeeklyRule | null>(null);
+  const [scope, setScope] = useState<SeriesScope>("one");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [seriesResult, setSeriesResult] = useState<Omit<BookSeriesResult, "seriesId"> | null>(null);
+  const cells = cellsForEdit(dayCells, editing);
   const startsFree = cells.some((c) => c.period === initialPeriod && c.state === "free" && !c.over);
   const [picked, setPicked] = useState<number[]>(startsFree && initialPeriod ? [initialPeriod] : []);
   const [note, setNote] = useState("");
@@ -60,7 +82,8 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
   async function send(url: string, method: string, body: unknown, okText: string): Promise<void> {
     setBusy(true);
     setStatus(null);
-    const result = await roomsFetch(url, method, body);
+    setSeriesResult(null);
+    const result = await roomsFetch<Partial<BookSeriesResult>>(url, method, body);
     if (result.ok) await (onChanged ? onChanged() : router.refresh());
     setBusy(false);
     // The row that was acted on may disappear, so the outcome takes focus.
@@ -68,12 +91,42 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
     if (!result.ok) return setStatus({ kind: "error", text: t(`errors.${result.error}`) });
     setPicked([]);
     setNote("");
+    setRecurrence(null);
+    setEditing(null);
+    setScope("one");
+    const { booked, skipped } = result.data ?? {};
+    if (booked && skipped) setSeriesResult({ booked, skipped });
     setStatus({ kind: "ok", text: okText });
   }
 
   function book(event: FormEvent) {
     event.preventDefault();
-    if (valid) void send("/api/v1/rooms/bookings", "POST", { roomId, date, periods: sorted, note }, t("bookedOk"));
+    if (!valid) return;
+    const rule = recurrence ? withStartDay(recurrence, date) : undefined;
+    if (editing && rule) {
+      void send(`/api/v1/rooms/series/${editing}`, "PUT", { date, periods: sorted, note, recurrence: rule }, t("seriesUpdatedOk"));
+    } else {
+      void send("/api/v1/rooms/bookings", "POST", { roomId, date, periods: sorted, note, recurrence: rule }, t("bookedOk"));
+    }
+  }
+
+  /** Loads the series' rule into the form; saving rebooks the series from this date on. */
+  async function startEdit(seriesId: string) {
+    setStatus(null);
+    const result = await roomsFetch<SeriesRule>(`/api/v1/rooms/series/${seriesId}`, "GET");
+    if (!result.ok) return setStatus({ kind: "error", text: t(`errors.${result.error}`) });
+    const { periods: seriesPeriods, note: seriesNote, days, intervalWeeks, until } = result.data;
+    setEditing(seriesId);
+    setPicked(seriesPeriods);
+    setNote(seriesNote ?? "");
+    setRecurrence({ days, intervalWeeks, until });
+  }
+
+  function stopEdit() {
+    setEditing(null);
+    setPicked([]);
+    setNote("");
+    setRecurrence(null);
   }
 
   function toggle(period: number) {
@@ -100,7 +153,13 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
         ? t("cancelQuestionMine", { room: roomName, periods: range(span) })
         : t("cancelQuestionOther", { name: cell.staffName, periods: range(span) }),
       label: cell.mine ? t("cancelMineRange", { periods: range(span) }) : t("cancelBooking", { name: cell.staffName, periods: range(span) }),
-      onConfirm: () => send(`/api/v1/rooms/bookings/${cell.groupId}`, "DELETE", undefined, t("canceledOk")),
+      extra: cell.seriesId ? <ScopeChoice value={scope} onChange={setScope} /> : undefined,
+      onConfirm: () =>
+        send(
+          `/api/v1/rooms/bookings/${cell.groupId}${cell.seriesId && scope === "series" ? "?scope=series" : ""}`,
+          "DELETE", undefined, t("canceledOk"),
+        ),
+      onEditSeries: cell.seriesId && !editing ? () => void startEdit(cell.seriesId!) : undefined,
     };
   };
 
@@ -120,6 +179,7 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
         className={cn("rounded-lg text-sm outline-none empty:hidden", status?.kind === "error" ? "bg-red-50 p-2.5 text-red-800" : "bg-emerald-50 p-2.5 text-emerald-900")}>
         {status?.text}
       </p>
+      {seriesResult && <SeriesResult booked={seriesResult.booked} skipped={seriesResult.skipped} />}
       {!bookable && !readOnly && <p className="text-sm text-neutral-600">{t("nothingToBook")}</p>}
       {bookable && (
         <div className="sticky bottom-0 -mx-4 space-y-3 border-t border-neutral-200 bg-white/95 px-4 pb-1 pt-3 backdrop-blur supports-[backdrop-filter]:bg-white/85">
@@ -128,13 +188,22 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200}
               className="mt-1 h-9 w-full rounded-lg border border-neutral-300 px-2.5 text-neutral-900" />
           </label>
+          {maxRepeatUntil && (
+            <RecurrenceFields startDate={date} maxUntil={maxRepeatUntil} value={recurrence}
+              onChange={(rule) => setRecurrence(editing && !rule ? recurrence : rule)} />
+          )}
           <p className="min-h-5 text-sm text-neutral-700" aria-live="polite">
             {summary ?? (sorted.length > 0 ? <span className="text-red-700">{t("notConsecutive")}</span> : t("pickHint"))}
           </p>
           <button type="submit" disabled={busy || !valid}
             className="sg-button-primary h-10 w-full rounded-lg text-sm font-semibold transition-transform active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100">
-            {busy ? t("booking") : t("book")}
+            {busy ? t("booking") : editing ? t("saveSeries") : t("book")}
           </button>
+          {editing && (
+            <button type="button" onClick={stopEdit} className="h-9 w-full rounded-lg text-sm text-neutral-700 hover:bg-neutral-100">
+              {t("cancelEditSeries")}
+            </button>
+          )}
         </div>
       )}
     </form>
@@ -144,7 +213,10 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
 interface CancelAction {
   question: string;
   label: string;
+  extra?: ReactNode;
   onConfirm: () => Promise<void>;
+  /** Set on the first period of a series booking: reopen the form to change the whole series. */
+  onEditSeries?: () => void;
 }
 
 const ROW = "flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2 text-sm";
@@ -204,11 +276,19 @@ function PeriodRow({ period, cell, checked, onToggle, cancel, readOnly }: {
       <PeriodHeading period={period} />
       {cell.mine ? <Check aria-hidden="true" className="size-4 shrink-0" /> : <UserRound aria-hidden="true" className="size-4 shrink-0" />}
       <span className="min-w-0 grow">
-        <span className="font-medium">{cell.mine ? t("bookedByMe") : t("bookedBy", { name: cell.staffName })}</span>
+        <span className="font-medium">
+          {cell.seriesId && <Repeat aria-label={t("seriesTag")} className="me-1 inline size-3.5" />}
+          {cell.mine ? t("bookedByMe") : t("bookedBy", { name: cell.staffName })}
+        </span>
         {cell.note && <span className="block text-xs opacity-80">{cell.note}</span>}
       </span>
+      {cancel?.onEditSeries && (
+        <button type="button" onClick={cancel.onEditSeries} className="rounded-md px-2 py-1 text-xs font-medium text-blue-800 hover:bg-blue-100">
+          {t("editSeries")}
+        </button>
+      )}
       {cancel && (
-        <ConfirmButton question={cancel.question} confirmLabel={t("cancelYes")} onConfirm={cancel.onConfirm}>
+        <ConfirmButton question={cancel.question} confirmLabel={t("cancelYes")} onConfirm={cancel.onConfirm} extra={cancel.extra}>
           {cancel.label}
         </ConfirmButton>
       )}

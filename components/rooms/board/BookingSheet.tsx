@@ -15,6 +15,7 @@ interface Props {
   day: DayView | null;
   canManage: boolean;
   readOnly: boolean;
+  yearEnd: string | null;
   onClose: () => void;
   onChanged: () => Promise<void>;
 }
@@ -30,7 +31,7 @@ const POPUP =
   "motion-reduce:transition-none";
 
 /** One room's day in a side panel (bottom sheet on phones): book free periods, cancel bookings. */
-export function BookingSheet({ target: openTarget, day, canManage, readOnly, onClose, onChanged }: Props) {
+export function BookingSheet({ target: openTarget, day, canManage, readOnly, yearEnd, onClose, onChanged }: Props) {
   const t = useTranslations("rooms");
   const locale = useLocale();
   // Keep drawing the last room while the panel slides out after closing.
@@ -61,7 +62,8 @@ export function BookingSheet({ target: openTarget, day, canManage, readOnly, onC
               ) : (
                 <RoomDayBooking key={`${room.id}-${target.date}-${target.period ?? ""}`} roomId={room.id} roomName={room.name}
                   date={target.date} dateLabel={dateLabel} periods={day.periods} cells={room.cells}
-                  initialPeriod={target.period} canManage={canManage} readOnly={readOnly} onChanged={onChanged} />
+                  initialPeriod={target.period} canManage={canManage} readOnly={readOnly} onChanged={onChanged}
+                  maxRepeatUntil={yearEnd} />
               )
             ) : (
               <div aria-hidden="true" className="space-y-1.5">

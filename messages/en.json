@@ -1046,6 +1046,7 @@
       "start_not_in_days": "The first date's weekday must be one of the repeat days",
       "out_of_range": "The end date must be within the school year"
     },
-    "deleteSeriesConfirm": "Cancel all upcoming occurrences in the series? They will be removed from every view."
+    "deleteSeriesConfirm": "Cancel every occurrence in the series from today on? They will be removed from every view. Past occurrences stay as they are.",
+    "seriesDateLocked": "Editing the whole series changes times and details, not the date. To move one occurrence, choose \"Only this occurrence\"."
   }
 }

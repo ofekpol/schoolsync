@@ -14,6 +14,8 @@ import { ScopeChoice, type SeriesScope } from "@/components/recurrence/ScopeChoi
 interface Props {
   event: (AgendaItem & { canEdit?: boolean }) | null;
   canEdit?: boolean;
+  /** May change the whole series this occurrence belongs to (its creator, or an admin). */
+  canEditSeries?: boolean;
   eventTypes?: EventType[];
   allowedGrades?: number[];
   /** `scope` is "series" only for an occurrence of a series when the user picked the whole series. */
@@ -60,6 +62,7 @@ const timeFmt = new Intl.DateTimeFormat("he-IL", {
 export function EventDrawer({
   event,
   canEdit = false,
+  canEditSeries = false,
   eventTypes = [],
   allowedGrades = [],
   onSave,
@@ -129,6 +132,8 @@ export function EventDrawer({
       return t5("errorInvalid");
     }
     if (!draft.allDay && draft.startTime >= draft.endTime) return t5("errorInverted");
+    // A series edit keeps each occurrence on its own date; only the time and fields change.
+    if (scope === "series" && event && draft.date !== buildEditData(event).date) return tr("seriesDateLocked");
     return "";
   }
 
@@ -477,7 +482,7 @@ export function EventDrawer({
           </p>
         )}
 
-        {canEdit && event.seriesId && !event.isCanceled && (
+        {canEdit && canEditSeries && event.seriesId && !event.isCanceled && (
           <div style={{ padding: "0 14px 12px" }}>
             <ScopeChoice value={scope} onChange={setScope} />
           </div>

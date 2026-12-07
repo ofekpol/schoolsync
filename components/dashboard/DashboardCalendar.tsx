@@ -44,6 +44,7 @@ interface SerializedEvent {
   eventTypeGlyph: string;
   grades: number[];
   seriesId?: string | null;
+  canEditSeries?: boolean;
   status: "approved" | "canceled";
   isCanceled: boolean;
   isUpdated: boolean;
@@ -395,6 +396,7 @@ export function DashboardCalendar({
             : null
         }
         canEdit={selectedEvent?.canEdit ?? false}
+        canEditSeries={selectedEvent?.canEditSeries ?? false}
         eventTypes={eventTypes}
         allowedGrades={allowedGradeOptions}
         onSave={saveSelectedEvent}

@@ -1,0 +1,125 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { ChevronDown, Repeat } from "lucide-react";
+import { formatShortCalendarDate } from "@/lib/datetime";
+import { periodRangeTimes, type Week } from "@/lib/rooms/week-schema";
+import { cn } from "@/lib/utils";
+import { ConfirmButton } from "./ConfirmButton";
+import { selectionState, type BookingGroup } from "./board/my-bookings-groups";
+import type { MyBooking } from "./board/types";
+
+/** A checkbox that can also show "some" (indeterminate). */
+export function TriCheckbox({ state, label, onChange }: { state: "none" | "some" | "all"; label: string; onChange: (on: boolean) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = state === "some";
+  }, [state]);
+  return (
+    <input ref={ref} type="checkbox" aria-label={label} checked={state === "all"} onChange={(e) => onChange(e.target.checked)}
+      className="size-4 shrink-0 cursor-pointer accent-blue-700" />
+  );
+}
+
+interface Props {
+  group: BookingGroup;
+  week: Week | null;
+  selected: ReadonlySet<string>;
+  expanded: boolean;
+  onToggleExpanded: () => void;
+  onSelect: (groupIds: string[], on: boolean) => void;
+  onOpen: (booking: MyBooking) => void;
+  onCancel: (bookings: MyBooking[], scope: "one" | "series") => Promise<void>;
+}
+
+/** One series (or one room's one-off bookings): a header to select, cancel or open all of it, and its dates. */
+export function MyBookingGroup({ group, week, selected, expanded, onToggleExpanded, onSelect, onOpen, onCancel }: Props) {
+  const t = useTranslations("rooms");
+  const locale = useLocale();
+  const ids = group.bookings.map((b) => b.groupId);
+  const first = group.bookings[0];
+  const last = group.bookings[group.bookings.length - 1];
+  const range = first.date === last.date
+    ? formatShortCalendarDate(first.date, locale)
+    : t("mineList.range", { from: formatShortCalendarDate(first.date, locale, false), to: formatShortCalendarDate(last.date, locale, false) });
+  const listId = `my-bookings-${group.key}`;
+
+  return (
+    <li className="sg-card rounded-xl text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3">
+        <TriCheckbox state={selectionState(ids, selected)} onChange={(on) => onSelect(ids, on)}
+          label={t(group.seriesId ? "mineList.selectSeries" : "mineList.selectRoom", { room: group.roomName })} />
+        <button type="button" aria-expanded={expanded} aria-controls={listId} onClick={onToggleExpanded}
+          className="flex min-w-0 grow items-center gap-2 rounded-md text-start">
+          <span className="min-w-0 grow">
+            <span className="block font-semibold text-neutral-900">
+              {group.seriesId && <Repeat aria-hidden="true" className="me-1 inline size-3.5" />}
+              {group.roomName}
+            </span>
+            <span className="block text-neutral-600">
+              {group.seriesId && <>{t("seriesTag")} · </>}
+              {t("mineList.count", { count: group.bookings.length })} · {range}
+            </span>
+          </span>
+          <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-neutral-500 transition-transform", expanded && "rotate-180")} />
+          <span className="sr-only">{t(expanded ? "mineList.hideDates" : "mineList.showDates")}</span>
+        </button>
+        {group.seriesId && (
+          <ConfirmButton label={t("mineList.cancelSeriesIn", { room: group.roomName })}
+            question={t("mineList.cancelSeriesQuestion", { room: group.roomName })} confirmLabel={t("cancelYes")}
+            onConfirm={() => onCancel(group.bookings, "series")}>
+            {t("mineList.cancelSeries")}
+          </ConfirmButton>
+        )}
+      </div>
+      {expanded && (
+        <ul id={listId} className="divide-y divide-neutral-100 border-t border-neutral-200">
+          {group.bookings.map((b) => (
+            <BookingRow key={b.groupId} booking={b} week={week} checked={selected.has(b.groupId)}
+              onCheck={(on) => onSelect([b.groupId], on)} onOpen={() => onOpen(b)} onCancel={() => onCancel([b], "one")} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+interface RowProps {
+  booking: MyBooking;
+  week: Week | null;
+  checked: boolean;
+  onCheck: (on: boolean) => void;
+  onOpen: () => void;
+  onCancel: () => Promise<void>;
+}
+
+/** One date of the group: select it, open it on the board, or cancel just it. */
+function BookingRow({ booking: b, week, checked, onCheck, onOpen, onCancel }: RowProps) {
+  const t = useTranslations("rooms");
+  const locale = useLocale();
+  const first = Math.min(...b.periods);
+  const last = Math.max(...b.periods);
+  const periods = t("periodRange", { first, last, count: last - first + 1 });
+  const date = formatShortCalendarDate(b.date, locale);
+  const times = periodRangeTimes(week, b.date, first, last);
+  return (
+    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2", checked && "bg-blue-50/60")}>
+      <input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)}
+        aria-label={t("mineList.selectBooking", { room: b.roomName, date, periods })}
+        className="size-4 shrink-0 cursor-pointer accent-blue-700" />
+      <button type="button" onClick={onOpen} className="min-w-0 grow rounded-md text-start hover:underline">
+        <span className="font-medium text-neutral-900">{date}</span>
+        <span className="text-neutral-600">
+          {" · "}{periods}
+          {times && <> · <bdi dir="ltr" className="tabular-nums">{times}</bdi></>}
+        </span>
+        {b.note && <span className="block text-neutral-600">{b.note}</span>}
+      </button>
+      <ConfirmButton label={t("cancelBookingIn", { room: b.roomName, date, periods })}
+        question={t("cancelQuestionMine", { room: b.roomName, periods })} confirmLabel={t("cancelYes")} onConfirm={onCancel}>
+        {t("cancel")}
+      </ConfirmButton>
+    </li>
+  );
+}

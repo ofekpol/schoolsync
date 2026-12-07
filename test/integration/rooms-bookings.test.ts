@@ -13,6 +13,7 @@ vi.mock("@/lib/auth/session", () => ({
 
 import { GET, POST } from "@/app/api/v1/rooms/bookings/route";
 import { DELETE } from "@/app/api/v1/rooms/bookings/[groupId]/route";
+import { POST as BULK_CANCEL } from "@/app/api/v1/rooms/bookings/cancel/route";
 
 const fx = new RoomsFixture(testSchoolA);
 // Tuesday 2026-12-01, 09:00 Jerusalem (07:00Z): period 1 (08:00–08:45) is over, period 2 is not.
@@ -135,5 +136,46 @@ describe.skipIf(skipIfNoTestDb)("room bookings", () => {
     const res = await GET(jsonRequest(`/api/v1/rooms/bookings?mine=1&from=${TODAY}`, "GET"));
     const { bookings } = (await res.json()) as { bookings: { periods: number[]; note: string | null; roomName: string }[] };
     expect(bookings).toEqual([expect.objectContaining({ periods: [3, 4], note: "שלי", roomName: "מעבדה", date: NEXT_TUESDAY })]);
+  });
+
+  async function groupOf(body: Record<string, unknown>): Promise<string> {
+    return ((await (await book(body)).json()) as { groupId: string }).groupId;
+  }
+  const bulkCancel = (groupIds: unknown) => BULK_CANCEL(jsonRequest("/api/v1/rooms/bookings/cancel", "POST", { groupIds }));
+
+  it("cancels many of the caller's bookings at once, across rooms and dates", async () => {
+    const otherRoom = await fx.room("ספרייה");
+    const a = await groupOf({ roomId, date: NEXT_TUESDAY, periods: [3, 4] });
+    const b = await groupOf({ roomId: otherRoom, date: "2026-12-13", periods: [2] });
+    const kept = await groupOf({ roomId, date: "2026-12-15", periods: [5] });
+
+    const res = await bulkCancel([a, b]);
+    expect(await errorOf(res)).toEqual({ status: 200, body: { canceled: 2 } });
+    const active = await testDb!.select().from(roomBookings).where(isNull(roomBookings.canceledAt));
+    expect(new Set(active.filter((r) => r.staffUserId === teacher.id).map((r) => r.groupId))).toEqual(new Set([kept]));
+    // Already canceled groups are skipped, not an error.
+    expect(await errorOf(await bulkCancel([a, kept]))).toEqual({ status: 200, body: { canceled: 1 } });
+  });
+
+  it("bulk cancel is all or nothing: one booking of someone else refuses the lot", async () => {
+    const mine = await groupOf({ roomId, date: NEXT_TUESDAY, periods: [3] });
+    const other = await fx.staff("viewer", ["rooms.book"]);
+    getStaffUserMock.mockResolvedValue(other);
+    const theirs = await groupOf({ roomId, date: NEXT_TUESDAY, periods: [5] });
+    getStaffUserMock.mockResolvedValue(teacher);
+
+    expect(await errorOf(await bulkCancel([mine, theirs]))).toEqual({ status: 403, body: { error: "not_yours" } });
+    expect((await activeRows()).map((r) => r.groupId).sort()).toEqual([mine, theirs].sort());
+
+    getStaffUserMock.mockResolvedValue(await fx.staff("viewer", ["rooms.manage"]));
+    expect(await errorOf(await bulkCancel([mine, theirs]))).toEqual({ status: 200, body: { canceled: 2 } });
+    expect(await activeRows()).toEqual([]);
+  });
+
+  it("bulk cancel validates its input", async () => {
+    expect((await bulkCancel([])).status).toBe(400);
+    expect((await bulkCancel(["not-a-uuid"])).status).toBe(400);
+    const id = await groupOf({ roomId, date: NEXT_TUESDAY, periods: [3] });
+    expect((await bulkCancel([id, id])).status).toBe(400);
   });
 });

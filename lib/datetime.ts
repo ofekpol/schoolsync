@@ -82,6 +82,13 @@ export function jerusalemTimeString(instant: Date): string {
   return timeFormatter.format(instant);
 }
 
+/** "יום ג׳, 1 בדצמבר" (or "1 בדצמבר" without the weekday) for a `YYYY-MM-DD` calendar date. */
+export function formatShortCalendarDate(date: string, locale: string, weekday = true): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: weekday ? "short" : undefined, day: "numeric", month: "long", timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
 /** "יום שלישי, 1 בדצמבר" for a `YYYY-MM-DD` calendar date (no timezone shift). */
 export function formatCalendarDate(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(

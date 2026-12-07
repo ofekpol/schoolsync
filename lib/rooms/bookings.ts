@@ -133,6 +133,23 @@ export function cancelBooking(user: SchoolUser, groupId: string, canManage: bool
   });
 }
 
+/**
+ * Cancels many booking groups at once, all or nothing: every one must be the caller's unless they
+ * manage rooms. Returns how many of the groups were still active (unknown or canceled ones are skipped).
+ */
+export function cancelBookings(user: SchoolUser, groupIds: string[], canManage: boolean): Promise<number> {
+  return withSchool(user.schoolId, async (tx) => {
+    const active = and(inArray(roomBookings.groupId, groupIds), isNull(roomBookings.canceledAt));
+    const rows = await tx
+      .select({ groupId: roomBookings.groupId, staffUserId: roomBookings.staffUserId })
+      .from(roomBookings)
+      .where(active);
+    if (!canManage && rows.some((row) => row.staffUserId !== user.id)) throw new RoomsError("not_yours");
+    if (rows.length > 0) await tx.update(roomBookings).set({ canceledAt: new Date(), canceledBy: user.id }).where(active);
+    return new Set(rows.map((row) => row.groupId)).size;
+  });
+}
+
 /** The caller's active booking groups from `fromDate` on, by date then first period. */
 export async function listMyBookings(user: SchoolUser, fromDate: string): Promise<MyBooking[]> {
   const rows = await withSchool(user.schoolId, (tx) =>

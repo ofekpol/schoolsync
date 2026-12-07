@@ -1030,7 +1030,29 @@
     "editSeries": "עריכת הסדרה",
     "saveSeries": "שמירת הסדרה",
     "cancelEditSeries": "ביטול עריכה",
-    "seriesUpdatedOk": "הסדרה עודכנה."
+    "seriesUpdatedOk": "הסדרה עודכנה.",
+    "mineList": {
+      "selectAll": "בחירת הכול",
+      "selectSeries": "בחירת כל ההזמנות בסדרה ב{room}",
+      "selectRoom": "בחירת כל ההזמנות ב{room}",
+      "selectBooking": "בחירת ההזמנה ב{room}, {date}, {periods}",
+      "allRooms": "כל החדרים ({count})",
+      "roomOption": "{room} ({count})",
+      "total": "{count, plural, one {הזמנה אחת} other {# הזמנות}}",
+      "count": "{count, plural, one {תאריך אחד} other {# תאריכים}}",
+      "range": "⁦{from}⁩ עד ⁦{to}⁩",
+      "showDates": "הצגת התאריכים",
+      "hideDates": "הסתרת התאריכים",
+      "selected": "{count, plural, one {נבחרה הזמנה אחת} other {נבחרו # הזמנות}}",
+      "clearSelection": "ניקוי הבחירה",
+      "cancelSelected": "{count, plural, one {ביטול ההזמנה שנבחרה} other {ביטול # ההזמנות שנבחרו}}",
+      "cancelSelectedQuestion": "{count, plural, one {לבטל את ההזמנה שנבחרה?} other {לבטל את # ההזמנות שנבחרו?}}",
+      "canceledOk": "{count, plural, one {ההזמנה בוטלה.} other {# הזמנות בוטלו.}}",
+      "cancelSeries": "ביטול כל הסדרה",
+      "cancelSeriesIn": "ביטול כל ההזמנות הקרובות בסדרה ב{room}",
+      "cancelSeriesQuestion": "לבטל את כל ההזמנות הקרובות בסדרה ב{room}?",
+      "seriesCanceledOk": "הסדרה בוטלה."
+    }
   },
   "recurrence": {
     "repeat": "חוזר כל שבוע",

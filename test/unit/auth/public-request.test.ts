@@ -25,6 +25,10 @@ describe("shouldBypassAuthRefresh", () => {
     expect(shouldBypassAuthRefresh("/privacy")).toBe(true);
   });
 
+  it("lets crawlers fetch the /demo link-preview image", () => {
+    expect(shouldBypassAuthRefresh("/demo/opengraph-image.png")).toBe(true);
+  });
+
   it("lets the uptime probe through without a session", () => {
     expect(shouldBypassAuthRefresh("/api/health")).toBe(true);
   });

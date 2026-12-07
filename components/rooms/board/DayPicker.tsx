@@ -1,0 +1,99 @@
+"use client";
+
+import { useMemo } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { addCalendarDays } from "@/lib/datetime";
+import { dayOfDate, type Week } from "@/lib/rooms/week-schema";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  date: string;
+  today: string;
+  week: Week | null;
+  onChange: (date: string) => void;
+}
+
+/** The days of `date`'s week (Sunday first) the school meets; Sunday–Friday before a week is set up. */
+export function schoolDaysOfWeek(date: string, week: Week | null): string[] {
+  const sunday = addCalendarDays(date, -dayOfDate(date));
+  const meets = (day: number) => (week ? week.days.some((d) => d.day === day && d.periods.length > 0) : day < 6);
+  return [0, 1, 2, 3, 4, 5, 6].filter(meets).map((day) => addCalendarDays(sunday, day));
+}
+
+/** The school days just before and just after `date` (within two weeks), for prefetching. */
+export function adjacentSchoolDays(date: string, week: Week | null): string[] {
+  const meets = (d: string) => (week ? week.days.some((w) => w.day === dayOfDate(d) && w.periods.length > 0) : dayOfDate(d) < 6);
+  const found: string[] = [];
+  for (const step of [-1, 1]) {
+    for (let i = 1; i <= 14; i++) {
+      const d = addCalendarDays(date, step * i);
+      if (meets(d)) {
+        found.push(d);
+        break;
+      }
+    }
+  }
+  return found;
+}
+
+const ARROW = "grid size-9 shrink-0 place-items-center rounded-lg text-neutral-700 transition-colors hover:bg-neutral-100 active:scale-95";
+
+/**
+ * Week strip: the school days of the shown week, one tap each, with arrows to the week before and
+ * after and a date field to jump anywhere. RTL: the earlier week is on the right.
+ */
+export function DayPicker({ date, today, week, onChange }: Props) {
+  const t = useTranslations("rooms");
+  const locale = useLocale();
+  const days = useMemo(() => schoolDaysOfWeek(date, week), [date, week]);
+  const weekday = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }), [locale]);
+  const dayNum = useMemo(() => new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric", timeZone: "UTC" }), [locale]);
+  const fmt = (d: string, f: Intl.DateTimeFormat) => f.format(new Date(`${d}T00:00:00Z`));
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 items-center gap-0.5">
+        <button type="button" onClick={() => onChange(addCalendarDays(date, -7))} aria-label={t("board.prevWeek")} className={ARROW}>
+          <ChevronRight aria-hidden="true" className="size-4 ltr:rotate-180" />
+        </button>
+        <ol className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]">
+          {days.map((d) => {
+            const selected = d === date;
+            return (
+              <li key={d}>
+                <button type="button" onClick={() => onChange(d)} aria-pressed={selected}
+                  aria-label={`${fmt(d, weekday)} ${fmt(d, dayNum)}${d === today ? `, ${t("today")}` : ""}`}
+                  className={cn(
+                    "flex w-12 flex-col items-center rounded-lg border px-1 py-1 leading-tight transition-colors active:scale-95",
+                    selected ? "border-blue-600 bg-blue-600 text-white shadow-[0_4px_12px_rgb(37_99_235/25%)]" : "border-transparent hover:bg-neutral-100",
+                    !selected && d === today && "border-blue-300 text-blue-800",
+                  )}>
+                  <span className={cn("text-[11px]", selected ? "text-white" : "text-neutral-500")}>{fmt(d, weekday)}</span>
+                  <span className="text-sm font-semibold tabular-nums">{fmt(d, dayNum)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <button type="button" onClick={() => onChange(addCalendarDays(date, 7))} aria-label={t("board.nextWeek")} className={ARROW}>
+          <ChevronLeft aria-hidden="true" className="size-4 ltr:rotate-180" />
+        </button>
+      </div>
+      <div className="flex items-center gap-1">
+        <input type="date" value={date} aria-label={t("board.pickDate")} required
+          onChange={(e) => {
+            const value = e.target.value;
+            if (/^(19|20)\d\d-\d\d-\d\d$/.test(value)) onChange(value);
+          }}
+          className="h-9 rounded-lg border border-neutral-300 bg-white px-2 text-sm text-neutral-900" />
+        {date !== today && (
+          <button type="button" onClick={() => onChange(today)}
+            className="h-9 rounded-lg px-2.5 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-50">
+            {t("today")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

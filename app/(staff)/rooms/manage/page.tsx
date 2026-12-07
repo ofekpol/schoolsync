@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getStaffUser } from "@/lib/auth/session";
@@ -43,35 +44,46 @@ export default async function RoomsManagePage() {
 
   const section = "sg-card space-y-3 rounded-2xl p-4";
   return (
-    <main className="space-y-6 px-4 pb-12 pt-6 md:px-6">
-      <Link href="/rooms" className="text-sm text-blue-700 hover:underline">{t("backToRooms")}</Link>
-      <header>
-        <h1 className="text-2xl font-bold">{t("manage.title")}</h1>
-        <p className="mt-1 text-sm text-neutral-600">{t("manage.intro")}</p>
+    <main className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-6 md:px-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t("manage.title")}</h1>
+          <p className="mt-1 text-sm text-neutral-600">{t("manage.intro")}</p>
+        </div>
+        <Link href="/rooms" className="inline-flex h-9 items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 text-sm font-medium text-neutral-800 shadow-sm transition-colors hover:bg-neutral-50 active:scale-[0.98]">
+          <ChevronRight aria-hidden="true" className="size-4 ltr:rotate-180" />
+          {t("backToRooms")}
+        </Link>
       </header>
       {isDemoUser(user) && (
-        <p role="note" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">{t("errors.demo_disabled")}</p>
+        <p role="note" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-950">{t("errors.demo_disabled")}</p>
       )}
-      <details open={!week} className={`${section} group`}>
-        <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2">
-          <h2 id="week-heading" className="text-lg font-semibold">{t("manage.weekTitle")}</h2>
-          {weekSummary && (
-            <span className="flex w-full flex-wrap gap-x-3 gap-y-0.5 text-sm text-neutral-600 group-open:hidden">
-              {weekSummary.map((line) => <span key={line} className="whitespace-nowrap">{line}</span>)}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <section aria-labelledby="rooms-heading" className={section}>
+          <h2 id="rooms-heading" className="text-lg font-semibold">{t("manage.roomsTitle")}</h2>
+          <RoomsList rooms={rooms} />
+        </section>
+        <details open={!week} className={`${section} group`}>
+          <summary className="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-2">
+            <h2 id="week-heading" className="text-lg font-semibold">{t("manage.weekTitle")}</h2>
+            <span className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm font-medium text-neutral-800 shadow-sm transition-colors hover:bg-neutral-50">
+              <span className="group-open:hidden">{t("manage.editWeek")}</span>
+              <span className="hidden group-open:inline">{t("manage.close")}</span>
+              <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
             </span>
-          )}
-          <span className="text-sm text-blue-700 group-open:hidden">{t("manage.editWeek")}</span>
-        </summary>
-        <p className="text-sm text-neutral-600">{t("manage.weekHint")}</p>
-        <WeekEditor initial={week ?? DEFAULT_WEEK} />
-      </details>
-      <section aria-labelledby="rooms-heading" className={section}>
-        <h2 id="rooms-heading" className="text-lg font-semibold">{t("manage.roomsTitle")}</h2>
-        <RoomsList rooms={rooms} />
-      </section>
+            {weekSummary && (
+              <ul className="w-full space-y-0.5 text-sm text-neutral-700 group-open:hidden">
+                {weekSummary.map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            )}
+          </summary>
+          <p className="text-sm text-neutral-600">{t("manage.weekHint")}</p>
+          <WeekEditor initial={week ?? DEFAULT_WEEK} />
+        </details>
+      </div>
       <section aria-labelledby="slots-heading" className={section}>
         <h2 id="slots-heading" className="text-lg font-semibold">{t("manage.slotsTitle")}</h2>
-        <p className="text-sm text-neutral-600">{t("manage.slotsHint")}</p>
+        <p className="max-w-prose text-sm text-neutral-600">{t("manage.slotsHint")}</p>
         <WeeklySlotsGrid week={week} rooms={rooms} staff={staffOptions} />
       </section>
     </main>

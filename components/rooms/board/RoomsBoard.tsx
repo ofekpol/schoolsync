@@ -1,0 +1,132 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { filterDay, type DayView } from "@/lib/rooms/day";
+import { currentPeriod } from "@/lib/rooms/spans";
+import { firstOpenSchoolDate } from "@/lib/rooms/week-schema";
+import { formatCalendarDate, jerusalemTimeString } from "@/lib/datetime";
+import { MyBookings } from "../MyBookings";
+import { BoardFilters } from "./BoardFilters";
+import { BookingSheet } from "./BookingSheet";
+import { DayGrid, DayStrips } from "./DayGrid";
+import { DayPicker, adjacentSchoolDays } from "./DayPicker";
+import { DayNotice, Legend } from "./DayNotice";
+import type { RoomsFilters } from "./rooms-query";
+import type { BoardContext, MyBooking, SheetTarget } from "./types";
+import { useMyBookings } from "./use-my-bookings";
+import { useRoomDays } from "./use-room-days";
+import { useRoomsFilters } from "./use-rooms-filters";
+
+interface Props {
+  ctx: BoardContext;
+  /** The unfiltered day for `initialFilters.date`, rendered on the server. */
+  initialDay: DayView;
+  initialFilters: RoomsFilters;
+  initialBookings: MyBooking[];
+}
+
+/** The school's wall-clock "HH:MM", ticking each minute, starting from the server's value. */
+function useNowTime(initial: string): string {
+  const [now, setNow] = useState(initial);
+  useEffect(() => {
+    const tick = () => setNow(jerusalemTimeString(new Date()));
+    const id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
+/**
+ * The rooms day board. One day's rooms load once; date moves fetch (and prefetch the days around);
+ * filters only narrow what is already here. Booking happens in a panel over the board.
+ */
+export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }: Props) {
+  const t = useTranslations("rooms");
+  const locale = useLocale();
+  const { filters, update } = useRoomsFilters(initialFilters, ctx.defaultDate);
+  const days = useRoomDays(initialDay, filters.date);
+  const mine = useMyBookings(initialBookings);
+  const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  const nowTime = useNowTime(ctx.nowTime);
+  const { prefetch, reload } = days;
+
+  const shown = useMemo(
+    () => filterDay(days.day, { periods: filters.periods, freeOnly: filters.view === "free", mine: filters.view === "mine", q: filters.q }),
+    [days.day, filters.periods, filters.view, filters.q],
+  );
+  const nowPeriod = days.day.date === ctx.today ? currentPeriod(days.day.periods, nowTime) : null;
+
+  useEffect(() => {
+    if (!days.loading) prefetch(adjacentSchoolDays(filters.date, ctx.week));
+  }, [days.loading, filters.date, ctx.week, prefetch]);
+
+  const goTo = useCallback((date: string) => update({ date }), [update]);
+  const open = useCallback((roomId: string, period?: number) => setSheet({ roomId, date: filters.date, period }), [filters.date]);
+  const changed = useCallback(async () => {
+    await Promise.all([reload(), mine.refresh()]);
+  }, [reload, mine]);
+  const openBooking = (b: MyBooking) => {
+    goTo(b.date);
+    setSheet({ roomId: b.roomId, date: b.date });
+  };
+
+  const isToday = filters.date === ctx.today;
+  // Looking at today after its last period: offer the next school day.
+  const nextSchoolDay = isToday && ctx.week ? firstOpenSchoolDate(ctx.week, ctx.today, nowTime) : null;
+  const dayOver = nextSchoolDay !== null && nextSchoolDay !== ctx.today;
+  const filtered = filters.view !== "all" || filters.q !== "";
+
+  return (
+    <>
+      <div className="sg-card space-y-3 rounded-2xl p-3 md:p-4">
+        <DayPicker date={filters.date} today={ctx.today} week={ctx.week} onChange={goTo} />
+        <div className="border-t border-neutral-200 pt-3">
+          <BoardFilters filters={filters} periods={days.day.periods} onChange={update} />
+        </div>
+      </div>
+
+      <section aria-labelledby="rooms-day-heading" aria-busy={days.loading} className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <h2 id="rooms-day-heading" className="flex items-baseline gap-2 text-xl font-bold text-neutral-900">
+            {formatCalendarDate(filters.date, locale)}
+            {isToday && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-800">{t("today")}</span>}
+          </h2>
+          <Legend />
+        </div>
+        {dayOver && (
+          <p className="flex flex-wrap items-center gap-x-2 rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-900">
+            {t("board.dayOver")}
+            <button type="button" onClick={() => goTo(nextSchoolDay)} className="font-semibold underline underline-offset-2">
+              {t("board.goNextDay")}
+            </button>
+          </p>
+        )}
+        <div className="relative">
+          {days.loading && !days.failed && (
+            <div role="status" className="absolute inset-x-0 -top-1.5 z-20 h-0.5 overflow-hidden rounded-full bg-blue-100">
+              <span className="sr-only">{t("loading")}</span>
+              <span className="block h-full w-1/3 animate-[sg-route-progress_1s_ease-in-out_infinite] bg-blue-600 motion-reduce:animate-none" />
+            </div>
+          )}
+          <div className={days.loading ? "opacity-60 transition-opacity duration-150" : "transition-opacity duration-150"}>
+            <DayNotice weekSet={ctx.week !== null} day={shown} canManage={ctx.canManage} filtered={filtered}
+              failed={days.failed} onRetry={() => void reload()}>
+              <DayGrid day={shown} nowPeriod={nowPeriod} onOpen={open} />
+              <DayStrips day={shown} nowPeriod={nowPeriod} onOpen={open} />
+            </DayNotice>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="my-bookings-heading" className="space-y-3">
+        <h2 id="my-bookings-heading" className="text-lg font-bold text-neutral-900">{t("myBookings")}</h2>
+        <MyBookings bookings={mine.bookings} week={ctx.week} onOpen={openBooking}
+          onChanged={async (b) => { await Promise.all([reload(b.date), mine.refresh()]); }} />
+      </section>
+
+      <BookingSheet target={sheet} day={sheet?.date === days.day.date ? days.day : null} canManage={ctx.canManage}
+        readOnly={ctx.readOnly} onClose={() => setSheet(null)} onChanged={changed} />
+    </>
+  );
+}

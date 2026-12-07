@@ -79,26 +79,40 @@ function searchForm(text: string): string {
     .join(" ");
 }
 
-const isOpen = (cell: Cell): boolean => cell.state === "free" && !cell.over;
+/** A cell someone could still book: free and not over. */
+export const isOpen = (cell: Cell): boolean => cell.state === "free" && !cell.over;
+
+/** Every active room × every period the school meets that date, unfiltered. */
+function buildFullDay(input: DayInput, me: string, now?: SchoolNow): DayView {
+  const periods = input.week?.days.find((d) => d.day === dayOfDate(input.date))?.periods ?? [];
+  const rooms = [...input.rooms]
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "he"))
+    .map((room) => ({ id: room.id, name: room.name, cells: periods.map((p) => cellFor(input, room.id, p, me, now)) }));
+  return { date: input.date, periods, rooms };
+}
 
 /**
- * The day grid: every active room × the school's periods that date, narrowed by the filter.
+ * Narrows a full day by the filter. Client-safe, so the rooms page filters without a round trip.
  * `freeOnly` keeps rooms free in every shown period (with no periods chosen: free in at least one);
  * a period that is over never counts as free.
  */
-export function buildDay(input: DayInput, filter: DayFilter, me: string, now?: SchoolNow): DayView {
-  const allPeriods = input.week?.days.find((d) => d.day === dayOfDate(input.date))?.periods ?? [];
-  const periods = filter.periods?.length ? allPeriods.filter((p) => filter.periods!.includes(p.period)) : allPeriods;
+export function filterDay(day: DayView, filter: DayFilter): DayView {
+  const chosen = filter.periods?.length ? filter.periods : null;
+  const periods = chosen ? day.periods.filter((p) => chosen.includes(p.period)) : day.periods;
   const q = filter.q?.trim() ? searchForm(filter.q.trim()) : "";
-  const rooms = [...input.rooms]
-    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "he"))
+  const rooms = day.rooms
     .filter((room) => !q || searchForm(room.name).includes(q))
-    .map((room) => ({ id: room.id, name: room.name, cells: periods.map((p) => cellFor(input, room.id, p, me, now)) }))
+    .map((room) => (chosen ? { ...room, cells: room.cells.filter((c) => chosen.includes(c.period)) } : room))
     .filter((room) => !filter.mine || room.cells.some((c) => c.state === "booked" && c.mine))
     .filter((room) => {
       if (!filter.freeOnly) return true;
       const free = room.cells.filter(isOpen).length;
-      return filter.periods?.length ? free === room.cells.length && free > 0 : free > 0;
+      return chosen ? free === room.cells.length && free > 0 : free > 0;
     });
-  return { date: input.date, periods, rooms };
+  return { date: day.date, periods, rooms };
+}
+
+/** The day grid: every active room × the school's periods that date, narrowed by the filter. */
+export function buildDay(input: DayInput, filter: DayFilter, me: string, now?: SchoolNow): DayView {
+  return filterDay(buildFullDay(input, me, now), filter);
 }

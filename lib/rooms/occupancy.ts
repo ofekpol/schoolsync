@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
 import { staffUsers } from "@/lib/db/schema";
@@ -10,8 +10,13 @@ import { dayOfDate, readWeek, type Tx } from "./week";
 
 export type { Cell, DayFilter, DayView } from "./day";
 
-async function readSlots(tx: Tx, yearId: string | null, date: string): Promise<DayInput["slots"]> {
-  if (!yearId) return [];
+/** The active year's weekly slots on the date's weekday, each with whether it was freed that date. */
+async function readSlots(
+  tx: Tx,
+  yearId: string | null,
+  date: string,
+): Promise<{ slots: DayInput["slots"]; releasedSlotIds: string[] }> {
+  if (!yearId) return { slots: [], releasedSlotIds: [] };
   const rows = await tx
     .select({
       id: roomWeeklySlots.id,
@@ -19,20 +24,22 @@ async function readSlots(tx: Tx, yearId: string | null, date: string): Promise<D
       period: roomWeeklySlots.period,
       label: roomWeeklySlots.label,
       staffName: staffUsers.fullName,
+      released: roomSlotReleases.date,
     })
     .from(roomWeeklySlots)
     .leftJoin(staffUsers, eq(staffUsers.id, roomWeeklySlots.staffUserId))
+    .leftJoin(roomSlotReleases, and(eq(roomSlotReleases.slotId, roomWeeklySlots.id), eq(roomSlotReleases.date, date)))
     .where(and(eq(roomWeeklySlots.academicYearId, yearId), eq(roomWeeklySlots.day, dayOfDate(date))));
-  return rows.map((row) => ({ ...row, staffName: row.staffName ?? null }));
-}
-
-async function readReleases(tx: Tx, slotIds: string[], date: string): Promise<string[]> {
-  if (slotIds.length === 0) return [];
-  const rows = await tx
-    .select({ slotId: roomSlotReleases.slotId })
-    .from(roomSlotReleases)
-    .where(and(inArray(roomSlotReleases.slotId, slotIds), eq(roomSlotReleases.date, date)));
-  return rows.map((row) => row.slotId);
+  return {
+    slots: rows.map((row) => ({
+      id: row.id,
+      roomId: row.roomId,
+      period: row.period,
+      label: row.label,
+      staffName: row.staffName ?? null,
+    })),
+    releasedSlotIds: rows.filter((row) => row.released !== null).map((row) => row.id),
+  };
 }
 
 async function readBookings(tx: Tx, date: string): Promise<DayInput["bookings"]> {
@@ -60,8 +67,7 @@ export async function getDay(schoolId: string, date: string, filter: DayFilter, 
       .select({ id: rooms.id, name: rooms.name, sortOrder: rooms.sortOrder })
       .from(rooms)
       .where(isNull(rooms.archivedAt));
-    const slots = await readSlots(tx, yearId, date);
-    const releasedSlotIds = await readReleases(tx, slots.map((s) => s.id), date);
+    const { slots, releasedSlotIds } = await readSlots(tx, yearId, date);
     const bookings = await readBookings(tx, date);
     return { date, week, rooms: roomRows, slots, releasedSlotIds, bookings };
   });

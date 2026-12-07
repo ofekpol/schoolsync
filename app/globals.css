@@ -178,6 +178,11 @@
 }
 .sg-button-violet:hover { background: #7c3aed; }
 
+/* Clock times read left to right even on a Hebrew page; Safari otherwise shows 08:45 as 45:08. */
+input[type="time"] {
+  direction: ltr;
+}
+
 :where(button, a, input, select, textarea):focus-visible {
   outline: 3px solid color-mix(in srgb, var(--sg-studio-sun) 70%, white);
   outline-offset: 2px;

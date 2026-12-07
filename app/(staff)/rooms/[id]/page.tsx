@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getStaffUser } from "@/lib/auth/session";
@@ -44,7 +45,8 @@ export default async function RoomDayPage({ params, searchParams }: PageProps) {
 
   return (
     <main className="mx-auto max-w-2xl space-y-5 px-4 pb-12 pt-6">
-      <Link href={`/rooms?date=${date}` as Route} className="text-sm text-blue-700 hover:underline">
+      <Link href={`/rooms?date=${date}` as Route} className="inline-flex h-9 items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 text-sm font-medium text-neutral-800 shadow-sm transition-colors hover:bg-neutral-50 active:scale-[0.98]">
+        <ChevronRight aria-hidden="true" className="size-4 ltr:rotate-180" />
         {t("backToRooms")}
       </Link>
       <header>

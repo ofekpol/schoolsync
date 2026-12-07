@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Check, Repeat, UserRound } from "lucide-react";
 import type { Cell } from "@/lib/rooms/day";
 import type { WeekPeriod } from "@/lib/rooms/week-schema";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,8 @@ interface Props {
   initialPeriod?: number;
   canManage: boolean;
   readOnly: boolean;
+  /** After a booking or a cancel succeeds; defaults to refreshing the server page. */
+  onChanged?: () => void | Promise<void>;
 }
 
 type Status = { kind: "ok" | "error"; text: string } | null;
@@ -38,7 +41,7 @@ function groupSpans(cells: Cell[]): Map<string, Span> {
 }
 
 /** One room's periods on one date: tick free periods in a row and book them; cancel bookings you may cancel. */
-export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cells, initialPeriod, canManage, readOnly }: Props) {
+export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cells, initialPeriod, canManage, readOnly, onChanged }: Props) {
   const t = useTranslations("rooms");
   const router = useRouter();
   const startsFree = cells.some((c) => c.period === initialPeriod && c.state === "free" && !c.over);
@@ -58,6 +61,7 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
     setBusy(true);
     setStatus(null);
     const result = await roomsFetch(url, method, body);
+    if (result.ok) await (onChanged ? onChanged() : router.refresh());
     setBusy(false);
     // The row that was acted on may disappear, so the outcome takes focus.
     requestAnimationFrame(() => statusRef.current?.focus());
@@ -65,7 +69,6 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
     setPicked([]);
     setNote("");
     setStatus({ kind: "ok", text: okText });
-    router.refresh();
   }
 
   function book(event: FormEvent) {
@@ -88,44 +91,52 @@ export function RoomDayBooking({ roomId, roomName, date, dateLabel, periods, cel
       })
     : null;
 
+  const cancelFor = (cell: Cell): CancelAction | null => {
+    if (cell.state !== "booked" || cell.over || readOnly || !(cell.mine || canManage)) return null;
+    const span = spans.get(cell.groupId)!;
+    if (span.first !== cell.period) return null;
+    return {
+      question: cell.mine
+        ? t("cancelQuestionMine", { room: roomName, periods: range(span) })
+        : t("cancelQuestionOther", { name: cell.staffName, periods: range(span) }),
+      label: cell.mine ? t("cancelMineRange", { periods: range(span) }) : t("cancelBooking", { name: cell.staffName, periods: range(span) }),
+      onConfirm: () => send(`/api/v1/rooms/bookings/${cell.groupId}`, "DELETE", undefined, t("canceledOk")),
+    };
+  };
+
   return (
     <form onSubmit={book} className="space-y-4">
-      <fieldset className="space-y-2" disabled={busy}>
-        <legend className="mb-1 text-sm font-medium">{readOnly ? t("dayTitle") : t("pickPeriods")}</legend>
+      <fieldset className="space-y-1.5" disabled={busy}>
+        <legend className="mb-2 text-sm font-medium text-neutral-700">{readOnly ? t("dayTitle") : t("pickPeriods")}</legend>
         {periods.map((p) => {
           const cell = cells.find((c) => c.period === p.period)!;
-          const span = cell.state === "booked" ? spans.get(cell.groupId)! : null;
           return (
             <PeriodRow key={p.period} period={p} cell={cell} checked={picked.includes(p.period)} onToggle={() => toggle(p.period)}
-              cancel={span && span.first === p.period && !cell.over && cell.state === "booked" && !readOnly && (cell.mine || canManage)
-                ? { question: cell.mine
-                    ? t("cancelQuestionMine", { room: roomName, periods: range(span) })
-                    : t("cancelQuestionOther", { name: cell.staffName, periods: range(span) }),
-                  label: cell.mine ? t("cancelMineRange", { periods: range(span) }) : t("cancelBooking", { name: cell.staffName, periods: range(span) }),
-                  onConfirm: () => send(`/api/v1/rooms/bookings/${cell.groupId}`, "DELETE", undefined, t("canceledOk")) }
-                : null}
-              readOnly={readOnly} />
+              cancel={cancelFor(cell)} readOnly={readOnly} />
           );
         })}
       </fieldset>
+      <p ref={statusRef} tabIndex={-1} role={status?.kind === "error" ? "alert" : "status"}
+        className={cn("rounded-lg text-sm outline-none empty:hidden", status?.kind === "error" ? "bg-red-50 p-2.5 text-red-800" : "bg-emerald-50 p-2.5 text-emerald-900")}>
+        {status?.text}
+      </p>
       {!bookable && !readOnly && <p className="text-sm text-neutral-600">{t("nothingToBook")}</p>}
       {bookable && (
-        <div className="sg-card space-y-3 rounded-xl p-3">
-          <label className="block text-sm">
+        <div className="sticky bottom-0 -mx-4 space-y-3 border-t border-neutral-200 bg-white/95 px-4 pb-1 pt-3 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+          <label className="block text-sm text-neutral-700">
             {t("note")}
-            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} className="mt-1 w-full rounded-md border border-neutral-300 px-2 py-1.5" />
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200}
+              className="mt-1 h-9 w-full rounded-lg border border-neutral-300 px-2.5 text-neutral-900" />
           </label>
           <p className="min-h-5 text-sm text-neutral-700" aria-live="polite">
             {summary ?? (sorted.length > 0 ? <span className="text-red-700">{t("notConsecutive")}</span> : t("pickHint"))}
           </p>
-          <button type="submit" disabled={busy || !valid} className="sg-button-primary rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">
+          <button type="submit" disabled={busy || !valid}
+            className="sg-button-primary h-10 w-full rounded-lg text-sm font-semibold transition-transform active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100">
             {busy ? t("booking") : t("book")}
           </button>
         </div>
       )}
-      <p ref={statusRef} tabIndex={-1} role={status?.kind === "error" ? "alert" : "status"} className={cn("text-sm outline-none", status?.kind === "error" ? "text-red-700" : "text-emerald-800")}>
-        {status?.text}
-      </p>
     </form>
   );
 }
@@ -134,6 +145,18 @@ interface CancelAction {
   question: string;
   label: string;
   onConfirm: () => Promise<void>;
+}
+
+const ROW = "flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2 text-sm";
+
+function PeriodHeading({ period }: { period: WeekPeriod }) {
+  const t = useTranslations("rooms");
+  return (
+    <span className="w-20 shrink-0">
+      <span className="block font-semibold">{t("period", { number: period.period })}</span>
+      <span className="text-xs text-neutral-600"><bdi dir="ltr" className="tabular-nums">{period.start}–{period.end}</bdi></span>
+    </span>
+  );
 }
 
 function PeriodRow({ period, cell, checked, onToggle, cancel, readOnly }: {
@@ -145,46 +168,44 @@ function PeriodRow({ period, cell, checked, onToggle, cancel, readOnly }: {
   readOnly: boolean;
 }) {
   const t = useTranslations("rooms");
-  const heading = (
-    <span className="w-24 shrink-0">
-      <span className="block font-medium">{t("period", { number: period.period })}</span>
-      <span className="text-xs text-neutral-500"><bdi dir="ltr" className="tabular-nums">{period.start}–{period.end}</bdi></span>
-    </span>
-  );
-  const row = "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm";
   if (cell.state === "free") {
     if (cell.over || readOnly) {
       return (
-        <div className={cn(row, "border-neutral-200 bg-neutral-50 text-neutral-500")}>
-          {heading}
+        <div className={cn(ROW, "border-neutral-200 bg-neutral-50 text-neutral-600")}>
+          <PeriodHeading period={period} />
           <span>{cell.over ? t("over") : t("free")}</span>
         </div>
       );
     }
     return (
-      <label className={cn(row, "cursor-pointer border-emerald-200 bg-emerald-50 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50")}>
+      <label className={cn(ROW, "cursor-pointer border-emerald-200 bg-emerald-50/60 transition-colors hover:border-emerald-400 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50")}>
         <input type="checkbox" checked={checked} onChange={onToggle} className="size-4 accent-blue-600" />
-        {heading}
-        <span className="text-emerald-900">{t("free")}</span>
-        {cell.released && <span className="rounded bg-emerald-700 px-1 text-[10px] font-semibold text-white">{t("releasedTag")}</span>}
+        <PeriodHeading period={period} />
+        <span className="text-emerald-800">{t("free")}</span>
+        {cell.released && <span className="text-xs font-medium text-emerald-700">{t("releasedTag")}</span>}
       </label>
     );
   }
   if (cell.state === "weekly") {
     return (
-      <div className={cn(row, "border-neutral-300 bg-neutral-100")}>
-        {heading}
-        <span className="rounded bg-neutral-700 px-1 text-[10px] font-semibold text-white">{t("weekly")}</span>
-        <span>{cell.label}{cell.staffName && ` · ${cell.staffName}`}</span>
+      <div className={cn(ROW, "border-slate-200 bg-slate-100 text-slate-800")}>
+        <PeriodHeading period={period} />
+        <Repeat aria-hidden="true" className="size-4 shrink-0" />
+        <span className="min-w-0 grow">
+          <span className="sr-only">{t("weekly")}: </span>
+          <span className="font-medium">{cell.label}</span>
+          {cell.staffName && <span className="block text-xs text-slate-600">{cell.staffName}</span>}
+        </span>
       </div>
     );
   }
   return (
-    <div className={cn(row, cell.mine ? "border-violet-300 bg-violet-100" : "border-amber-200 bg-amber-50")}>
-      {heading}
+    <div className={cn(ROW, cell.mine ? "border-blue-200 bg-blue-50 text-blue-950" : "border-amber-200 bg-amber-50 text-amber-950")}>
+      <PeriodHeading period={period} />
+      {cell.mine ? <Check aria-hidden="true" className="size-4 shrink-0" /> : <UserRound aria-hidden="true" className="size-4 shrink-0" />}
       <span className="min-w-0 grow">
         <span className="font-medium">{cell.mine ? t("bookedByMe") : t("bookedBy", { name: cell.staffName })}</span>
-        {cell.note && <span className="block text-xs text-neutral-600">{cell.note}</span>}
+        {cell.note && <span className="block text-xs opacity-80">{cell.note}</span>}
       </span>
       {cancel && (
         <ConfirmButton question={cancel.question} confirmLabel={t("cancelYes")} onConfirm={cancel.onConfirm}>

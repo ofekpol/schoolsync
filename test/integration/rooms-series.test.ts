@@ -127,6 +127,26 @@ describe.skipIf(skipIfNoTestDb)("room booking series", () => {
     expect(await activeDates(2)).toEqual([]);
   });
 
+  it("keeps today's bookings whose period is over when the series is canceled", async () => {
+    vi.setSystemTime(new Date("2026-12-01T05:00:00Z")); // 07:00, before period 1
+    await bookSeries([1, 2], { ...TUESDAYS, until: "2026-12-08" });
+    vi.setSystemTime(NOW);
+    const [row] = await testDb!.select().from(roomBookings).where(eq(roomBookings.roomId, roomId)).limit(1);
+    const ctx = { params: Promise.resolve({ groupId: row.groupId }) };
+    expect((await DELETE(jsonRequest(`/api/v1/rooms/bookings/${row.groupId}?scope=series`, "DELETE"), ctx)).status).toBe(204);
+    expect(await activeDates(1)).toEqual(["2026-12-01"]);
+    expect(await activeDates(2)).toEqual([]);
+  });
+
+  it("keeps the dates before the edited date when the series is edited from a later day", async () => {
+    const { body } = await bookSeries([2]);
+    const ctx = { params: Promise.resolve({ seriesId: body.seriesId }) };
+    const update = { date: "2026-12-15", periods: [3], recurrence: TUESDAYS };
+    expect((await PUT(jsonRequest(`/api/v1/rooms/series/${body.seriesId}`, "PUT", update), ctx)).status).toBe(200);
+    expect(await activeDates(2)).toEqual(["2026-12-01", "2026-12-08"]);
+    expect(await activeDates(3)).toEqual(["2026-12-15", "2026-12-22"]);
+  });
+
   it("rebooks the series on another period when it is edited", async () => {
     const { body } = await bookSeries([2]);
     const ctx = { params: Promise.resolve({ seriesId: body.seriesId }) };

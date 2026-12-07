@@ -181,3 +181,12 @@ export function updateEventSeries(
     return "ok" as const;
   });
 }
+
+/** Publishes the draft and its series. */
+export async function publishEventSeries(
+  schoolId: string, userId: string, eventId: string, dates: string[], rule: WeeklyRule,
+): Promise<{ seriesId: string; count: number } | null> {
+  const { publishEvent } = await import("./approval");
+  await publishEvent(schoolId, eventId, userId);
+  return createEventSeries(schoolId, userId, eventId, dates, rule);
+}

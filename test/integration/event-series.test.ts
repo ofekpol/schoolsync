@@ -14,6 +14,8 @@ vi.mock("@/lib/auth/session", () => ({
 
 import { POST } from "@/app/api/v1/events/route";
 import { DELETE, PATCH } from "@/app/api/v1/events/[id]/route";
+import { createDraft } from "@/lib/events/crud";
+import { publishEventSeries } from "@/lib/events/series";
 
 // Sunday 2026-12-06, 08:00 Jerusalem.
 const NOW = new Date("2026-12-06T06:00:00Z");
@@ -95,6 +97,22 @@ describe.skipIf(skipIfNoTestDb)("event series API", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "no_occurrences" });
     expect(await testDb!.select().from(schema.events).where(eq(schema.events.title, title))).toHaveLength(0);
+  });
+
+  it("rejects a series that starts before the school year", async () => {
+    const title = `early-${randomUUID()}`;
+    const early = { ...body(title), startAt: "2025-12-07T10:00:00+02:00", endAt: "2025-12-07T11:00:00+02:00" };
+    const res = await POST(jsonRequest("/api/v1/events", "POST", early));
+    expect(await res.json()).toEqual({ error: "out_of_range" });
+    expect(await testDb!.select().from(schema.events).where(eq(schema.events.title, title))).toHaveLength(0);
+  });
+
+  it("leaves the draft unpublished when the series cannot be written", async () => {
+    const draft = await createDraft(testSchoolA, owner.id, eventTypeId);
+    const badRule = { ...RULE, until: "2026-12-01" }; // until < start date: the series insert fails its check
+    await expect(publishEventSeries(testSchoolA, owner.id, draft.id, ["2026-12-06"], badRule)).rejects.toThrow();
+    const [row] = await testDb!.select().from(schema.events).where(eq(schema.events.id, draft.id));
+    expect(row.status).toBe("draft");
   });
 
   it("rejects a start date whose weekday is not in the rule", async () => {

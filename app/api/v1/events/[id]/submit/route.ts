@@ -13,7 +13,7 @@ import {
 import { invalidatePublicViewerCache } from "@/lib/views/public-viewer-data";
 import { withDemoLimits } from "@/lib/auth/demo-guard";
 import { thrownResponseToJson } from "@/lib/auth/thrown-response";
-import { createEventSeries, planSeriesOrResponse } from "@/lib/events/series";
+import { planSeriesOrResponse, publishEventSeries } from "@/lib/events/series";
 import { RecurrenceSchema } from "@/lib/validations/recurrence";
 import type { WeeklyRule } from "@/lib/recurrence";
 
@@ -97,8 +97,8 @@ async function handlePOST(
     }
 
     // All active staff publish directly — no admin-queue step.
-    await publishEvent(user.schoolId!, id, user.id);
-    if (seriesPlan) await createEventSeries(user.schoolId!, user.id, id, seriesPlan.dates, seriesPlan.rule);
+    if (seriesPlan) await publishEventSeries(user.schoolId!, user.id, id, seriesPlan.dates, seriesPlan.rule);
+    else await publishEvent(user.schoolId!, id, user.id);
     invalidatePublicViewerCache(user.schoolSlug);
     return NextResponse.json({ ok: true, status: "approved" }, { status: 200 });
   } catch (e) {

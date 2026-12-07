@@ -2,11 +2,12 @@ import "server-only";
 import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { withSchool } from "@/lib/db/client";
-import { ensureActiveAcademicYear, getActiveYearEnd } from "@/lib/db/schools";
+import { ensureActiveAcademicYear, getActiveYearRange } from "@/lib/db/schools";
 import { eventGrades, eventRevisions, eventSeries, events } from "@/lib/db/schema";
 import { jerusalemDateString, jerusalemWallClockToIso } from "@/lib/datetime";
 import { expandWeekly, occurrenceTimes, weekdayOf, type WeeklyRule } from "@/lib/recurrence";
 import type { EventQuickPublishInput } from "@/lib/validations/events";
+import { publishInTx } from "./approval";
 import { insertPublishedEvent, type SchoolTx } from "./crud";
 
 export type SeriesErrorCode = "no_occurrences" | "start_not_in_days" | "out_of_range";
@@ -20,16 +21,22 @@ export class SeriesError extends Error {
 
 /** End date (YYYY-MM-DD) of the active academic year, making the current year active when none is. */
 export async function activeYearEnd(schoolId: string): Promise<string> {
+  return (await activeYear(schoolId)).end;
+}
+
+async function activeYear(schoolId: string): Promise<{ start: string; end: string }> {
   await ensureActiveAcademicYear(schoolId);
-  const end = await getActiveYearEnd(schoolId);
-  if (!end) throw new Error("active academic year missing after ensureActiveAcademicYear");
-  return end;
+  const year = await getActiveYearRange(schoolId);
+  if (!year) throw new Error("active academic year missing after ensureActiveAcademicYear");
+  return year;
 }
 
 /** The dates of a new series starting on `startDate`; throws SeriesError when the rule is unusable. */
 export async function planSeriesDates(schoolId: string, startDate: string, rule: WeeklyRule): Promise<string[]> {
   if (!rule.days.includes(weekdayOf(startDate))) throw new SeriesError("start_not_in_days");
-  if (rule.until > (await activeYearEnd(schoolId))) throw new SeriesError("out_of_range");
+  const year = await activeYear(schoolId);
+  // Both ends inside the school year also caps the series at a year of dates.
+  if (startDate < year.start || rule.until > year.end) throw new SeriesError("out_of_range");
   const dates = expandWeekly(startDate, rule);
   if (dates.length === 0) throw new SeriesError("no_occurrences");
   return dates;
@@ -54,7 +61,8 @@ export async function planSeriesOrResponse(
  * Turns a just-published event into the first occurrence of a series and publishes the rest,
  * copying its fields and Jerusalem wall-clock times. Null when the event is gone or already in a series.
  */
-export function createEventSeries(
+async function createSeriesInTx(
+  tx: SchoolTx,
   schoolId: string,
   userId: string,
   firstEventId: string,
@@ -62,31 +70,29 @@ export function createEventSeries(
   rule: WeeklyRule,
 ): Promise<{ seriesId: string; count: number } | null> {
   // shortcut: one insert round-trip per occurrence (≤ ~110 in a school year); batch if it gets slow.
-  return withSchool(schoolId, async (tx) => {
-    const [first] = await tx
-      .select()
-      .from(events)
-      .where(and(eq(events.id, firstEventId), eq(events.status, "approved"), isNull(events.seriesId)));
-    if (!first) return null;
-    const grades = await tx.select({ grade: eventGrades.grade }).from(eventGrades).where(eq(eventGrades.eventId, first.id));
-    const [series] = await tx
-      .insert(eventSeries)
-      .values({ schoolId, days: rule.days, intervalWeeks: rule.intervalWeeks, startDate: dates[0], until: rule.until, createdBy: userId })
-      .returning({ id: eventSeries.id });
-    await tx.update(events).set({ seriesId: series.id }).where(eq(events.id, first.id));
-    const template: Omit<EventQuickPublishInput, "startAt" | "endAt"> = {
-      title: first.title,
-      eventTypeId: first.eventTypeId,
-      grades: grades.map((row) => row.grade),
-      description: first.description ?? undefined,
-      location: first.location ?? undefined,
-      allDay: first.allDay,
-    };
-    for (const date of dates.slice(1)) {
-      await insertPublishedEvent(tx, schoolId, userId, { ...template, ...occurrenceTimes(first.startAt, first.endAt, date) }, series.id);
-    }
-    return { seriesId: series.id, count: dates.length };
-  });
+  const [first] = await tx
+    .select()
+    .from(events)
+    .where(and(eq(events.id, firstEventId), eq(events.status, "approved"), isNull(events.seriesId)));
+  if (!first) return null;
+  const grades = await tx.select({ grade: eventGrades.grade }).from(eventGrades).where(eq(eventGrades.eventId, first.id));
+  const [series] = await tx
+    .insert(eventSeries)
+    .values({ schoolId, days: rule.days, intervalWeeks: rule.intervalWeeks, startDate: dates[0], until: rule.until, createdBy: userId })
+    .returning({ id: eventSeries.id });
+  await tx.update(events).set({ seriesId: series.id }).where(eq(events.id, first.id));
+  const template: Omit<EventQuickPublishInput, "startAt" | "endAt"> = {
+    title: first.title,
+    eventTypeId: first.eventTypeId,
+    grades: grades.map((row) => row.grade),
+    description: first.description ?? undefined,
+    location: first.location ?? undefined,
+    allDay: first.allDay,
+  };
+  for (const date of dates.slice(1)) {
+    await insertPublishedEvent(tx, schoolId, userId, { ...template, ...occurrenceTimes(first.startAt, first.endAt, date) }, series.id);
+  }
+  return { seriesId: series.id, count: dates.length };
 }
 
 /** The event's series when the caller may change it (admin, or the series' creator). */
@@ -182,11 +188,12 @@ export function updateEventSeries(
   });
 }
 
-/** Publishes the draft and its series. */
-export async function publishEventSeries(
+/** Publishes the draft and its series in one transaction: all of it, or none. */
+export function publishEventSeries(
   schoolId: string, userId: string, eventId: string, dates: string[], rule: WeeklyRule,
 ): Promise<{ seriesId: string; count: number } | null> {
-  const { publishEvent } = await import("./approval");
-  await publishEvent(schoolId, eventId, userId);
-  return createEventSeries(schoolId, userId, eventId, dates, rule);
+  return withSchool(schoolId, async (tx) => {
+    await publishInTx(tx, schoolId, eventId, userId);
+    return createSeriesInTx(tx, schoolId, userId, eventId, dates, rule);
+  });
 }

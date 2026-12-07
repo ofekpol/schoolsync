@@ -12,7 +12,7 @@ import {
 } from "@/lib/events/queries";
 import { withDemoLimits } from "@/lib/auth/demo-guard";
 import { thrownResponseToJson } from "@/lib/auth/thrown-response";
-import { createEventSeries, planSeriesOrResponse } from "@/lib/events/series";
+import { planSeriesOrResponse, publishEventSeries } from "@/lib/events/series";
 import { RecurrenceSchema } from "@/lib/validations/recurrence";
 
 const CreateBodySchema = EventDraftSchema.extend({
@@ -93,14 +93,13 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
   }
 
   if (publish) {
+    let series: { seriesId: string } | null = null;
     try {
-      await publishEvent(user.schoolId!, draft.id, user.id);
+      if (recurrence && seriesDates) series = await publishEventSeries(user.schoolId!, user.id, draft.id, seriesDates, recurrence);
+      else await publishEvent(user.schoolId!, draft.id, user.id);
     } catch (e) {
       return thrownResponseToJson(e);
     }
-    const series = recurrence && seriesDates
-      ? await createEventSeries(user.schoolId!, user.id, draft.id, seriesDates, recurrence)
-      : null;
     return NextResponse.json({ id: draft.id, status: "approved", seriesId: series?.seriesId ?? null }, { status: 201 });
   }
 

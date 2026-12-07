@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, ne, notInArray, or } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
 import { academicYears } from "@/lib/db/schema";
@@ -144,12 +144,29 @@ function ruleColumns(input: SeriesBookingInput) {
   return { days, intervalWeeks, until, startDate: input.date, periods: input.periods, note: input.note?.trim() || null };
 }
 
-/** Cancels the series' bookings from today on. */
-function cancelUpcoming(tx: Tx, seriesId: string, user: SchoolUser, today: string) {
+const MAX_PERIOD = 12;
+
+/** Today's periods that have already ended. */
+async function overPeriodsToday(tx: Tx, schoolId: string, now: Date): Promise<number[]> {
+  const week = await readWeek(tx, schoolId);
+  if (!week) return [];
+  const today = jerusalemDateString(now);
+  const time = jerusalemTimeString(now);
+  return Array.from({ length: MAX_PERIOD }, (_, i) => i + 1).filter((period) => {
+    const times = periodOf(week, today, period);
+    return times !== null && time >= times.end;
+  });
+}
+
+/** Cancels the series' bookings from `from` on, keeping the ones today that already happened. */
+async function cancelUpcoming(tx: Tx, seriesId: string, user: SchoolUser, from: string, now: Date) {
+  const today = jerusalemDateString(now);
+  const over = await overPeriodsToday(tx, user.schoolId, now);
+  const notPast = over.length === 0 ? undefined : or(ne(roomBookings.date, today), notInArray(roomBookings.period, over));
   return tx
     .update(roomBookings)
-    .set({ canceledAt: new Date(), canceledBy: user.id })
-    .where(and(eq(roomBookings.seriesId, seriesId), gte(roomBookings.date, today), isNull(roomBookings.canceledAt)));
+    .set({ canceledAt: now, canceledBy: user.id })
+    .where(and(eq(roomBookings.seriesId, seriesId), gte(roomBookings.date, from), isNull(roomBookings.canceledAt), notPast));
 }
 
 async function ownSeries(tx: Tx, seriesId: string, user: SchoolUser, canManage: boolean) {
@@ -172,7 +189,8 @@ export function cancelSeries(user: SchoolUser, groupId: string, canManage: boole
       .limit(1);
     const series = row?.seriesId ? await ownSeries(tx, row.seriesId, user, canManage) : null;
     if (!series) return false;
-    await cancelUpcoming(tx, series.id, user, jerusalemDateString(new Date()));
+    const now = new Date();
+    await cancelUpcoming(tx, series.id, user, jerusalemDateString(now), now);
     await tx.update(roomBookingSeries).set({ canceledAt: new Date() }).where(eq(roomBookingSeries.id, series.id));
     return true;
   });
@@ -186,7 +204,9 @@ export function updateSeries(
   return inSchoolYear(user, async (tx, yearId) => {
     const series = await ownSeries(tx, seriesId, user, canManage);
     if (!series || !(await lockRoom(tx, series.roomId))) return null;
-    await cancelUpcoming(tx, seriesId, user, jerusalemDateString(now));
+    // Only the dates from the edited one on change; earlier ones keep the old rule.
+    const today = jerusalemDateString(now);
+    await cancelUpcoming(tx, seriesId, user, input.date > today ? input.date : today, now);
     // The bookings stay the original owner's even when a manager edits the series.
     const owner = { ...user, id: series.staffUserId };
     const result = await bookDates(tx, owner, series.roomId, yearId, input, seriesId, now);

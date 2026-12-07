@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { CalendarClock, Repeat } from "lucide-react";
-import { formatCalendarDate } from "@/lib/datetime";
-import { periodRangeTimes, type Week } from "@/lib/rooms/week-schema";
+import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { CalendarClock } from "lucide-react";
+import type { Week } from "@/lib/rooms/week-schema";
+import { MAX_BULK_CANCEL } from "@/lib/validations/rooms";
 import { ConfirmButton } from "./ConfirmButton";
+import { MyBookingGroup, TriCheckbox } from "./MyBookingGroup";
 import { roomsFetch } from "./rooms-api";
+import { groupMyBookings, roomsOf, selectionState } from "./board/my-bookings-groups";
 import type { MyBooking } from "./board/types";
 
 interface Props {
@@ -14,19 +16,64 @@ interface Props {
   week: Week | null;
   /** Show the booking's day with its room's panel open. */
   onOpen: (booking: MyBooking) => void;
-  onChanged: (booking: MyBooking) => Promise<void>;
+  /** Bookings on these dates were canceled. */
+  onChanged: (dates: string[]) => Promise<void>;
 }
 
-/** The caller's upcoming bookings as cards: room, day, periods and times, a way back to it, and cancel. */
+/** A group with this many dates or fewer starts open; longer series start folded to one line. */
+const OPEN_UP_TO = 3;
+
+type Status = { error: boolean; text: string } | null;
+
+/** Bulk-cancels in chunks the API accepts; stops at the first failure. */
+async function cancelMany(groupIds: string[]): Promise<{ ok: true } | { ok: false; error: string }> {
+  for (let i = 0; i < groupIds.length; i += MAX_BULK_CANCEL) {
+    const result = await roomsFetch("/api/v1/rooms/bookings/cancel", "POST", { groupIds: groupIds.slice(i, i + MAX_BULK_CANCEL) });
+    if (!result.ok) return result;
+  }
+  return { ok: true };
+}
+
+/**
+ * The caller's upcoming bookings, grouped by series and by room, to manage in bulk: filter to a room,
+ * select dates, a group or everything shown, and cancel them in one go.
+ */
 export function MyBookings({ bookings, week, onOpen, onChanged }: Props) {
   const t = useTranslations("rooms");
-  const locale = useLocale();
-  const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const [room, setRoom] = useState<string>("");
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  const [status, setStatus] = useState<Status>(null);
 
-  async function cancel(booking: MyBooking) {
-    const result = await roomsFetch(`/api/v1/rooms/bookings/${booking.groupId}`, "DELETE");
-    if (result.ok) await onChanged(booking);
-    setStatus(result.ok ? { error: false, text: t("canceledOk") } : { error: true, text: t(`errors.${result.error}`) });
+  const rooms = useMemo(() => roomsOf(bookings), [bookings]);
+  // A room whose last booking was canceled falls back to all rooms.
+  const roomId = rooms.some((r) => r.roomId === room) ? room : "";
+  const shown = useMemo(() => (roomId ? bookings.filter((b) => b.roomId === roomId) : bookings), [bookings, roomId]);
+  const groups = useMemo(() => groupMyBookings(shown), [shown]);
+  const shownIds = useMemo(() => shown.map((b) => b.groupId), [shown]);
+  // Only what is still listed and shown counts as selected: canceled or filtered-out bookings drop out.
+  const selected = useMemo(() => new Set(shownIds.filter((id) => picked.has(id))), [shownIds, picked]);
+
+  function select(ids: string[], on: boolean) {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) if (on) next.add(id); else next.delete(id);
+      return next;
+    });
+  }
+  const isOpen = (key: string, size: number) => (size <= OPEN_UP_TO) !== toggled.has(key);
+  const toggle = (key: string) =>
+    setToggled((prev) => { const next = new Set(prev); if (!next.delete(key)) next.add(key); return next; });
+
+  async function cancel(items: MyBooking[], scope: "one" | "series") {
+    const result = scope === "series" || items.length === 1
+      ? await roomsFetch(`/api/v1/rooms/bookings/${items[0].groupId}${scope === "series" ? "?scope=series" : ""}`, "DELETE")
+      : await cancelMany(items.map((b) => b.groupId));
+    if (!result.ok) return setStatus({ error: true, text: t(`errors.${result.error}`) });
+    select(items.map((b) => b.groupId), false);
+    await onChanged([...new Set(items.map((b) => b.date))]);
+    const text = scope === "series" ? t("mineList.seriesCanceledOk") : t("mineList.canceledOk", { count: items.length });
+    setStatus({ error: false, text });
   }
 
   if (bookings.length === 0) {
@@ -37,39 +84,43 @@ export function MyBookings({ bookings, week, onOpen, onChanged }: Props) {
       </p>
     );
   }
+  const toCancel = shown.filter((b) => selected.has(b.groupId));
   return (
-    <div className="space-y-2">
-      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        {bookings.map((b) => {
-          const first = Math.min(...b.periods);
-          const last = Math.max(...b.periods);
-          const periods = t("periodRange", { first, last, count: last - first + 1 });
-          const dateLabel = formatCalendarDate(b.date, locale);
-          const times = periodRangeTimes(week, b.date, first, last);
-          return (
-            <li key={b.groupId} className="sg-card flex flex-col gap-2 rounded-xl p-3 text-sm">
-              <button type="button" onClick={() => onOpen(b)} className="min-w-0 rounded-md text-start hover:underline">
-                <span className="block font-semibold text-neutral-900">
-                  {b.seriesId && <Repeat aria-label={t("seriesTag")} className="me-1 inline size-3.5" />}
-                  {b.roomName}
-                </span>
-                <span className="block text-neutral-700">{dateLabel}</span>
-                <span className="block text-neutral-600">
-                  {periods}
-                  {times && <> · <bdi dir="ltr" className="tabular-nums">{times}</bdi></>}
-                </span>
-              </button>
-              {b.note && <span className="text-neutral-600">{b.note}</span>}
-              <ConfirmButton className="-ms-2 self-start"
-                label={t("cancelBookingIn", { room: b.roomName, date: dateLabel, periods })}
-                question={t("cancelQuestionMine", { room: b.roomName, periods })}
-                confirmLabel={t("cancelYes")}
-                onConfirm={() => cancel(b)}>
-                {t("cancel")}
-              </ConfirmButton>
-            </li>
-          );
-        })}
+    <div className="space-y-3">
+      <div className="sg-card flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3 py-2 text-sm">
+        <label className="flex items-center gap-2 font-medium text-neutral-800">
+          <TriCheckbox state={selectionState(shownIds, selected)} label={t("mineList.selectAll")} onChange={(on) => select(shownIds, on)} />
+          <span aria-hidden="true">{t("mineList.selectAll")}</span>
+        </label>
+        {rooms.length > 1 && (
+          <label className="flex items-center gap-2 text-neutral-700">
+            {t("room")}
+            <select value={roomId} onChange={(e) => setRoom(e.target.value)}
+              className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm">
+              <option value="">{t("mineList.allRooms", { count: bookings.length })}</option>
+              {rooms.map((r) => <option key={r.roomId} value={r.roomId}>{t("mineList.roomOption", { room: r.roomName, count: r.count })}</option>)}
+            </select>
+          </label>
+        )}
+        <span className="text-neutral-600">{t("mineList.total", { count: shown.length })}</span>
+        {toCancel.length > 0 && (
+          <span className="ms-auto flex flex-wrap items-center gap-2">
+            <span className="font-medium text-blue-900">{t("mineList.selected", { count: toCancel.length })}</span>
+            <button type="button" onClick={() => setPicked(new Set())} className="rounded-md px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-100">
+              {t("mineList.clearSelection")}
+            </button>
+            <ConfirmButton className="bg-red-50" question={t("mineList.cancelSelectedQuestion", { count: toCancel.length })}
+              confirmLabel={t("cancelYes")} onConfirm={() => cancel(toCancel, "one")}>
+              {t("mineList.cancelSelected", { count: toCancel.length })}
+            </ConfirmButton>
+          </span>
+        )}
+      </div>
+      <ul className="space-y-2">
+        {groups.map((g) => (
+          <MyBookingGroup key={g.key} group={g} week={week} selected={selected} expanded={isOpen(g.key, g.bookings.length)}
+            onToggleExpanded={() => toggle(g.key)} onSelect={select} onOpen={onOpen} onCancel={cancel} />
+        ))}
       </ul>
       <p role={status?.error ? "alert" : "status"} className={status?.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>
         {status?.text}

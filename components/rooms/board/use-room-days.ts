@@ -25,6 +25,8 @@ export interface RoomDays {
   failed: boolean;
   /** Fetch `date` again, ignoring the cache (after booking or cancelling). */
   reload: (date?: string) => Promise<void>;
+  /** Drop cached dates (e.g. after cancelling bookings on them), so the next visit fetches them. */
+  forget: (dates: string[]) => void;
   /** Warm the cache for dates the user is likely to open next. */
   prefetch: (dates: string[]) => void;
 }
@@ -94,5 +96,9 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
     [load],
   );
 
-  return { day: shown, loading: loading || shown.date !== date, failed, reload, prefetch };
+  const forget = useCallback((dates: string[]) => {
+    for (const d of dates) cache.current.delete(d);
+  }, []);
+
+  return { day: shown, loading: loading || shown.date !== date, failed, reload, prefetch, forget };
 }

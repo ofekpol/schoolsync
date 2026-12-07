@@ -102,6 +102,7 @@ export async function getAgendaForSchool(
         status: events.status,
         updatedAt: events.updatedAt,
         version: events.version,
+        seriesId: events.seriesId,
         isUpdated: sql<boolean>`exists (
           select 1 from ${eventRevisions}
           where ${eventRevisions.eventId} = ${events.id}

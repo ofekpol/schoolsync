@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TIME_OF_DAY_RE } from "@/lib/datetime";
 import { MAX_PERIODS_PER_DAY } from "@/lib/rooms/week-schema";
+import { RecurrenceSchema } from "@/lib/validations/recurrence";
 
 export const MAX_ROOM_NAME = 60;
 export const MAX_SLOT_LABEL = 60;
@@ -56,10 +57,34 @@ export const BookingInputSchema = z.object({
       message: "periods_not_consecutive",
     }),
   note: z.string().trim().max(MAX_BOOKING_NOTE).nullable().optional(),
+  recurrence: RecurrenceSchema.optional(),
+});
+
+/** PUT /rooms/series/[id]: the series' new start date, periods, note and rule (the room stays). */
+export const SeriesUpdateSchema = BookingInputSchema.omit({ roomId: true }).extend({ recurrence: RecurrenceSchema });
+
+export const BookSeriesResponseSchema = z.object({
+  seriesId: z.string().uuid(),
+  booked: z.array(z.string()),
+  skipped: z.array(
+    z.object({ date: z.string(), reason: z.enum(["not_in_week", "period_over", "slot_taken", "booked"]) }),
+  ),
+});
+
+export const SeriesRuleSchema = z.object({
+  id: z.string().uuid(),
+  roomId: z.string().uuid(),
+  startDate: z.string(),
+  periods: z.array(z.number().int()),
+  note: z.string().nullable(),
+  days: z.array(z.number().int()),
+  intervalWeeks: z.number().int(),
+  until: z.string(),
 });
 
 export const MyBookingSchema = z.object({
   groupId: z.string().uuid(),
+  seriesId: z.string().uuid().nullable(),
   roomId: z.string().uuid(),
   roomName: z.string(),
   date: z.string(),
@@ -82,6 +107,7 @@ const CellSchema = z.discriminatedUnion("state", [
     period: z.number().int(),
     state: z.literal("booked"),
     groupId: z.string().uuid(),
+    seriesId: z.string().uuid().nullable().optional(),
     staffName: z.string(),
     note: z.string().nullable(),
     mine: z.boolean(),

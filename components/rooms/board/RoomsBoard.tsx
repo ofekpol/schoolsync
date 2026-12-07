@@ -126,7 +126,7 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
       </section>
 
       <BookingSheet target={sheet} day={sheet?.date === days.day.date ? days.day : null} canManage={ctx.canManage}
-        readOnly={ctx.readOnly} onClose={() => setSheet(null)} onChanged={changed} />
+        readOnly={ctx.readOnly} yearEnd={ctx.yearEnd} onClose={() => setSheet(null)} onChanged={changed} />
     </>
   );
 }

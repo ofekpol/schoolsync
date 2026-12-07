@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Settings } from "lucide-react";
 import { getStaffUser } from "@/lib/auth/session";
+import { getActiveYearEnd } from "@/lib/db/schools";
 import { isDemoUser } from "@/lib/auth/demo-guard";
 import { requireService } from "@/lib/auth/service-guard";
 import { jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
@@ -38,11 +39,12 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
   // After the school day is over (or on a day off), open on the next day the school meets.
   const defaultDate = week ? firstOpenSchoolDate(week, today, nowTime) : today;
   const filters = parseRoomsQuery(flatten(await searchParams), defaultDate);
-  const [day, bookings, canManage, t] = await Promise.all([
+  const [day, bookings, canManage, t, yearEnd] = await Promise.all([
     getDay(user.schoolId, filters.date, {}, user.id),
     listMyBookings(user as SchoolUser, today),
     hasPermission(user, "rooms.manage"),
     getTranslations("rooms"),
+    getActiveYearEnd(user.schoolId),
   ]);
 
   return (
@@ -61,7 +63,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
         )}
       </header>
       <RoomsBoard
-        ctx={{ week, today, nowTime, defaultDate, canManage, readOnly: isDemoUser(user) }}
+        ctx={{ week, today, nowTime, defaultDate, canManage, readOnly: isDemoUser(user), yearEnd }}
         initialDay={day}
         initialFilters={filters}
         initialBookings={bookings}

@@ -14,6 +14,9 @@ const KNOWN = new Set([
   "duplicate_name",
   "invalid_staff",
   "demo_disabled",
+  "nothing_free",
+  "no_occurrences",
+  "start_not_in_days",
 ]);
 
 /** The `rooms.errors` key for an API error code; anything unknown is `generic`. */

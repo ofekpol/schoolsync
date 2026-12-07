@@ -13,6 +13,11 @@ import {
 import { invalidatePublicViewerCache } from "@/lib/views/public-viewer-data";
 import { withDemoLimits } from "@/lib/auth/demo-guard";
 import { thrownResponseToJson } from "@/lib/auth/thrown-response";
+import { planSeriesOrResponse, publishEventSeries } from "@/lib/events/series";
+import { RecurrenceSchema } from "@/lib/validations/recurrence";
+import type { WeeklyRule } from "@/lib/recurrence";
+
+const SubmitBodySchema = EventDraftSchema.extend({ recurrence: RecurrenceSchema.optional() });
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -33,15 +38,21 @@ async function handlePOST(
     }
 
     const rawBody = await request.text();
+    let seriesPlan: { dates: string[]; rule: WeeklyRule } | null = null;
     if (rawBody.length > 0) {
-      const parsed = EventDraftSchema.safeParse(JSON.parse(rawBody));
+      const parsed = SubmitBodySchema.safeParse(JSON.parse(rawBody));
       if (!parsed.success) {
         return NextResponse.json(
           { error: "Invalid input", details: parsed.error.flatten() },
           { status: 400 },
         );
       }
-      const draftFields = parsed.data;
+      const { recurrence, ...draftFields } = parsed.data;
+      if (recurrence) {
+        const dates = await planSeriesOrResponse(user.schoolId!, draftFields.startAt, recurrence);
+        if (dates instanceof NextResponse) return dates;
+        seriesPlan = { dates, rule: recurrence };
+      }
       if (Object.keys(draftFields).length > 0) {
         const disallowedGrades = await findDisallowedGrades(user, draftFields.grades);
         if (disallowedGrades.length > 0) {
@@ -86,7 +97,8 @@ async function handlePOST(
     }
 
     // All active staff publish directly — no admin-queue step.
-    await publishEvent(user.schoolId!, id, user.id);
+    if (seriesPlan) await publishEventSeries(user.schoolId!, user.id, id, seriesPlan.dates, seriesPlan.rule);
+    else await publishEvent(user.schoolId!, id, user.id);
     invalidatePublicViewerCache(user.schoolSlug);
     return NextResponse.json({ ok: true, status: "approved" }, { status: 200 });
   } catch (e) {

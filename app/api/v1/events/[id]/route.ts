@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { getStaffUser } from "@/lib/auth/session";
+import type { StaffUserRecord } from "@/lib/db/staff";
 import { serviceDisabledResponse } from "@/lib/auth/service-guard";
-import { EventDraftSchema } from "@/lib/validations/events";
+import { EventDraftSchema, EventQuickPublishSchema } from "@/lib/validations/events";
+import { cancelEventSeries, updateEventSeries } from "@/lib/events/series";
 import { canEditEvents, findDisallowedGrades } from "@/lib/events/scope";
 import {
   deleteOrCancelEvent,
@@ -17,6 +19,15 @@ import { invalidatePublicViewerCache } from "@/lib/views/public-viewer-data";
 import { withDemoLimits } from "@/lib/auth/demo-guard";
 
 type RouteContext = { params: Promise<{ id: string }> };
+type Scope = "one" | "series";
+
+/** `?scope=` — "one" (default) or "series"; null for anything else. */
+function scopeOf(request: NextRequest): Scope | null {
+  const scope = request.nextUrl.searchParams.get("scope") ?? "one";
+  return scope === "one" || scope === "series" ? scope : null;
+}
+
+const invalidScope = () => NextResponse.json({ error: "Invalid scope" }, { status: 400 });
 
 export async function GET(
   _req: NextRequest,
@@ -54,6 +65,9 @@ async function handlePATCH(
 
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const scope = scopeOf(request);
+  if (!scope) return invalidScope();
+  if (scope === "series") return patchSeries(request, user, id);
 
   const ifMatch = request.headers.get("If-Match");
   const expectedVersion = ifMatch !== null ? Number(ifMatch) : null;
@@ -106,8 +120,36 @@ async function handlePATCH(
   return NextResponse.json({ version: result.version }, { status: 200 });
 }
 
+/** PATCH ?scope=series — every published occurrence from today on takes these fields. */
+async function patchSeries(request: NextRequest, user: StaffUserRecord, id: string): Promise<NextResponse> {
+  const parsed = EventQuickPublishSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
+  }
+  const disallowedGrades = await findDisallowedGrades(user, parsed.data.grades);
+  if (disallowedGrades.length > 0) {
+    return NextResponse.json({ error: "scope_violation", grades: disallowedGrades }, { status: 403 });
+  }
+  if (!(await isEventTypeAllowed(user, parsed.data.eventTypeId))) {
+    return NextResponse.json({ error: "scope_violation", eventTypeId: parsed.data.eventTypeId }, { status: 403 });
+  }
+  const result = await updateEventSeries(user.schoolId!, id, user.id, user.role === "admin", parsed.data);
+  if (result === "not_found") return NextResponse.json({ error: "Not found" }, { status: 404 });
+  invalidatePublicViewerCache(user.schoolSlug);
+  return NextResponse.json({ status: "ok" }, { status: 200 });
+}
+
+/** DELETE ?scope=series — hide every occurrence of the series from today on. */
+async function deleteSeries(user: StaffUserRecord, id: string): Promise<NextResponse> {
+  if (!canEditEvents(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const result = await cancelEventSeries(user.schoolId!, id, user.id, user.role === "admin");
+  if (result === "not_found") return NextResponse.json({ error: "Not found" }, { status: 404 });
+  invalidatePublicViewerCache(user.schoolSlug);
+  return NextResponse.json({ status: "series_canceled" }, { status: 200 });
+}
+
 async function handleDELETE(
-  _req: NextRequest,
+  request: NextRequest,
   { params }: RouteContext,
 ): Promise<NextResponse> {
   const user = await getStaffUser();
@@ -120,6 +162,9 @@ async function handleDELETE(
 
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const scope = scopeOf(request);
+  if (!scope) return invalidScope();
+  if (scope === "series") return deleteSeries(user, id);
   if (user.role === "viewer") {
     const dismissResult = await dismissCanceledEventForStaff(user.schoolId!, id, user.id);
     if (dismissResult.status === "not_found") {

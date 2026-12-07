@@ -9,6 +9,7 @@ import { isDemoUser } from "@/lib/auth/demo-guard";
 import { formatCalendarDate, jerusalemDateString } from "@/lib/datetime";
 import { hasPermission } from "@/lib/permissions";
 import { getDay } from "@/lib/rooms/occupancy";
+import { getActiveYearEnd } from "@/lib/db/schools";
 import { DateSchema, PeriodSchema, RoomIdSchema } from "@/lib/validations/rooms";
 import { RoomDayBooking } from "@/components/rooms/RoomDayBooking";
 import { AutoSubmitForm } from "@/components/rooms/AutoSubmitForm";
@@ -34,11 +35,12 @@ export default async function RoomDayPage({ params, searchParams }: PageProps) {
   const date = DateSchema.safeParse(search.date).data ?? today;
   const period = PeriodSchema.safeParse(Number(search.period)).data;
 
-  const [day, canManage, t, locale] = await Promise.all([
+  const [day, canManage, t, locale, yearEnd] = await Promise.all([
     getDay(user.schoolId, date, {}, user.id),
     hasPermission(user, "rooms.manage"),
     getTranslations("rooms"),
     getLocale(),
+    getActiveYearEnd(user.schoolId),
   ]);
   const room = day.rooms.find((r) => r.id === id.data);
   if (!room) notFound();
@@ -70,6 +72,7 @@ export default async function RoomDayPage({ params, searchParams }: PageProps) {
           initialPeriod={period}
           canManage={canManage}
           readOnly={isDemoUser(user)}
+          maxRepeatUntil={yearEnd}
         />
       )}
     </main>

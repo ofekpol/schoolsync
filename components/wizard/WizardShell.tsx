@@ -7,6 +7,8 @@ import { X } from "lucide-react";
 import { buildEventTimeRange } from "@/lib/events/date-range";
 import { jerusalemWallClockToIso } from "@/lib/datetime";
 import type { EventType } from "@/lib/events/event-type";
+import { withStartDay, type WeeklyRule } from "@/lib/recurrence";
+import { RecurrenceFields } from "@/components/recurrence/RecurrenceFields";
 
 export interface WizardShellProps {
   eventTypes: EventType[];
@@ -14,6 +16,8 @@ export interface WizardShellProps {
   resumeDraft: Record<string, unknown> | null;
   resumeId: string | null;
   initialDate?: string | null;
+  /** Latest end date for a repeat: the end of the active academic year. */
+  maxRepeatUntil: string;
 }
 
 export interface WizardData {
@@ -28,6 +32,7 @@ export interface WizardData {
   endDate?: string;
   responsibleText?: string;
   requirementsText?: string;
+  recurrence?: WeeklyRule | null;
 }
 
 /**
@@ -56,6 +61,7 @@ export function WizardShell({
   resumeDraft,
   resumeId,
   initialDate,
+  maxRepeatUntil,
 }: WizardShellProps) {
   const router = useRouter();
   const tc = useTranslations("common");
@@ -68,6 +74,7 @@ export function WizardShell({
   const t6 = useTranslations("wizard.step6");
   const t7 = useTranslations("wizard.step7");
   const te = useTranslations("wizard.editor");
+  const tr = useTranslations("recurrence");
   const [eventId, setEventId] = useState<string | null>(resumeId);
   const [data, setData] = useState<WizardData>(() => {
     if (!resumeDraft) return initialDate ? { date: initialDate } : {};
@@ -217,7 +224,8 @@ export function WizardShell({
     setPublishing(true);
     setError("");
     try {
-      const body = toApiBody(draft);
+      const recurrence = draft.recurrence && draft.date && !draft.multiDay ? withStartDay(draft.recurrence, draft.date) : undefined;
+      const body = { ...toApiBody(draft), ...(recurrence ? { recurrence } : {}) };
       let res: Response;
       if (!eventId) {
         if (!draft.eventTypeId) throw new Error("missing_event_type");
@@ -233,13 +241,19 @@ export function WizardShell({
           body: JSON.stringify(body),
         });
       }
-      if (!res.ok) throw new Error("Submit failed");
+      if (!res.ok) {
+        const failure = (await res.json().catch(() => null)) as { error?: string } | null;
+        const code = failure?.error;
+        setError(code && tr.has(`errors.${code}`) ? tr(`errors.${code}`) : t7("submitError"));
+        setPublishing(false);
+        return;
+      }
       router.push("/dashboard");
     } catch {
       setError(t7("submitError"));
       setPublishing(false);
     }
-  }, [eventId, normalizedData, router, t7, validate]);
+  }, [eventId, normalizedData, router, t7, tr, validate]);
 
   const selectedEventType = eventTypes.find((type) => type.id === data.eventTypeId);
   const startTime = data.startAt?.slice(11, 16) ?? "08:00";
@@ -362,6 +376,7 @@ export function WizardShell({
                     onChange={(e) =>
                       patchData({
                         multiDay: e.target.checked,
+                        recurrence: e.target.checked ? null : data.recurrence,
                         allDay: e.target.checked || data.allDay,
                         endDate: e.target.checked ? data.date : data.endDate,
                       })
@@ -372,6 +387,15 @@ export function WizardShell({
               </div>
             </Field>
           </div>
+
+          {!data.multiDay && (
+            <RecurrenceFields
+              startDate={data.date ?? ""}
+              maxUntil={maxRepeatUntil}
+              value={data.recurrence ?? null}
+              onChange={(recurrence) => patchData({ recurrence })}
+            />
+          )}
 
           <Field label={t3("title")}>
             <select

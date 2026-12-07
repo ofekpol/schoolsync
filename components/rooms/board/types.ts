@@ -3,6 +3,7 @@ import type { Week } from "@/lib/rooms/week-schema";
 /** One of the caller's upcoming bookings, as `GET /api/v1/rooms/bookings?mine=1` returns it. */
 export interface MyBooking {
   groupId: string;
+  seriesId?: string | null;
   roomId: string;
   roomName: string;
   date: string;
@@ -20,6 +21,8 @@ export interface BoardContext {
   defaultDate: string;
   canManage: boolean;
   readOnly: boolean;
+  /** Latest end date of a weekly repeat (the active year's end); null hides the repeat option. */
+  yearEnd: string | null;
 }
 
 /** Which room the booking panel is open on, and the period to start with (from a clicked cell). */

@@ -20,6 +20,7 @@ export interface BookingInput {
 
 export interface MyBooking {
   groupId: string;
+  seriesId: string | null;
   roomId: string;
   roomName: string;
   date: string;
@@ -138,6 +139,7 @@ export async function listMyBookings(user: SchoolUser, fromDate: string): Promis
     tx
       .select({
         groupId: roomBookings.groupId,
+        seriesId: roomBookings.seriesId,
         roomId: roomBookings.roomId,
         roomName: rooms.name,
         date: roomBookings.date,

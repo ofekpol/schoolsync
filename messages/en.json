@@ -890,7 +890,10 @@
       "demo_disabled": "Changes are off in the demo.",
       "generic": "Something went wrong. Try again.",
       "periodInUseList": "Cannot remove these periods because they are in use: {list}. Cancel or move them first.",
-      "roomInUseList": "Cannot archive the room because it has {list}. Remove them first."
+      "roomInUseList": "Cannot archive the room because it has {list}. Remove them first.",
+      "nothing_free": "Every date in the series is taken; nothing was booked.",
+      "no_occurrences": "There are no dates between the start and end dates.",
+      "start_not_in_days": "The first date's weekday must be one of the repeat days."
     },
     "manage": {
       "title": "Manage rooms",
@@ -1012,6 +1015,37 @@
       "noBookings": "You have no upcoming bookings. Tap a free cell in the grid to book.",
       "dayOver": "Today's periods are over.",
       "goNextDay": "Go to the next school day"
-    }
+    },
+    "seriesBooked": "{count, plural, one {Booked one date} other {Booked # dates}}",
+    "seriesSkipped": "{count, plural, one {One date was not booked:} other {# dates were not booked:}}",
+    "skip": {
+      "not_in_week": "no such period that day",
+      "period_over": "the period is over",
+      "slot_taken": "fixed weekly use",
+      "booked": "already booked"
+    },
+    "seriesTag": "Recurring booking",
+    "editSeries": "Edit series",
+    "saveSeries": "Save series",
+    "cancelEditSeries": "Cancel editing",
+    "seriesUpdatedOk": "The series was updated."
+  },
+  "recurrence": {
+    "repeat": "Repeats weekly",
+    "days": "Days of the week",
+    "every": "Every",
+    "weeks": "{count, plural, one {week} other {# weeks}}",
+    "until": "Until",
+    "summary": "{count, plural, =0 {No occurrences in this range} one {One occurrence} other {# occurrences}}",
+    "scopeLegend": "Apply to",
+    "scopeOne": "Only this occurrence",
+    "scopeSeries": "All upcoming occurrences in the series",
+    "recurringEvent": "Recurring event",
+    "errors": {
+      "no_occurrences": "There are no occurrences between the start and end dates",
+      "start_not_in_days": "The first date's weekday must be one of the repeat days",
+      "out_of_range": "The end date must be within the school year"
+    },
+    "deleteSeriesConfirm": "Cancel all upcoming occurrences in the series? They will be removed from every view."
   }
 }

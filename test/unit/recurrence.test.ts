@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expandWeekly } from "@/lib/recurrence";
+import { expandWeekly, occurrenceTimes } from "@/lib/recurrence";
 import { RecurrenceSchema } from "@/lib/validations/recurrence";
 
 describe("expandWeekly", () => {
@@ -35,5 +35,22 @@ describe("RecurrenceSchema", () => {
 
   it("dedupes and sorts the days", () => {
     expect(RecurrenceSchema.parse({ days: [3, 0, 3], intervalWeeks: 2, until: "2026-12-20" }).days).toEqual([0, 3]);
+  });
+});
+
+describe("occurrenceTimes", () => {
+  it("keeps the Jerusalem wall-clock times on another date", () => {
+    const times = occurrenceTimes(new Date("2026-12-06T10:00:00+02:00"), new Date("2026-12-06T11:30:00+02:00"), "2026-12-16");
+    expect(times).toEqual({ startAt: "2026-12-16T10:00:00+02:00", endAt: "2026-12-16T11:30:00+02:00" });
+  });
+
+  it("keeps 10:00 local across the spring DST switch", () => {
+    const times = occurrenceTimes(new Date("2027-03-21T10:00:00+02:00"), new Date("2027-03-21T11:00:00+02:00"), "2027-03-28");
+    expect(times).toEqual({ startAt: "2027-03-28T10:00:00+03:00", endAt: "2027-03-28T11:00:00+03:00" });
+  });
+
+  it("keeps an all-day event's end at 23:59:59 of its own day", () => {
+    const times = occurrenceTimes(new Date("2026-12-06T00:00:00+02:00"), new Date("2026-12-06T23:59:59+02:00"), "2026-12-09");
+    expect(times).toEqual({ startAt: "2026-12-09T00:00:00+02:00", endAt: "2026-12-09T23:59:59+02:00" });
   });
 });

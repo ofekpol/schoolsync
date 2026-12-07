@@ -1,3 +1,4 @@
+import { SITE_OPEN_GRAPH } from "@/lib/open-graph";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./print.css";
@@ -50,9 +51,14 @@ const ibmPlexMono = localFont({
   preload: false,
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+
 export const metadata: Metadata = {
+  // Unset on Preview: Next then falls back to the Vercel deployment URL for absolute OG links.
+  ...(appUrl && { metadataBase: new URL(appUrl) }),
   title: "SchoolSync",
   description: "SchoolSync: the school's event calendar",
+  openGraph: SITE_OPEN_GRAPH,
 };
 
 export const viewport: Viewport = {

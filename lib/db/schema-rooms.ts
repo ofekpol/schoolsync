@@ -95,6 +95,32 @@ export const roomSlotReleases = pgTable(
   (t) => [primaryKey({ columns: [t.slotId, t.date] }), schoolIsolation],
 );
 
+/** A weekly repeat of a room booking; its occurrences are ordinary bookings with series_id (migration 0032). */
+export const roomBookingSeries = pgTable(
+  "room_booking_series",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schools.id, { onDelete: "cascade" }),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    staffUserId: uuid("staff_user_id")
+      .notNull()
+      .references(() => staffUsers.id, { onDelete: "cascade" }),
+    days: smallint().array().notNull(),
+    intervalWeeks: smallint("interval_weeks").notNull(),
+    startDate: date("start_date").notNull(),
+    until: date().notNull(),
+    periods: smallint().array().notNull(),
+    note: text(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    canceledAt: timestamp("canceled_at", { withTimezone: true }),
+  },
+  () => [schoolIsolation],
+);
+
 export const roomBookings = pgTable(
   "room_bookings",
   {
@@ -115,6 +141,7 @@ export const roomBookings = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     canceledAt: timestamp("canceled_at", { withTimezone: true }),
     canceledBy: uuid("canceled_by"),
+    seriesId: uuid("series_id").references(() => roomBookingSeries.id, { onDelete: "set null" }),
   },
   (t) => [
     uniqueIndex("room_bookings_active_cell_key")

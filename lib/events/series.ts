@@ -197,3 +197,11 @@ export function publishEventSeries(
     return createSeriesInTx(tx, schoolId, userId, eventId, dates, rule);
   });
 }
+
+/** Ids of the school's event series that this staff member created. */
+export async function seriesCreatedBy(schoolId: string, userId: string): Promise<Set<string>> {
+  const rows = await withSchool(schoolId, (tx) =>
+    tx.select({ id: eventSeries.id }).from(eventSeries).where(eq(eventSeries.createdBy, userId)),
+  );
+  return new Set(rows.map((row) => row.id));
+}

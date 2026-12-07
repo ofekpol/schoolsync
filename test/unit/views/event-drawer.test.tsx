@@ -41,6 +41,33 @@ describe("EventDrawer editing", () => {
   });
 });
 
+describe("EventDrawer series occurrence", () => {
+  const occurrence = () => ({ ...eventItem(), seriesId: "series-1" });
+
+  it("offers the whole-series choice only to the series owner or an admin", () => {
+    const { rerender } = render(<EventDrawer event={occurrence()} canEdit onClose={vi.fn()} />);
+    expect(screen.queryByRole("radio", { name: "scopeSeries" })).not.toBeInTheDocument();
+    rerender(<EventDrawer event={occurrence()} canEdit canEditSeries onClose={vi.fn()} />);
+    expect(screen.getByRole("radio", { name: "scopeSeries" })).toBeInTheDocument();
+  });
+
+  it("refuses a date change when the whole series is edited", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(true);
+    const { container } = render(
+      <EventDrawer event={occurrence()} canEdit canEditSeries eventTypes={[eventType()]} allowedGrades={[7]} onSave={onSave} onClose={vi.fn()} />,
+    );
+    await user.click(screen.getByRole("radio", { name: "scopeSeries" }));
+    await user.click(screen.getByRole("button", { name: "edit" }));
+    const date = container.querySelector('input[type="date"]') as HTMLInputElement;
+    await user.clear(date);
+    await user.type(date, "2026-05-28");
+    await user.click(screen.getByRole("button", { name: "save" }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText("seriesDateLocked")).toBeInTheDocument();
+  });
+});
+
 function eventItem(): AgendaItem & { canEdit?: boolean } {
   return {
     id: "event-1",

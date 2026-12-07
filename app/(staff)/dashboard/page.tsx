@@ -22,6 +22,7 @@ import { importTemplateCsv } from "@/lib/import/calendar-import";
 import { SmartAdderButton } from "@/components/ai/SmartAdderButton";
 import { isAiEnabled } from "@/lib/ai/model";
 import { SCHOOL_GRADES } from "@/lib/grades";
+import { seriesCreatedBy } from "@/lib/events/series";
 
 const ALL_GRADES: number[] = [...SCHOOL_GRADES];
 
@@ -50,7 +51,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const view =
     sp.view === "weekly" || (sp.view !== "monthly" && sp.week !== undefined) ? "weekly" : "monthly";
 
-  const [school, myEvents, eventTypeList, allowedGrades, gradeColors] = await Promise.all([
+  const [school, myEvents, eventTypeList, allowedGrades, gradeColors, mySeries] = await Promise.all([
     getSchoolById(user.schoolId),
     getEditorDashboardEvents(user.schoolId, user.id),
     listEventTypes(user.schoolId),
@@ -58,6 +59,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       ? getEditorAllowedGrades(user.schoolId, user.id)
       : Promise.resolve(ALL_GRADES),
     getGradeColors(user.schoolId),
+    seriesCreatedBy(user.schoolId, user.id),
   ]);
   const gradeSelection = getDashboardGradeSelection(allowedGrades, sp.grades);
   const agendaItems = await getAgendaForSchool(user.schoolId, {
@@ -88,6 +90,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
     isCanceled: e.isCanceled === true,
     isUpdated: e.isUpdated === true,
     canEdit: e.isCanceled !== true && (user.role === "admin" || editableEventIds.has(e.id)),
+    canEditSeries: e.seriesId != null && (user.role === "admin" || mySeries.has(e.seriesId)),
   }));
 
   const weeklyModel = buildWeeklyModel(

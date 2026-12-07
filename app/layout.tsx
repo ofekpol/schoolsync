@@ -1,3 +1,4 @@
+import { SITE_OPEN_GRAPH } from "@/lib/open-graph";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./print.css";
@@ -57,7 +58,7 @@ export const metadata: Metadata = {
   ...(appUrl && { metadataBase: new URL(appUrl) }),
   title: "SchoolSync",
   description: "SchoolSync: the school's event calendar",
-  openGraph: { type: "website", locale: "he_IL", siteName: "SchoolSync" },
+  openGraph: SITE_OPEN_GRAPH,
 };
 
 export const viewport: Viewport = {

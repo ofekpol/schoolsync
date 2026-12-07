@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { SITE_OPEN_GRAPH } from "@/lib/open-graph";
 import { getTranslations } from "next-intl/server";
 import { CalendarDays, Clock, Lock } from "lucide-react";
 import { getStaffUser } from "@/lib/auth/session";
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("demo");
   const title = t("shareTitle");
   const description = t("shareDescription");
-  return { title, description, openGraph: { title, description }, twitter: { card: "summary_large_image", title, description } };
+  return { title, description, openGraph: { ...SITE_OPEN_GRAPH, title, description }, twitter: { card: "summary_large_image", title, description } };
 }
 
 type Notice = "expired" | "busy" | "unavailable";

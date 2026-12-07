@@ -1030,7 +1030,29 @@
     "editSeries": "Edit series",
     "saveSeries": "Save series",
     "cancelEditSeries": "Cancel editing",
-    "seriesUpdatedOk": "The series was updated."
+    "seriesUpdatedOk": "The series was updated.",
+    "mineList": {
+      "selectAll": "Select all",
+      "selectSeries": "Select every booking of the series in {room}",
+      "selectRoom": "Select every booking in {room}",
+      "selectBooking": "Select the booking in {room}, {date}, {periods}",
+      "allRooms": "All rooms ({count})",
+      "roomOption": "{room} ({count})",
+      "total": "{count, plural, one {1 booking} other {# bookings}}",
+      "count": "{count, plural, one {1 date} other {# dates}}",
+      "range": "{from} to {to}",
+      "showDates": "Show the dates",
+      "hideDates": "Hide the dates",
+      "selected": "{count, plural, one {1 booking selected} other {# bookings selected}}",
+      "clearSelection": "Clear selection",
+      "cancelSelected": "{count, plural, one {Cancel the selected booking} other {Cancel # selected bookings}}",
+      "cancelSelectedQuestion": "{count, plural, one {Cancel the selected booking?} other {Cancel the # selected bookings?}}",
+      "canceledOk": "{count, plural, one {The booking was canceled.} other {# bookings were canceled.}}",
+      "cancelSeries": "Cancel the whole series",
+      "cancelSeriesIn": "Cancel every upcoming booking of the series in {room}",
+      "cancelSeriesQuestion": "Cancel every upcoming booking of the series in {room}?",
+      "seriesCanceledOk": "The series was canceled."
+    }
   },
   "recurrence": {
     "repeat": "Repeats weekly",

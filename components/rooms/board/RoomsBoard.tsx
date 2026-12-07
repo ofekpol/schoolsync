@@ -47,9 +47,10 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
   const { filters, update } = useRoomsFilters(initialFilters, ctx.defaultDate);
   const days = useRoomDays(initialDay, filters.date);
   const mine = useMyBookings(initialBookings);
+  const refreshMine = mine.refresh;
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
   const nowTime = useNowTime(ctx.nowTime);
-  const { prefetch, reload } = days;
+  const { prefetch, reload, forget } = days;
 
   const shown = useMemo(
     () => filterDay(days.day, { periods: filters.periods, freeOnly: filters.view === "free", mine: filters.view === "mine", q: filters.q }),
@@ -66,6 +67,11 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
   const changed = useCallback(async () => {
     await Promise.all([reload(), mine.refresh()]);
   }, [reload, mine]);
+  const bookingsCanceled = useCallback(async (dates: string[]) => {
+    // The shown day refreshes now; other cached days are fetched again when opened.
+    forget(dates.filter((d) => d !== filters.date));
+    await Promise.all([dates.includes(filters.date) ? reload() : null, refreshMine()]);
+  }, [forget, reload, refreshMine, filters.date]);
   const openBooking = (b: MyBooking) => {
     goTo(b.date);
     setSheet({ roomId: b.roomId, date: b.date });
@@ -122,7 +128,7 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
       <section aria-labelledby="my-bookings-heading" className="space-y-3">
         <h2 id="my-bookings-heading" className="text-lg font-bold text-neutral-900">{t("myBookings")}</h2>
         <MyBookings bookings={mine.bookings} week={ctx.week} onOpen={openBooking}
-          onChanged={async (b) => { await Promise.all([reload(b.date), mine.refresh()]); }} />
+          onChanged={bookingsCanceled} />
       </section>
 
       <BookingSheet target={sheet} day={sheet?.date === days.day.date ? days.day : null} canManage={ctx.canManage}

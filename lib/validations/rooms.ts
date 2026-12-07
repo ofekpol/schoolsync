@@ -93,6 +93,13 @@ export const MyBookingSchema = z.object({
 });
 export const MyBookingsResponseSchema = z.object({ bookings: z.array(MyBookingSchema) });
 
+/** Most booking groups one bulk cancel takes: a full year of daily bookings fits. */
+export const MAX_BULK_CANCEL = 500;
+export const BulkCancelSchema = z.object({
+  groupIds: z.array(RoomIdSchema).min(1).max(MAX_BULK_CANCEL).refine((ids) => new Set(ids).size === ids.length),
+});
+export const BulkCancelResponseSchema = z.object({ canceled: z.number().int().nonnegative() });
+
 const CellSchema = z.discriminatedUnion("state", [
   z.object({ period: z.number().int(), state: z.literal("free"), released: z.boolean(), over: z.boolean() }),
   z.object({

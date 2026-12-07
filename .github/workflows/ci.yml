@@ -114,12 +114,10 @@ jobs:
 
       - name: Install Playwright browser
         # The project's own Playwright version, so the browser build matches what tests launch.
+        # No --with-deps: the ubuntu-24.04 runner image already has Chrome's system libraries,
+        # and the apt step behind it was the slow, variable part (20s to over 3 min).
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install chromium --with-deps
-
-      - name: Install Playwright system deps
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+        run: pnpm exec playwright install chromium
 
       - name: "E2E: demo sandbox (Playwright)"
         # Always runs: the demo flow needs only the CI Postgres and a test-only secret.

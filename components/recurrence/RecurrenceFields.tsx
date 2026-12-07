@@ -10,6 +10,7 @@ interface RecurrenceFieldsProps {
   startDate: string;
   /** Latest allowed end date: the end of the active academic year. */
   maxUntil: string;
+  /** The rule; its days need not hold the start's weekday, which is always added (and moves with the start). */
   value: WeeklyRule | null;
   onChange: (rule: WeeklyRule | null) => void;
 }
@@ -29,9 +30,11 @@ export function RecurrenceFields({ startDate, maxUntil, value, onChange }: Recur
   const count = rule && startDate ? expandWeekly(startDate, rule).length : 0;
 
   function toggleDay(day: number) {
-    if (!rule) return;
-    const days = rule.days.includes(day) ? rule.days.filter((d) => d !== day) : [...rule.days, day].sort((a, b) => a - b);
-    onChange({ ...rule, days });
+    if (!value) return;
+    // Store only the extra days, so a new start date does not leave the old weekday ticked.
+    const extra = value.days.filter((d) => d !== startDay);
+    const days = extra.includes(day) ? extra.filter((d) => d !== day) : [...extra, day].sort((a, b) => a - b);
+    onChange({ ...value, days });
   }
 
   return (
@@ -43,7 +46,7 @@ export function RecurrenceFields({ startDate, maxUntil, value, onChange }: Recur
           disabled={!startDate}
           aria-label={t("repeat")}
           onChange={(e) =>
-            onChange(e.target.checked ? { days: startDay === null ? [] : [startDay], intervalWeeks: 1, until: maxUntil } : null)
+            onChange(e.target.checked ? { days: [], intervalWeeks: 1, until: maxUntil } : null)
           }
         />
         <Repeat className="size-4" aria-hidden="true" />
@@ -71,7 +74,7 @@ export function RecurrenceFields({ startDate, maxUntil, value, onChange }: Recur
               <select
                 className={control}
                 value={rule.intervalWeeks}
-                onChange={(e) => onChange({ ...rule, intervalWeeks: Number(e.target.value) })}
+                onChange={(e) => onChange({ ...value!, intervalWeeks: Number(e.target.value) })}
               >
                 {INTERVALS.map((weeks) => (
                   <option key={weeks} value={weeks}>{t("weeks", { count: weeks })}</option>
@@ -86,7 +89,7 @@ export function RecurrenceFields({ startDate, maxUntil, value, onChange }: Recur
                 value={rule.until}
                 min={startDate}
                 max={maxUntil}
-                onChange={(e) => onChange({ ...rule, until: e.target.value })}
+                onChange={(e) => onChange({ ...value!, until: e.target.value })}
               />
             </label>
           </div>

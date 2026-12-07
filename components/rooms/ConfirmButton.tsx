@@ -16,10 +16,12 @@ interface Props {
   className?: string;
   /** Shown with the question, e.g. a choice of what the action applies to. */
   extra?: ReactNode;
+  /** Called each time the question opens, e.g. to reset `extra`'s choice. */
+  onAsk?: () => void;
 }
 
 /** A destructive action that asks in place first: the trigger turns into "question · yes · no". */
-export function ConfirmButton({ children, label, question, confirmLabel, onConfirm, disabled, className, extra }: Props) {
+export function ConfirmButton({ children, label, question, confirmLabel, onConfirm, disabled, className, extra, onAsk }: Props) {
   const t = useTranslations("rooms");
   const [asking, setAsking] = useState(false);
   const yesRef = useRef<HTMLButtonElement>(null);
@@ -34,7 +36,7 @@ export function ConfirmButton({ children, label, question, confirmLabel, onConfi
 
   if (!asking) {
     return (
-      <button ref={triggerRef} type="button" aria-label={label} disabled={disabled} onClick={() => setAsking(true)}
+      <button ref={triggerRef} type="button" aria-label={label} disabled={disabled} onClick={() => { onAsk?.(); setAsking(true); }}
         className={cn("rounded-md px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50", className)}>
         {children}
       </button>

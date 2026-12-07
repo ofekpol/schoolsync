@@ -154,6 +154,7 @@ export function RoomDayBooking({
         : t("cancelQuestionOther", { name: cell.staffName, periods: range(span) }),
       label: cell.mine ? t("cancelMineRange", { periods: range(span) }) : t("cancelBooking", { name: cell.staffName, periods: range(span) }),
       extra: cell.seriesId ? <ScopeChoice value={scope} onChange={setScope} /> : undefined,
+      onAsk: () => setScope("one"),
       onConfirm: () =>
         send(
           `/api/v1/rooms/bookings/${cell.groupId}${cell.seriesId && scope === "series" ? "?scope=series" : ""}`,
@@ -214,6 +215,8 @@ interface CancelAction {
   question: string;
   label: string;
   extra?: ReactNode;
+  /** Runs when the question opens: each cancel starts with "only this date". */
+  onAsk: () => void;
   onConfirm: () => Promise<void>;
   /** Set on the first period of a series booking: reopen the form to change the whole series. */
   onEditSeries?: () => void;
@@ -288,7 +291,8 @@ function PeriodRow({ period, cell, checked, onToggle, cancel, readOnly }: {
         </button>
       )}
       {cancel && (
-        <ConfirmButton question={cancel.question} confirmLabel={t("cancelYes")} onConfirm={cancel.onConfirm} extra={cancel.extra}>
+        <ConfirmButton question={cancel.question} confirmLabel={t("cancelYes")} onConfirm={cancel.onConfirm} extra={cancel.extra}
+          onAsk={cancel.onAsk}>
           {cancel.label}
         </ConfirmButton>
       )}

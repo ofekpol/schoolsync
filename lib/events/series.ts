@@ -2,8 +2,8 @@ import "server-only";
 import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { withSchool } from "@/lib/db/client";
-import { ensureActiveAcademicYear } from "@/lib/db/schools";
-import { academicYears, eventGrades, eventRevisions, eventSeries, events } from "@/lib/db/schema";
+import { ensureActiveAcademicYear, getActiveYearEnd } from "@/lib/db/schools";
+import { eventGrades, eventRevisions, eventSeries, events } from "@/lib/db/schema";
 import { jerusalemDateString, jerusalemWallClockToIso } from "@/lib/datetime";
 import { expandWeekly, occurrenceTimes, weekdayOf, type WeeklyRule } from "@/lib/recurrence";
 import type { EventQuickPublishInput } from "@/lib/validations/events";
@@ -20,11 +20,10 @@ export class SeriesError extends Error {
 
 /** End date (YYYY-MM-DD) of the active academic year, making the current year active when none is. */
 export async function activeYearEnd(schoolId: string): Promise<string> {
-  const yearId = await ensureActiveAcademicYear(schoolId);
-  const [year] = await withSchool(schoolId, (tx) =>
-    tx.select({ end: academicYears.endDate }).from(academicYears).where(eq(academicYears.id, yearId)),
-  );
-  return year.end;
+  await ensureActiveAcademicYear(schoolId);
+  const end = await getActiveYearEnd(schoolId);
+  if (!end) throw new Error("active academic year missing after ensureActiveAcademicYear");
+  return end;
 }
 
 /** The dates of a new series starting on `startDate`; throws SeriesError when the rule is unusable. */

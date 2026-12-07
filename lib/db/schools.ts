@@ -100,6 +100,16 @@ export async function getActiveAcademicYearId(schoolId: string): Promise<string 
   return row?.yearId ?? null;
 }
 
+/** End date (YYYY-MM-DD) of the school's active academic year; null when it has none. */
+export async function getActiveYearEnd(schoolId: string): Promise<string | null> {
+  const yearId = await getActiveAcademicYearId(schoolId);
+  if (!yearId) return null;
+  const [year] = await withSchool(schoolId, (tx) =>
+    tx.select({ end: academicYears.endDate }).from(academicYears).where(eq(academicYears.id, yearId)),
+  );
+  return year?.end ?? null;
+}
+
 /**
  * Rooms needs an active school year (booking horizon, weekly use). When the school has none, makes
  * the current one (Sept 1 → Aug 31 on the Jerusalem calendar) active, creating it if needed.

@@ -14,10 +14,12 @@ interface Props {
   onConfirm: () => void | Promise<void>;
   disabled?: boolean;
   className?: string;
+  /** Shown with the question, e.g. a choice of what the action applies to. */
+  extra?: ReactNode;
 }
 
 /** A destructive action that asks in place first: the trigger turns into "question · yes · no". */
-export function ConfirmButton({ children, label, question, confirmLabel, onConfirm, disabled, className }: Props) {
+export function ConfirmButton({ children, label, question, confirmLabel, onConfirm, disabled, className, extra }: Props) {
   const t = useTranslations("rooms");
   const [asking, setAsking] = useState(false);
   const yesRef = useRef<HTMLButtonElement>(null);
@@ -42,6 +44,7 @@ export function ConfirmButton({ children, label, question, confirmLabel, onConfi
     <span role="group" aria-label={question} className="inline-flex flex-wrap items-center gap-1.5 rounded-md bg-red-50 px-2 py-1 text-xs"
       onKeyDown={(e) => { if (e.key === "Escape") setAsking(false); }}>
       <span className="text-red-900">{question}</span>
+      {extra && <span className="basis-full">{extra}</span>}
       <button ref={yesRef} type="button" onClick={async () => { setAsking(false); await onConfirm(); }}
         className="rounded bg-red-700 px-2 py-0.5 font-semibold text-white hover:bg-red-800">
         {confirmLabel}

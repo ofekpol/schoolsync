@@ -830,6 +830,8 @@
   },
   "demo": {
     "pageTitle": "Try SchoolSync",
+    "shareTitle": "SchoolSync - every school event in one place",
+    "shareDescription": "Yearly Gantt, printable calendar, mobile view, calendar sync and room booking. Try a sample school, no sign-up.",
     "intro": "Get your own sample school with a full year of events, and try everything a principal sees.",
     "introPrivate": "The demo is private to you and is deleted automatically after 24 hours. No sign-up needed.",
     "start": "Start the demo",

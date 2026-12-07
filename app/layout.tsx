@@ -50,9 +50,14 @@ const ibmPlexMono = localFont({
   preload: false,
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+
 export const metadata: Metadata = {
+  // Unset on Preview: Next then falls back to the Vercel deployment URL for absolute OG links.
+  ...(appUrl && { metadataBase: new URL(appUrl) }),
   title: "SchoolSync",
   description: "SchoolSync: the school's event calendar",
+  openGraph: { type: "website", locale: "he_IL", siteName: "SchoolSync" },
 };
 
 export const viewport: Viewport = {

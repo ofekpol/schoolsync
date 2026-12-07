@@ -20,6 +20,8 @@ const PUBLIC_PREFIXES = [
   "/api/health",
   "/api/v1/export/",
   "/api/v1/ical-subscriptions/personal",
+  // Link-preview image for shared /demo links; crawlers have no session.
+  "/demo/opengraph-image",
 ];
 
 const DEMO_PUBLIC_PATHS = new Set(["/demo", "/api/v1/demo", "/api/cron/demo-cleanup"]);

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
@@ -8,6 +9,14 @@ import { DEMO_COOKIE } from "@/lib/auth/demo-session";
 import { EDUSOLUTIONS_CONTACT_URL, EDUSOLUTIONS_SITE_URL } from "@/components/demo/site-links";
 
 export const dynamic = "force-dynamic";
+
+/** The link card Facebook/WhatsApp show when /demo is shared (image: ./opengraph-image.png). */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("demo");
+  const title = t("shareTitle");
+  const description = t("shareDescription");
+  return { title, description, openGraph: { title, description }, twitter: { card: "summary_large_image", title, description } };
+}
 
 type Notice = "expired" | "busy" | "unavailable";
 

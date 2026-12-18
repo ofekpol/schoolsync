@@ -80,7 +80,7 @@ function SchoolLinkRow({
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-4">
       <div className="flex items-start gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
           <Icon className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
@@ -97,7 +97,7 @@ function SchoolLinkRow({
           value={url}
           dir="ltr"
           onFocus={(event) => event.currentTarget.select()}
-          className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-neutral-50 px-3 font-mono text-xs text-neutral-600 outline-none focus:border-violet-500 focus:ring-3 focus:ring-violet-100"
+          className="h-10 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-neutral-50 px-3 font-mono text-xs text-neutral-600 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100"
         />
         <button
           type="button"

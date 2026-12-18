@@ -13,7 +13,7 @@ import { useRoomsErrorText } from "./error-text";
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 const NEW_PERIOD_MINUTES = 45;
 const BREAK_MINUTES = 5;
-const TIME = "w-[5.5rem] rounded-md border border-neutral-300 px-1.5 py-1 text-sm tabular-nums aria-invalid:border-red-600 aria-invalid:bg-red-50";
+const TIME = "min-w-[5.5rem] w-auto rounded-lg border border-black/[0.13] px-1.5 py-1 text-sm tabular-nums aria-invalid:border-red-600 aria-invalid:bg-red-50";
 
 type Draft = Record<number, WeekPeriod[]>;
 

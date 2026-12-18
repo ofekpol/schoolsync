@@ -91,7 +91,7 @@ export function StaffTabs({
               className={cn(
                 "-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors",
                 selected
-                  ? "border-violet-600 font-semibold text-neutral-950"
+                  ? "border-blue-600 font-semibold text-neutral-950"
                   : "border-transparent text-neutral-500 hover:text-neutral-800",
               )}
             >
@@ -103,7 +103,7 @@ export function StaffTabs({
                     tab.attention
                       ? "bg-amber-400 text-amber-950"
                       : selected
-                        ? "bg-violet-100 text-violet-800"
+                        ? "bg-blue-100 text-blue-800"
                         : "bg-neutral-100 text-neutral-600",
                   )}
                 >

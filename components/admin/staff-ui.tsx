@@ -189,7 +189,7 @@ export function RoleHint({ role }: { role: string }) {
 
 /** Shared field styles so every staff form input looks the same. */
 export const fieldClass =
-  "h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm outline-none transition focus:border-violet-500 focus:ring-3 focus:ring-violet-100";
+  "h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-3 focus:ring-blue-100";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (

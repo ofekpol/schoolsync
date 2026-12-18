@@ -88,7 +88,7 @@ export function InviteForm({ eventTypes }: { eventTypes: EventTypeRow[] }) {
           </Field>
         </div>
         <label className="flex h-10 items-center gap-2 text-sm text-neutral-700">
-          <input type="checkbox" name="multiUse" className="size-4 accent-violet-600" />
+          <input type="checkbox" name="multiUse" className="size-4 accent-blue-600" />
           {t("multiUse")}
         </label>
       </div>

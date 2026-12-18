@@ -36,7 +36,7 @@ const NO_CATEGORIES: ProfileCategory[] = [];
 const NO_LABELS: Record<string, string[]> = {};
 
 const filterClass =
-  "h-10 rounded-lg border border-neutral-300 bg-white px-3 text-sm outline-none transition focus:border-violet-500 focus:ring-3 focus:ring-violet-100";
+  "h-10 rounded-lg border border-neutral-300 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-3 focus:ring-blue-100";
 
 export function StaffTable({
   initialStaff,

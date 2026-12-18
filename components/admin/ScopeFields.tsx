@@ -11,7 +11,7 @@ export const ALL_GRADES: number[] = [...SCHOOL_GRADES];
 const EMPTY_GRADES: number[] = [];
 const EMPTY_EVENT_TYPES: string[] = [];
 const OPTION_CLASS =
-  "flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm transition-colors select-none hover:border-neutral-300 has-[:checked]:border-violet-300 has-[:checked]:bg-violet-50 has-[:checked]:text-violet-900 [&_input]:accent-violet-600";
+  "flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm transition-colors select-none hover:border-neutral-300 has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-900 [&_input]:accent-blue-600";
 
 interface EventTypeRow {
   key: string;
@@ -160,7 +160,7 @@ function ScopeGroup({
           type="button"
           variant="link"
           size="sm"
-          className="h-auto px-0 text-violet-700"
+          className="h-auto px-0 text-blue-700"
           onClick={onToggleAll}
         >
           {toggleLabel}

@@ -108,11 +108,11 @@ function ModeOption({
       className={cn(
         "flex items-start gap-3 rounded-xl border p-3 text-start transition-colors",
         selected
-          ? "border-violet-400 bg-violet-50 ring-1 ring-violet-400"
+          ? "border-blue-400 bg-blue-50 ring-1 ring-blue-400"
           : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50",
       )}
     >
-      <span className={cn("mt-0.5", selected ? "text-violet-700" : "text-neutral-500")}>{icon}</span>
+      <span className={cn("mt-0.5", selected ? "text-blue-700" : "text-neutral-500")}>{icon}</span>
       <span>
         <span className="block text-sm font-semibold text-neutral-950">{title}</span>
         <span className="block text-xs text-neutral-600">{hint}</span>

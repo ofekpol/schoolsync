@@ -51,8 +51,16 @@
   body {
     background-color: var(--sg-page, var(--color-background));
     color: var(--color-foreground);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-      "Helvetica Neue", "Noto Sans Hebrew", "Arial Hebrew", sans-serif;
+    /* Heebo is the product's UI face (preloaded in app/layout.tsx); the system
+       stack is only the fallback while it loads. */
+    font-family: var(--font-ui), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+      "Noto Sans Hebrew", "Arial Hebrew", sans-serif;
+    caret-color: var(--sg-studio-blue);
+    accent-color: var(--sg-studio-blue);
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--sg-studio-blue) 22%, white);
+    color: var(--sg-ink);
   }
   html {
     -webkit-text-size-adjust: 100%;
@@ -153,21 +161,21 @@
   --et-other:       oklch(0.62 0.010 60);
 }
 
-.sg-calendar-frame { box-shadow: 0 18px 40px rgb(37 99 235 / 10%); }
+.sg-calendar-frame { box-shadow: 0 1px 2px rgb(60 45 25 / 5%), 0 10px 28px rgb(60 45 25 / 7%); }
 .sg-staff-card { border-color: color-mix(in srgb, var(--sg-studio-violet) 18%, var(--sg-hairline)); box-shadow: 0 10px 24px rgb(139 92 246 / 7%); }
 .sg-interactive { transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, border-color 160ms ease; }
 @media (hover: hover) { .sg-interactive:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgb(37 99 235 / 14%); } }
 
 .sg-card {
   background: var(--sg-surface-raised);
-  border: 1px solid color-mix(in srgb, var(--sg-studio-blue) 14%, var(--sg-hairline));
-  box-shadow: 0 10px 24px rgb(37 99 235 / 7%);
+  border: 1px solid rgb(0 0 0 / 7%);
+  box-shadow: 0 1px 2px rgb(60 45 25 / 5%), 0 8px 24px rgb(60 45 25 / 6%);
 }
 
 .sg-button-primary {
   background: var(--sg-studio-blue);
   color: white;
-  box-shadow: 0 6px 14px rgb(37 99 235 / 22%);
+  box-shadow: 0 1px 2px rgb(30 58 138 / 20%), 0 4px 10px rgb(30 58 138 / 14%);
 }
 .sg-button-primary:hover { background: #1d4ed8; }
 
@@ -245,7 +253,7 @@ input[type="time"] {
   to   { opacity: 1; transform: none; }
 }
 @keyframes sg-rise-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 }
 
@@ -255,7 +263,7 @@ input[type="time"] {
 /* Popovers grow from the control that opened them. */
 .sg-popover { animation: sg-pop-in 160ms var(--sg-ease-out); transform-origin: top center; }
 /* Content swapped in (a new month, an inline confirm). */
-.sg-rise { animation: sg-rise-in 220ms var(--sg-ease-out); }
+.sg-rise { animation: sg-rise-in 180ms var(--sg-ease-out); }
 
 /* Tactile press for buttons and chips. */
 .sg-press { transition: transform 120ms var(--sg-ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease; }
@@ -269,8 +277,8 @@ input[type="time"] {
   grid-auto-flow: column;
   padding: 3px;
   border-radius: 12px;
-  background: color-mix(in oklch, var(--sg-studio-violet) 9%, white);
-  border: 1px solid color-mix(in oklch, var(--sg-studio-violet) 16%, transparent);
+  background: color-mix(in oklch, var(--sg-ink) 6%, var(--sg-page));
+  border: 1px solid rgb(0 0 0 / 6%);
 }
 .sg-segmented-pill {
   position: absolute;
@@ -278,8 +286,8 @@ input[type="time"] {
   inset-inline-start: 3px;
   width: calc((100% - 6px) / var(--sg-seg-count, 2));
   border-radius: 9px;          /* outer 12px − 3px padding: concentric */
-  background: var(--sg-studio-violet);
-  box-shadow: 0 4px 12px rgb(139 92 246 / 28%);
+  background: var(--sg-surface);
+  box-shadow: 0 1px 2px rgb(60 45 25 / 12%), 0 2px 6px rgb(60 45 25 / 8%);
   transform: translateX(calc(var(--sg-seg-index, 0) * 100% * var(--sg-dir, 1)));
   transition: transform 240ms var(--sg-ease-in-out);
 }
@@ -291,23 +299,22 @@ input[type="time"] {
   height: 32px;
   border-radius: 9px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--sg-ink-mute);
   transition: color 200ms ease;
 }
-.sg-segmented > button[aria-pressed="true"] { color: white; }
+.sg-segmented > button[aria-pressed="true"] { color: var(--sg-ink); font-weight: 600; }
 
 /* Calendar: chips lift slightly under the pointer; empty days hint "+". */
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .event-chip:not(:disabled),
   .calendar-event-segment:not(:disabled) {
-    transition: transform 140ms var(--sg-ease-out), box-shadow 140ms ease, filter 140ms ease;
+    transition: box-shadow 140ms ease, filter 140ms ease;
   }
   .event-chip:not(:disabled):hover,
   .calendar-event-segment:not(:disabled):hover {
-    transform: translateY(-1px);
-    box-shadow: 0 3px 8px oklch(0.3 0.05 260 / 14%);
+    box-shadow: 0 2px 6px rgb(60 45 25 / 14%);
     filter: saturate(1.08);
   }
   .calendar-day:hover .sg-day-add { opacity: 1; transform: none; }

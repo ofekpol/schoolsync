@@ -217,7 +217,7 @@ export function YearCalendarGrid({
                         </button>
                       )}
                       <div
-                        className={`pointer-events-none relative z-10 mb-0.5 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-medium ${
+                        className={`pointer-events-none relative z-10 mb-0.5 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-medium tabular-nums ${
                           day.date === todayKey
                             ? "bg-blue-600 text-white shadow-[0_2px_6px_rgb(37_99_235/35%)]"
                             : day.inMonth

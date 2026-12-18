@@ -235,9 +235,7 @@ export function EventDrawer({
               {headerGlyph}
             </span>
             <span style={{
-              fontSize: 11, fontWeight: 600, color: "var(--sg-ink-mute)",
-              letterSpacing: "0.04em", textTransform: "uppercase",
-              fontFamily: "var(--sg-font-mono)",
+              fontSize: 13, fontWeight: 600, color: "var(--sg-ink-mute)",
             }}>
               {headerLabel}
             </span>
@@ -541,6 +539,18 @@ export function EventDrawer({
             </>
           ) : (
             <>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirming(null);
+                    setEditing(true);
+                  }}
+                  style={primaryButtonStyle}
+                >
+                  {td("edit")}
+                </button>
+              )}
               <a
                 href={buildGoogleCalendarUrl({
                   title: event.title,
@@ -552,10 +562,27 @@ export function EventDrawer({
                 })}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ ...secondaryButtonStyle, marginInlineEnd: "auto", textDecoration: "none" }}
+                style={{ ...secondaryButtonStyle, textDecoration: "none" }}
               >
                 {tExport("addToGoogle")}
               </a>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap",
+              height: 32, padding: "0 14px",
+              borderRadius: 8, border: "1px solid var(--sg-hairline)",
+              background: "transparent", color: "var(--sg-ink-mute)",
+              fontSize: 13, fontWeight: 500, cursor: "pointer",
+            }}
+          >
+            {td("close")}
+          </button>
+          {!editing && (
+            <div style={{ display: "flex", gap: 8, marginInlineStart: "auto" }}>
               {event.isCanceled && onDismiss && (
                 <button
                   type="button"
@@ -584,33 +611,8 @@ export function EventDrawer({
                   {deleting ? td("deleting") : td("delete")}
                 </button>
               )}
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirming(null);
-                    setEditing(true);
-                  }}
-                  style={primaryButtonStyle}
-                >
-                  {td("edit")}
-                </button>
-              )}
-            </>
+            </div>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap",
-              height: 32, padding: "0 14px",
-              borderRadius: 8, border: "1px solid var(--sg-hairline)",
-              background: "transparent", color: "var(--sg-ink-mute)",
-              fontSize: 13, fontWeight: 500, cursor: "pointer",
-            }}
-          >
-            {td("close")}
-          </button>
         </div>
       </div>
     </div>

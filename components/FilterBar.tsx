@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Check } from "lucide-react";
 import type { ZoomLevel } from "@/lib/views/gantt";
 import { formatGradeLabel } from "@/lib/grades";
 import { useRouteProgress } from "@/components/RouteProgress";
@@ -166,10 +167,10 @@ export function FilterBar({
                   fontWeight: 600,
                   minWidth: 44,
                   justifyContent: "center",
-                  ...(on ? chipOn : chipOff),
+                  ...chipState(on, gradeColors ? gradeSwatch(gradeColors, g).accent : undefined),
                 }}
               >
-                {gradeColors && <ColorDot color={gradeSwatch(gradeColors, g).accent} hollow={!on} />}
+                <ChipMarker on={on} color={gradeColors ? gradeSwatch(gradeColors, g).accent : undefined} />
                 {formatGradeLabel(g)}
               </button>
             );
@@ -190,9 +191,9 @@ export function FilterBar({
                 onClick={() => toggleType(et.key)}
                 aria-pressed={on}
                 className="sg-press"
-                style={{ ...chipBase, ...(on ? chipOn : chipOff) }}
+                style={{ ...chipBase, ...chipState(on, gradeColors ? undefined : et.colorHex) }}
               >
-                {!gradeColors && <ColorDot color={et.colorHex} hollow={!on} />}
+                <ChipMarker on={on} color={gradeColors ? undefined : et.colorHex} />
                 <span>{et.labelHe}</span>
               </button>
             );
@@ -352,19 +353,15 @@ const chipBase: React.CSSProperties = {
   transition: "background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1)",
 };
 
-// Included is every chip's default, so it stays calm; a chip turned off recedes.
-const chipOn: React.CSSProperties = {
-  background: "var(--sg-surface)",
-  color: "var(--sg-ink)",
-  border: "1px solid rgb(0 0 0 / 11%)",
-  boxShadow: "0 1px 2px rgb(60 45 25 / 6%)",
-};
-
-const chipOff: React.CSSProperties = {
-  background: "transparent",
-  color: "var(--sg-ink-soft)",
-  border: "1px dashed rgb(0 0 0 / 22%)",
-};
+// On: a soft tint of the item's own color, a firm border and a check mark.
+// Off: plain white, grey text, thin grey border, hollow dot. ACCENT when no item color.
+const ACCENT = "#2563eb";
+function chipState(on: boolean, color = ACCENT): React.CSSProperties {
+  return on
+    ? { background: `color-mix(in oklch, ${color} 15%, white)`, color: "var(--sg-ink)", fontWeight: 600,
+        border: `1.5px solid color-mix(in oklch, ${color} 70%, black)` }
+    : { background: "var(--sg-surface)", color: "var(--sg-ink-soft)", border: "1.5px solid rgb(0 0 0 / 13%)" };
+}
 
 function SearchIcon() {
   return (
@@ -386,15 +383,11 @@ function normalizeZoom(
   return options.some((option) => option.value === zoom) ? zoom : options[0]?.value ?? zoom;
 }
 
-function ColorDot({ color, hollow = false }: { color: string | undefined; hollow?: boolean }) {
+function ChipMarker({ on, color = ACCENT }: { on: boolean; color?: string }) {
+  if (on) {
+    return <Check aria-hidden="true" size={14} strokeWidth={3} style={{ color: `color-mix(in oklch, ${color} 75%, black)`, flexShrink: 0 }} />;
+  }
   return (
-    <span
-      aria-hidden="true"
-      style={{
-        width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
-        background: hollow ? "transparent" : color,
-        boxShadow: `inset 0 0 0 1.5px ${color ?? "currentColor"}`,
-      }}
-    />
+    <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, boxShadow: `inset 0 0 0 1.5px ${color}` }} />
   );
 }

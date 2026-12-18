@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarClock, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import type { CalendarMonth } from "@/lib/views/calendar";
 import {
   DEFAULT_GRADE_COLORS,
@@ -88,7 +88,7 @@ export function YearCalendarGrid({
   return (
     <div className="year-calendar p-4">
       <section
-        className="calendar-month rounded-md border border-neutral-200 bg-white p-2 sm:p-4 print:rounded-none print:border-0"
+        className="calendar-month sg-calendar-frame rounded-2xl border border-black/[0.07] bg-white p-2 sm:p-4 print:rounded-none print:border-0 print:shadow-none"
         aria-label={`${tm(String(month.monthIndex) as `${number}`)} ${month.year}`}
       >
         <header className="mb-3 flex items-center justify-center gap-2 print:mb-2">
@@ -113,7 +113,7 @@ export function YearCalendarGrid({
               </button>
             </h2>
             {monthPickerOpen && (
-              <div className="absolute left-1/2 z-30 mt-2 max-h-72 w-52 -translate-x-1/2 overflow-y-auto rounded-md border border-neutral-200 bg-white p-1 text-start shadow-xl print:hidden">
+              <div className="sg-popover absolute inset-x-0 z-30 mx-auto mt-2 max-h-72 w-52 overflow-y-auto rounded-xl border border-black/[0.08] bg-white p-1 text-start shadow-xl print:hidden">
                 <div role="listbox" aria-label={tv("chooseMonth")} className="space-y-0.5">
                   {months.map((item, index) => {
                     const label = `${tm(String(item.monthIndex) as `${number}`)} ${item.year}`;
@@ -129,7 +129,7 @@ export function YearCalendarGrid({
                           setSelectedIndex(index);
                           setMonthPickerOpen(false);
                         }}
-                        className={`flex w-full items-center justify-between rounded px-3 py-2 text-sm transition-colors ${
+                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors ${
                           selected
                             ? "bg-blue-600 font-semibold text-white"
                             : "text-neutral-700 hover:bg-neutral-100"
@@ -168,7 +168,10 @@ export function YearCalendarGrid({
             </div>
           ))}
         </div>
-        <div className="space-y-px bg-neutral-200">
+        <div
+          key={`${month.year}-${month.monthIndex}`}
+          className="sg-rise space-y-px overflow-hidden rounded-lg bg-black/[0.08] print:rounded-none"
+        >
           {month.weeks.map((week, wi) => {
             const segmentSpace = week.laneCount * 22;
 
@@ -198,7 +201,7 @@ export function YearCalendarGrid({
                         } as React.CSSProperties
                       }
                       className={`calendar-day relative min-h-[64px] bg-[var(--sg-surface)] p-0.5 align-top transition-colors hover:bg-blue-50 sm:min-h-[112px] sm:p-1 ${
-                        day.date === todayKey ? "ring-2 ring-blue-500 ring-inset" : ""
+                        day.date === todayKey ? "ring-2 ring-blue-500/45 ring-inset" : ""
                       }`}
                     >
                       {onDayClick && (
@@ -206,13 +209,17 @@ export function YearCalendarGrid({
                           type="button"
                           aria-label={tv("newEventOnDate", { date: day.date })}
                           onClick={() => onDayClick(day.date)}
-                          className="absolute inset-0 z-0 bg-transparent hover:bg-blue-50 focus:ring-2 focus:ring-blue-300 focus:outline-none focus:ring-inset"
-                        />
+                          className="absolute inset-0 z-0 bg-transparent focus:ring-2 focus:ring-blue-300 focus:outline-none focus:ring-inset"
+                        >
+                          <span aria-hidden="true" className="sg-day-add absolute end-1 bottom-1 hidden size-6 place-items-center rounded-full bg-[var(--sg-studio-blue)] text-white shadow-sm sm:grid print:hidden">
+                            <Plus className="size-3.5" strokeWidth={2.75} />
+                          </span>
+                        </button>
                       )}
                       <div
                         className={`pointer-events-none relative z-10 mb-0.5 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-medium ${
                           day.date === todayKey
-                            ? "bg-blue-600 text-white"
+                            ? "bg-blue-600 text-white shadow-[0_2px_6px_rgb(37_99_235/35%)]"
                             : day.inMonth
                               ? "text-neutral-700"
                               : "text-neutral-600"
@@ -325,7 +332,7 @@ function TodayButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 print:hidden"
+      className="sg-press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-black/[0.09] bg-white px-3 text-sm font-medium text-neutral-700 hover:border-black/[0.15] hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 print:hidden"
     >
       <CalendarClock className="size-4" aria-hidden="true" />
       <span>{label}</span>
@@ -350,7 +357,7 @@ function PeriodButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 print:hidden"
+      className="sg-press inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-black/[0.09] bg-white text-neutral-700 hover:border-black/[0.15] hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 print:hidden"
     >
       {children}
     </button>

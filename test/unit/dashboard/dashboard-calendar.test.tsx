@@ -82,6 +82,7 @@ function renderWeekly(overrides: { canCreateEvents?: boolean } = {}) {
   );
   return render(
     <DashboardCalendar
+      title="title"
       view="weekly"
       weeklyModel={weeklyModel}
       events={[]}
@@ -114,6 +115,7 @@ describe("DashboardCalendar grade filter", () => {
 
     render(
       <DashboardCalendar
+        title="title"
         view="weekly"
         weeklyModel={weeklyModel}
         events={[]}
@@ -192,6 +194,7 @@ describe("DashboardCalendar read-only mode", () => {
 
     render(
       <DashboardCalendar
+        title="title"
         view="weekly"
         weeklyModel={weeklyModel}
         events={[]}
@@ -224,6 +227,7 @@ describe("DashboardCalendar canceled event dismissal", () => {
 
     render(
       <DashboardCalendar
+        title="title"
         view="weekly"
         weeklyModel={weeklyModel}
         events={[
@@ -274,6 +278,7 @@ describe("DashboardCalendar deep link", () => {
     );
     render(
       <DashboardCalendar
+        title="title"
         view="weekly"
         weeklyModel={weeklyModel}
         events={[
@@ -325,6 +330,7 @@ describe("DashboardCalendar month grid cost", () => {
 
     render(
       <DashboardCalendar
+        title="title"
         view="weekly"
         weeklyModel={weeklyModel}
         events={[]}

@@ -386,7 +386,12 @@
       "canceled": "מבוטל"
     },
     "gradeSelectionHint": "אפשר לבחור שכבה אחת או יותר",
-    "clearGradeSelection": "נקה בחירה"
+    "clearGradeSelection": "נקה בחירה",
+    "viewLabel": "תצוגת לוח",
+    "confirmDelete": "כן, לבטל את האירוע",
+    "confirmDismiss": "כן, למחוק אצלי",
+    "keepEvent": "לא, להשאיר",
+    "close": "סגור"
   },
   "agenda": {
     "subtitle": "סדר יום בית-ספרי",

@@ -197,10 +197,18 @@ input[type="time"] {
   background-color: var(--sg-weekend-bg);
 }
 
+/* Closed days: a light rose wash plus fine diagonal hatching, so "no school"
+   reads without color (color-blind safe, monochrome print) and no longer
+   outweighs the events on top of it. */
 [data-date-status="holiday"],
 [data-date-status="vacation"] {
-  background-color: #fee2e2;
-  box-shadow: inset 0 3px 0 #fca5a5;
+  background-color: oklch(0.975 0.016 20);
+  background-image: repeating-linear-gradient(
+    135deg,
+    oklch(0.62 0.12 20 / 7%) 0 1px,
+    transparent 1px 7px
+  );
+  box-shadow: inset 0 3px 0 oklch(0.78 0.1 20);
 }
 
 /* Adjacent-month dates remain usable, but recede behind the selected month. */
@@ -218,8 +226,98 @@ input[type="time"] {
 
 .calendar-day[data-outside-month="true"][data-date-status="holiday"],
 .calendar-day[data-outside-month="true"][data-date-status="vacation"] {
-  background-color: #fef2f2;
+  background-color: oklch(0.985 0.008 20);
 }
+
+/* ============================================================
+   Motion — short, ease-out, never bouncy. Everyday UI should feel
+   instant (< 250 ms); exits are faster than entrances. Everything
+   here is switched off by the prefers-reduced-motion rule above.
+============================================================ */
+:root {
+  --sg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sg-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes sg-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sg-pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes sg-rise-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Dialog backdrop + panel: panels start at 0.96, never from 0. */
+.sg-backdrop { animation: sg-fade-in 160ms var(--sg-ease-out); }
+.sg-pop { animation: sg-pop-in 200ms var(--sg-ease-out); }
+/* Popovers grow from the control that opened them. */
+.sg-popover { animation: sg-pop-in 160ms var(--sg-ease-out); transform-origin: top center; }
+/* Content swapped in (a new month, an inline confirm). */
+.sg-rise { animation: sg-rise-in 220ms var(--sg-ease-out); }
+
+/* Tactile press for buttons and chips. */
+.sg-press { transition: transform 120ms var(--sg-ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease; }
+.sg-press:active:not(:disabled) { transform: scale(0.97); }
+
+/* Segmented control: one pill glides under the active option. */
+.sg-segmented {
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 3px;
+  border-radius: 12px;
+  background: color-mix(in oklch, var(--sg-studio-violet) 9%, white);
+  border: 1px solid color-mix(in oklch, var(--sg-studio-violet) 16%, transparent);
+}
+.sg-segmented-pill {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  width: calc((100% - 6px) / var(--sg-seg-count, 2));
+  border-radius: 9px;          /* outer 12px − 3px padding: concentric */
+  background: var(--sg-studio-violet);
+  box-shadow: 0 4px 12px rgb(139 92 246 / 28%);
+  transform: translateX(calc(var(--sg-seg-index, 0) * 100% * var(--sg-dir, 1)));
+  transition: transform 240ms var(--sg-ease-in-out);
+}
+[dir="rtl"] .sg-segmented-pill { --sg-dir: -1; }
+.sg-segmented > button {
+  position: relative;
+  z-index: 1;
+  padding: 0 14px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--sg-ink-mute);
+  transition: color 200ms ease;
+}
+.sg-segmented > button[aria-pressed="true"] { color: white; }
+
+/* Calendar: chips lift slightly under the pointer; empty days hint "+". */
+@media (hover: hover) {
+  .event-chip:not(:disabled),
+  .calendar-event-segment:not(:disabled) {
+    transition: transform 140ms var(--sg-ease-out), box-shadow 140ms ease, filter 140ms ease;
+  }
+  .event-chip:not(:disabled):hover,
+  .calendar-event-segment:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px oklch(0.3 0.05 260 / 14%);
+    filter: saturate(1.08);
+  }
+  .calendar-day:hover .sg-day-add { opacity: 1; transform: none; }
+}
+.sg-day-add {
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 140ms ease, transform 140ms var(--sg-ease-out);
+}
+.calendar-day:focus-within .sg-day-add { opacity: 1; transform: none; }
 
 /* ---- Skeleton loader animation ---- */
 @keyframes sg-shimmer {

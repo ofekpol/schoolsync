@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
+import { ConfirmBar } from "./ConfirmBar";
 import type { AgendaItem } from "@/lib/views/agenda-model";
 import { formatGradeLabel } from "@/lib/grades";
 import { buildGoogleCalendarUrl } from "@/lib/google-calendar-url";
@@ -87,6 +88,7 @@ export function EventDrawer({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [dismissing, setDismissing] = useState(false);
+  const [confirming, setConfirming] = useState<"delete" | "dismiss" | null>(null);
   const [error, setError] = useState("");
   const [scope, setScope] = useState<SeriesScope>("one");
   const tr = useTranslations("recurrence");
@@ -100,6 +102,7 @@ export function EventDrawer({
     setSaving(false);
     setDeleting(false);
     setDismissing(false);
+    setConfirming(null);
     setScope("one");
     const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", handler);
@@ -168,11 +171,10 @@ export function EventDrawer({
 
   async function deleteEvent() {
     if (!onDelete) return;
-    const confirmed = window.confirm(scope === "series" ? tr("deleteSeriesConfirm") : td("deleteConfirm"));
-    if (!confirmed) return;
     setDeleting(true);
     const ok = await onDelete(scope);
     setDeleting(false);
+    setConfirming(null);
     if (!ok) {
       setError(td("deleteError"));
     }
@@ -180,11 +182,10 @@ export function EventDrawer({
 
   async function dismissEvent() {
     if (!onDismiss) return;
-    const confirmed = window.confirm(td("dismissCanceledConfirm"));
-    if (!confirmed) return;
     setDismissing(true);
     const ok = await onDismiss();
     setDismissing(false);
+    setConfirming(null);
     if (!ok) {
       setError(td("dismissCanceledError"));
     }
@@ -195,6 +196,7 @@ export function EventDrawer({
       role="dialog"
       aria-modal="true"
       aria-labelledby="event-drawer-title"
+      className="sg-backdrop"
       style={{
         position: "fixed", inset: 0, zIndex: 50,
         display: "flex", alignItems: "center",
@@ -206,12 +208,13 @@ export function EventDrawer({
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        className="sg-pop"
         style={{
           width: "100%", maxWidth: 460,
           background: "var(--sg-surface)",
           borderRadius: 14,
           boxShadow: "0 18px 60px rgba(0,0,0,0.18)",
-          maxHeight: "85vh",
+          maxHeight: "85dvh",
           display: "flex", flexDirection: "column",
           overflow: "hidden",
           fontFamily: "var(--sg-font-ui)",
@@ -488,6 +491,21 @@ export function EventDrawer({
           </div>
         )}
 
+        {confirming && !editing && (
+          <ConfirmBar
+            message={
+              confirming === "dismiss"
+                ? td("dismissCanceledConfirm")
+                : scope === "series" ? tr("deleteSeriesConfirm") : td("deleteConfirm")
+            }
+            confirmLabel={confirming === "dismiss" ? td("confirmDismiss") : td("confirmDelete")}
+            cancelLabel={td("keepEvent")}
+            busy={confirming === "dismiss" ? dismissing : deleting}
+            onConfirm={confirming === "dismiss" ? dismissEvent : deleteEvent}
+            onCancel={() => setConfirming(null)}
+          />
+        )}
+
         {/* Footer */}
         <div style={{
           display: "flex", flexWrap: "wrap", gap: 8, padding: 14,
@@ -541,7 +559,7 @@ export function EventDrawer({
               {event.isCanceled && onDismiss && (
                 <button
                   type="button"
-                  onClick={dismissEvent}
+                  onClick={() => setConfirming("dismiss")}
                   disabled={dismissing}
                   style={{
                     ...dangerButtonStyle,
@@ -555,7 +573,7 @@ export function EventDrawer({
               {canEdit && (
                 <button
                   type="button"
-                  onClick={deleteEvent}
+                  onClick={() => setConfirming("delete")}
                   disabled={deleting}
                   style={{
                     ...dangerButtonStyle,
@@ -569,7 +587,10 @@ export function EventDrawer({
               {canEdit && (
                 <button
                   type="button"
-                  onClick={() => setEditing(true)}
+                  onClick={() => {
+                    setConfirming(null);
+                    setEditing(true);
+                  }}
                   style={primaryButtonStyle}
                 >
                   {td("edit")}
@@ -588,7 +609,7 @@ export function EventDrawer({
               fontSize: 13, fontWeight: 500, cursor: "pointer",
             }}
           >
-            סגור
+            {td("close")}
           </button>
         </div>
       </div>

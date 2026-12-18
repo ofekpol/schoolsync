@@ -200,12 +200,12 @@ export function QuickEventDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-event-title"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/20 px-3 py-3 sm:py-20"
+      className="sg-backdrop fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-3 py-3 sm:py-20"
       onClick={onClose}
       dir="rtl"
     >
       <div
-        className="sg-card flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl sm:max-h-[calc(100dvh-10rem)]"
+        className="sg-card sg-pop flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl sm:max-h-[calc(100dvh-10rem)]"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex shrink-0 items-center justify-between border-b border-[var(--sg-hairline)] px-5 py-4">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AppHeader } from "@/components/AppHeader";
 import { FilterBar } from "@/components/FilterBar";
+import { CalendarViewToggle } from "@/components/dashboard/CalendarViewToggle";
 import { PublicGanttView } from "@/components/public/PublicGanttView";
 import { PublicCalendarView } from "@/components/public/PublicCalendarView";
 import type { CalendarMonth } from "@/lib/views/calendar";
@@ -88,6 +89,7 @@ export function ReadOnlyViewerShell({
         <ReadOnlyViewerTabs
           tab={state.tab}
           labels={{ weekly: t("weekly"), monthly: t("monthly") }}
+          label={t("viewSwitch")}
           onChange={state.setTab}
         />
         <FilterBar
@@ -233,29 +235,22 @@ function LoginLink({ label }: { label: string }) {
 function ReadOnlyViewerTabs({
   tab,
   labels,
+  label,
   onChange,
 }: {
   tab: ReadOnlyTab;
   labels: Record<ReadOnlyTab, string>;
+  label: string;
   onChange: (tab: ReadOnlyTab) => void;
 }) {
   return (
-    <div className="relative flex flex-wrap items-center gap-2 overflow-hidden border-b border-[var(--sg-hairline)] bg-[var(--sg-surface-raised)] px-3 py-2 sm:px-6">
-      <div className="inline-flex rounded-lg border border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] p-0.5 shadow-sm">
-        {TABS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            onClick={() => onChange(item)}
-            aria-pressed={tab === item}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-              tab === item ? "bg-blue-600 text-white" : "text-neutral-700 hover:bg-white"
-            }`}
-          >
-            {labels[item]}
-          </button>
-        ))}
-      </div>
+    <div className="relative flex flex-wrap items-center gap-2 border-b border-[var(--sg-hairline)] bg-[var(--sg-surface-raised)] px-3 py-2 sm:px-6">
+      <CalendarViewToggle
+        label={label}
+        value={tab}
+        onChange={onChange}
+        options={TABS.map((item) => ({ value: item, label: labels[item] }))}
+      />
     </div>
   );
 }

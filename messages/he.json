@@ -43,7 +43,8 @@
     "gantt": "גאנט",
     "agenda": "סדר יום",
     "calendar": "לוח שנה",
-    "platform": "בתי ספר"
+    "platform": "בתי ספר",
+    "viewSwitch": "תצוגה"
   },
   "grades": {
     "label_7": "ז",
@@ -411,7 +412,8 @@
       "gradesLabel": "סינון לפי שכבה",
       "typesLabel": "סינון לפי סוג",
       "apply": "החל",
-      "clear": "נקה"
+      "clear": "נקה",
+      "showAll": "הצגת הכל"
     }
   },
   "export": {
@@ -502,7 +504,8 @@
       "tipFullLink": "פתחו את הקישור המלא כפי שהתקבל — קישור חלקי או מועתק בטעות לא ייפתח.",
       "staffPrompt": "אנשי צוות?",
       "staffLogin": "התחברו למערכת"
-    }
+    },
+    "viewSwitch": "תצוגה"
   },
   "profile": {
     "title": "הפרופיל שלי",

@@ -121,11 +121,16 @@ export function FilterBar({
     commit(next);
   }
 
+  function showAll() {
+    const next = currentParams();
+    ["grades", "types"].forEach((key) => next.delete(key));
+    commit(next);
+  }
+
   function setZoom(next: ZoomLevel) {
     const params = currentParams();
     if (next === "year") params.delete("zoom"); else params.set("zoom", next);
-    // reset week param when changing zoom
-    params.delete("week");
+      params.delete("week");
     commit(params);
   }
 
@@ -154,6 +159,7 @@ export function FilterBar({
                 type="button"
                 onClick={() => toggleGrade(g)}
                 aria-pressed={on}
+                className="sg-press"
                 style={{
                   ...chipBase,
                   fontFamily: "var(--sg-font-display)",
@@ -163,7 +169,7 @@ export function FilterBar({
                   ...(on ? chipOn : chipOff),
                 }}
               >
-                {gradeColors && <ColorDot color={gradeSwatch(gradeColors, g).accent} />}
+                {gradeColors && <ColorDot color={gradeSwatch(gradeColors, g).accent} hollow={!on} />}
                 {formatGradeLabel(g)}
               </button>
             );
@@ -183,14 +189,24 @@ export function FilterBar({
                 type="button"
                 onClick={() => toggleType(et.key)}
                 aria-pressed={on}
+                className="sg-press"
                 style={{ ...chipBase, ...(on ? chipOn : chipOff) }}
               >
-                {!gradeColors && <ColorDot color={et.colorHex} />}
+                {!gradeColors && <ColorDot color={et.colorHex} hollow={!on} />}
                 <span>{et.labelHe}</span>
               </button>
             );
           })}
         </div>
+        {(effectiveGrades.length > 0 || effectiveTypes.length > 0) && (
+          <button
+            type="button"
+            onClick={showAll}
+            className="sg-rise shrink-0 rounded-lg px-2 py-1 text-[13px] font-medium text-blue-700 underline-offset-2 hover:underline"
+          >
+            {t("showAll")}
+          </button>
+        )}
       </div>
 
       {/* Search + Zoom — share a row on mobile, separate flex items on desktop */}
@@ -333,19 +349,21 @@ const chipBase: React.CSSProperties = {
   fontWeight: 500,
   whiteSpace: "nowrap",
   cursor: "pointer",
-  transition: "background 0.12s, color 0.12s, border-color 0.12s",
+  transition: "background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1)",
 };
 
+// Included is every chip's default, so it stays calm; a chip turned off recedes.
 const chipOn: React.CSSProperties = {
-  background: "var(--sg-studio-blue)",
-  color: "white",
-  border: "1px solid var(--sg-studio-blue)",
+  background: "var(--sg-surface)",
+  color: "var(--sg-ink)",
+  border: "1px solid rgb(0 0 0 / 11%)",
+  boxShadow: "0 1px 2px rgb(60 45 25 / 6%)",
 };
 
 const chipOff: React.CSSProperties = {
-  background: "var(--sg-surface)",
-  color: "var(--sg-ink-mute)",
-  border: "1px solid var(--sg-hairline)",
+  background: "transparent",
+  color: "var(--sg-ink-soft)",
+  border: "1px dashed rgb(0 0 0 / 22%)",
 };
 
 function SearchIcon() {
@@ -368,14 +386,14 @@ function normalizeZoom(
   return options.some((option) => option.value === zoom) ? zoom : options[0]?.value ?? zoom;
 }
 
-function ColorDot({ color }: { color: string | undefined }) {
+function ColorDot({ color, hollow = false }: { color: string | undefined; hollow?: boolean }) {
   return (
     <span
       aria-hidden="true"
       style={{
-        width: 8, height: 8, borderRadius: "50%",
-        background: color, flexShrink: 0,
-        boxShadow: "0 0 0 1px rgba(255,255,255,0.9)",
+        width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
+        background: hollow ? "transparent" : color,
+        boxShadow: `inset 0 0 0 1.5px ${color ?? "currentColor"}`,
       }}
     />
   );

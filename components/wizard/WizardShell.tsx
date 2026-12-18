@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { buildEventTimeRange } from "@/lib/events/date-range";
 import { jerusalemWallClockToIso } from "@/lib/datetime";
 import type { EventType } from "@/lib/events/event-type";
@@ -288,7 +288,7 @@ export function WizardShell({
               onChange={(e) => patchData({ title: e.target.value })}
               placeholder={te("titlePlaceholder")}
               aria-label={t4("title")}
-              className="block min-h-14 w-full rounded-[18px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 text-lg transition outline-none focus:border-sky-400 focus:bg-white"
+              className="block min-h-14 w-full rounded-[18px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 text-lg transition outline-none focus:border-[var(--sg-studio-blue)] focus:bg-white"
               autoFocus
             />
           </Field>
@@ -301,7 +301,7 @@ export function WizardShell({
               rows={4}
               placeholder={te("detailsPlaceholder")}
               aria-label={te("detailsLabel")}
-              className="block w-full resize-y rounded-[18px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 py-3 text-base transition outline-none focus:border-sky-400 focus:bg-white"
+              className="block w-full resize-y rounded-[18px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 py-3 text-base transition outline-none focus:border-[var(--sg-studio-blue)] focus:bg-white"
             />
           </Field>
 
@@ -319,7 +319,7 @@ export function WizardShell({
                     });
                   }}
                   aria-label={t1("title")}
-                  className="block min-h-12 w-full rounded-[14px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 text-base transition outline-none focus:border-sky-400 focus:bg-white"
+                  className="block min-h-12 w-full rounded-[14px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 text-base transition outline-none focus:border-[var(--sg-studio-blue)] focus:bg-white"
                 />
                 {data.multiDay && (
                   <input
@@ -328,7 +328,7 @@ export function WizardShell({
                     min={data.date}
                     onChange={(e) => patchData({ endDate: e.target.value })}
                     aria-label={t5("endDate")}
-                    className="block min-h-12 w-full rounded-[14px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 text-base transition outline-none focus:border-sky-400 focus:bg-white"
+                    className="block min-h-12 w-full rounded-[14px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 text-base transition outline-none focus:border-[var(--sg-studio-blue)] focus:bg-white"
                   />
                 )}
               </div>
@@ -346,7 +346,7 @@ export function WizardShell({
                     })
                   }
                   aria-label={t5("startLabel")}
-                  className="min-h-12 min-w-0 rounded-[14px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-3 text-base transition outline-none focus:border-sky-400 focus:bg-white disabled:opacity-45"
+                  className="min-h-12 min-w-0 rounded-[14px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-3 text-base transition outline-none focus:border-[var(--sg-studio-blue)] focus:bg-white disabled:opacity-45"
                 />
                 <input
                   type="time"
@@ -358,7 +358,7 @@ export function WizardShell({
                     })
                   }
                   aria-label={t5("endLabel")}
-                  className="min-h-12 min-w-0 rounded-[14px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-3 text-base transition outline-none focus:border-sky-400 focus:bg-white disabled:opacity-45"
+                  className="min-h-12 min-w-0 rounded-[14px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-3 text-base transition outline-none focus:border-[var(--sg-studio-blue)] focus:bg-white disabled:opacity-45"
                 />
                 <label className="flex min-h-12 items-center gap-2 rounded-[14px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-3 text-sm text-[var(--sg-ink)]">
                   <input
@@ -398,20 +398,7 @@ export function WizardShell({
           )}
 
           <Field label={t3("title")}>
-            <select
-              value={data.eventTypeId ?? ""}
-              onChange={(e) => patchData({ eventTypeId: e.target.value || undefined })}
-              aria-label={t3("title")}
-              className="block min-h-12 w-full rounded-[14px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 text-base transition outline-none focus:border-sky-400 focus:bg-white"
-            >
-              <option value="">{te("selectType")}</option>
-              {eventTypes.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.glyph} {type.labelHe}
-                </option>
-              ))}
-            </select>
-            <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={t3("title")}>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t3("title")}>
               {eventTypes.map((type) => {
                 const active = selectedEventType?.id === type.id;
                 return (
@@ -420,18 +407,18 @@ export function WizardShell({
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    title={type.labelHe}
                     onClick={() => patchData({ eventTypeId: type.id })}
-                    className={`grid size-9 place-items-center rounded-full border-2 text-sm transition ${
+                    className="sg-press inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] ps-2 pe-3.5 text-[15px]"
+                    style={
                       active
-                        ? "border-[var(--sg-ink)] bg-white shadow-sm"
-                        : "border-transparent hover:border-[var(--sg-hairline)]"
-                    }`}
+                        ? { background: `color-mix(in oklch, ${type.colorHex} 15%, white)`, borderColor: `color-mix(in oklch, ${type.colorHex} 70%, black)`, fontWeight: 600 }
+                        : { background: "var(--sg-surface)", borderColor: "rgb(0 0 0 / 13%)", color: "var(--sg-ink)" }
+                    }
                   >
-                    <span
-                      className="block size-6 rounded-full"
-                      style={{ backgroundColor: type.colorHex }}
-                    />
+                    <span aria-hidden="true" className="grid size-7 place-items-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: type.colorHex }}>
+                      {active ? <Check className="size-4" strokeWidth={3} /> : type.glyph}
+                    </span>
+                    {type.labelHe}
                   </button>
                 );
               })}
@@ -455,12 +442,13 @@ export function WizardShell({
                           : [...(data.grades ?? []), grade],
                       })
                     }
-                    className={`min-h-11 min-w-12 rounded-full border-2 px-4 text-base font-medium transition ${
+                    className={`sg-press inline-flex min-h-11 min-w-12 items-center justify-center gap-1.5 rounded-full border-[1.5px] px-4 text-base ${
                       active
-                        ? "border-[var(--sg-ink)] bg-[var(--sg-ink)] text-white"
-                        : "border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] text-[var(--sg-ink)] hover:border-sky-300"
+                        ? "border-blue-700 bg-blue-50 font-semibold text-blue-950"
+                        : "border-black/[0.13] bg-[var(--sg-surface)] font-medium text-[var(--sg-ink)] hover:border-black/25"
                     }`}
                   >
+                    {active && <Check className="size-4 text-blue-700" strokeWidth={3} aria-hidden="true" />}
                     {tg(`label_${grade}` as `label_${7 | 8 | 9 | 10 | 11 | 12}`)}
                   </button>
                 );
@@ -473,7 +461,7 @@ export function WizardShell({
               {te("moreOptions")}
             </summary>
             <label className="mt-4 block">
-              <span className="text-xs font-bold tracking-wide text-[var(--sg-ink-soft)] uppercase">
+              <span className="text-sm font-semibold text-[var(--sg-ink-mute)]">
                 {t6("title")}
               </span>
               <input
@@ -483,7 +471,7 @@ export function WizardShell({
                 onChange={(e) => patchData({ responsibleText: e.target.value })}
                 placeholder={te("responsiblePlaceholder")}
                 aria-label={t6("title")}
-                className="mt-2 block min-h-12 w-full rounded-[14px] border-2 border-[var(--sg-hairline)] bg-white px-4 text-base transition outline-none focus:border-sky-400"
+                className="mt-2 block min-h-12 w-full rounded-[14px] border-2 border-[var(--sg-hairline)] bg-white px-4 text-base transition outline-none focus:border-[var(--sg-studio-blue)]"
               />
             </label>
           </details>
@@ -502,11 +490,11 @@ export function WizardShell({
               {notice && <span className="text-green-700">{notice}</span>}
               {saving && <span className="text-[var(--sg-ink-soft)]">{tc("saving")}</span>}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="grid w-full grid-cols-[auto_auto_1fr] items-center gap-2 sm:flex sm:w-auto sm:gap-3">
               <button
                 type="button"
                 onClick={() => router.push("/dashboard")}
-                className="min-h-12 rounded-[14px] border-2 border-[var(--sg-hairline)] bg-white px-6 text-base font-medium text-[var(--sg-ink-mute)] hover:bg-[var(--sg-surface-2)]"
+                className="sg-press min-h-12 rounded-[14px] border-[1.5px] border-black/[0.12] bg-white px-4 text-base font-medium whitespace-nowrap text-[var(--sg-ink-mute)] hover:bg-[var(--sg-surface-2)] sm:px-6"
               >
                 {tc("cancel")}
               </button>
@@ -514,7 +502,7 @@ export function WizardShell({
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={saving || publishing}
-                className="min-h-12 rounded-[14px] border-2 border-[var(--sg-hairline)] bg-white px-6 text-base font-medium text-[var(--sg-ink)] hover:bg-[var(--sg-surface-2)] disabled:opacity-50"
+                className="sg-press min-h-12 rounded-[14px] border-[1.5px] border-black/[0.12] bg-white px-4 text-base font-medium whitespace-nowrap text-[var(--sg-ink)] hover:bg-[var(--sg-surface-2)] disabled:opacity-50 sm:px-6"
               >
                 {te("saveDraft")}
               </button>
@@ -522,7 +510,7 @@ export function WizardShell({
                 type="button"
                 onClick={handleSubmit}
                 disabled={saving || publishing}
-                className="min-h-12 rounded-[14px] bg-sky-500 px-7 text-base font-bold text-white hover:bg-sky-600 disabled:opacity-50"
+                className="sg-button-primary sg-press min-h-12 rounded-[14px] px-5 text-base font-bold whitespace-nowrap disabled:opacity-50 sm:px-7"
               >
                 {publishing ? t7("submitting") : t7("submit")}
               </button>
@@ -537,7 +525,7 @@ export function WizardShell({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="block">
-      <span className="mb-2 block text-sm font-bold tracking-wide text-[var(--sg-ink-soft)] uppercase">
+      <span className="mb-2 block text-sm font-semibold text-[var(--sg-ink-mute)]">
         {label}
       </span>
       {children}

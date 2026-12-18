@@ -186,6 +186,28 @@
 }
 .sg-button-violet:hover { background: #7c3aed; }
 
+/* Auth pages (login, register, password): the app's own ground and card. */
+.sg-auth-page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: var(--sg-page);
+}
+.sg-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid rgb(0 0 0 / 12%);
+  border-radius: 12px;
+  background: var(--sg-surface);
+  font-size: 15px;
+  transition: border-color 150ms ease;
+}
+.sg-field:hover { border-color: rgb(0 0 0 / 20%); }
+.sg-field:focus { border-color: var(--sg-studio-blue); }
+
 /* Clock times read left to right even on a Hebrew page; Safari otherwise shows 08:45 as 45:08. */
 input[type="time"] {
   direction: ltr;
@@ -194,6 +216,12 @@ input[type="time"] {
 :where(button, a, input, select, textarea):focus-visible {
   outline: 3px solid color-mix(in srgb, var(--sg-studio-sun) 70%, white);
   outline-offset: 2px;
+}
+/* Text fields already show focus with a caret and a blue border, so a soft blue
+   ring is enough there; the bright sun outline stays for buttons and links. */
+:where(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible {
+  outline: 3px solid color-mix(in oklch, var(--sg-studio-blue) 28%, transparent);
+  outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -86,7 +86,7 @@ export function RegisterForm({ onSuccess, inviteToken, school }: RegisterFormPro
           autoComplete="name"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="sg-field"
           dir="auto"
         />
       </div>
@@ -102,7 +102,7 @@ export function RegisterForm({ onSuccess, inviteToken, school }: RegisterFormPro
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="sg-field"
           dir="ltr"
         />
       </div>
@@ -119,7 +119,7 @@ export function RegisterForm({ onSuccess, inviteToken, school }: RegisterFormPro
           minLength={8}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="sg-field"
           dir="ltr"
         />
       </div>
@@ -135,7 +135,7 @@ export function RegisterForm({ onSuccess, inviteToken, school }: RegisterFormPro
           autoComplete="new-password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
-          className="w-full px-3 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          className="sg-field"
           dir="ltr"
         />
       </div>
@@ -149,7 +149,7 @@ export function RegisterForm({ onSuccess, inviteToken, school }: RegisterFormPro
       <button
         type="submit"
         disabled={loading}
-        className="w-full px-4 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
+        className="sg-button-primary sg-press w-full min-h-11 rounded-xl px-4 font-semibold disabled:opacity-50"
       >
         {loading ? "שולח..." : "הרשמה"}
       </button>

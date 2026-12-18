@@ -21,7 +21,7 @@ export function GuestViewButton({
       href={href}
       data-testid="guest-view-button"
       className={cn(
-        "inline-flex w-full items-center justify-center rounded-md border border-primary px-4 py-2 text-sm font-medium text-primary hover:bg-accent",
+        "sg-press inline-flex w-full min-h-11 items-center justify-center rounded-xl px-4 text-sm font-medium text-[var(--sg-ink-mute)] hover:bg-black/[0.04] hover:text-[var(--sg-ink)]",
         className,
       )}
     >

@@ -2,14 +2,12 @@
 
 import { type ReactNode, useCallback, useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
 import { GanttWeekly } from "@/components/Gantt/GanttWeekly";
 import { EventDrawer } from "@/components/Gantt/EventDrawer";
 import { ExportToGoogleCalendarButton } from "@/components/ExportToGoogleCalendarButton";
 import { YearCalendarGrid } from "@/components/YearCalendarGrid";
-import { CalendarViewToggle } from "./CalendarViewToggle";
+import { DashboardToolbar } from "./DashboardToolbar";
 import { QuickEventDialog } from "./QuickEventDialog";
-import { ViewSwitchStatus } from "./ViewSwitchStatus";
 import { buildWeeklyModel, type WeeklyModel } from "@/lib/views/gantt-weekly";
 import { buildCalendarModel } from "@/lib/views/calendar";
 import type { CalendarMonth } from "@/lib/views/calendar";
@@ -52,6 +50,7 @@ interface SerializedEvent {
 }
 
 interface Props {
+  title: string;
   view: "weekly" | "monthly";
   weeklyModel?: WeeklyModel;
   events: SerializedEvent[];
@@ -80,6 +79,7 @@ interface Props {
  * filter: weekly shows only the selected grade rows, monthly dims other grades.
  */
 export function DashboardCalendar({
+  title,
   view,
   weeklyModel,
   events,
@@ -99,7 +99,6 @@ export function DashboardCalendar({
   const pathname = usePathname();
   const [, startTransition] = useTransition();
   const [isSwitchingView, startViewTransition] = useTransition();
-  const t = useTranslations("dashboard");
   const [currentView, setCurrentView] = useState(view);
   const [visibleEvents, setVisibleEvents] = useState(events);
   const [selectedGradeState, setSelectedGradeState] = useState(selectedGrades);
@@ -306,45 +305,36 @@ export function DashboardCalendar({
 
   return (
     <div aria-busy={isSwitchingView}>
-      <div className="flex flex-wrap items-center gap-3 px-6 pt-4">
-        <div className="flex items-center gap-2">
-          <CalendarViewToggle active={currentView === "weekly"} onClick={() => setView("weekly")}>
-            {t("viewWeekly")}
-          </CalendarViewToggle>
-          <CalendarViewToggle active={currentView === "monthly"} onClick={() => setView("monthly")}>
-            {t("viewMonthly")}
-          </CalendarViewToggle>
-          <ViewSwitchStatus pending={isSwitchingView} />
-        </div>
-        <ExportToGoogleCalendarButton
-          labelKey="shortButton"
-          loadPrintCalendar={loadPrintCalendar}
-          buttonClassName={TOOLBAR_BUTTON_CLASS}
-        />
-        {exportActions}
-      </div>
-
-      {showGradeFilter && (
-        <GradeSelector
-          grades={allowedGradeOptions}
-          selected={selectedGradeState}
-          gradeColors={gradeColors}
-          onChange={updateGradeSelection}
-        />
-      )}
-
-      {canCreateEvents && (
-        <div className={`flex flex-wrap items-center justify-start gap-2 px-6 ${showGradeFilter ? "pt-3" : "pt-4"}`}>
-          <button
-            type="button"
-            onClick={() => openNewEvent(new Date().toISOString().slice(0, 10))}
-            className="sg-button-primary rounded-md px-4 py-2 text-sm"
-          >
-            {t("newEvent")}
-          </button>
-          {createActions}
-        </div>
-      )}
+      <DashboardToolbar
+        title={title}
+        view={currentView}
+        onViewChange={setView}
+        isSwitchingView={isSwitchingView}
+        gradeFilter={
+          showGradeFilter ? (
+            <GradeSelector
+              grades={allowedGradeOptions}
+              selected={selectedGradeState}
+              gradeColors={gradeColors}
+              onChange={updateGradeSelection}
+            />
+          ) : null
+        }
+        fileActions={
+          <>
+            <ExportToGoogleCalendarButton
+              labelKey="shortButton"
+              loadPrintCalendar={loadPrintCalendar}
+              buttonClassName={TOOLBAR_BUTTON_CLASS}
+            />
+            {exportActions}
+          </>
+        }
+        onNewEvent={
+          canCreateEvents ? () => openNewEvent(new Date().toISOString().slice(0, 10)) : undefined
+        }
+        createActions={createActions}
+      />
 
       {currentView === "weekly" && displayWeeklyModel && (
         <GanttWeekly
@@ -360,22 +350,19 @@ export function DashboardCalendar({
         />
       )}
       {currentView === "monthly" && displayMonths && (
-        <YearCalendarGrid
-          months={displayMonths}
-          yearLabel={calendarRange.label}
-          schoolName={schoolName}
-          gradeColors={gradeColors}
-          selectedGrades={deferredSelectedGrades}
-          onDayClick={canCreateEvents ? openNewEvent : undefined}
-          onEventClick={setSelectedEventId}
-          onMonthChange={updatePrintMonth}
-        />
-      )}
-      {currentView === "monthly" && displayMonths && (
-        <GradeColorLegend
-          gradeColors={gradeColors}
-          showDimmed={deferredSelectedGrades.length > 0}
-        />
+        <>
+          <YearCalendarGrid
+            months={displayMonths}
+            yearLabel={calendarRange.label}
+            schoolName={schoolName}
+            gradeColors={gradeColors}
+            selectedGrades={deferredSelectedGrades}
+            onDayClick={canCreateEvents ? openNewEvent : undefined}
+            onEventClick={setSelectedEventId}
+            onMonthChange={updatePrintMonth}
+          />
+          <GradeColorLegend gradeColors={gradeColors} showDimmed={deferredSelectedGrades.length > 0} />
+        </>
       )}
 
       {canCreateEvents && (

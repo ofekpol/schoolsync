@@ -8,12 +8,13 @@ import { MAX_PERIODS_PER_DAY, hhmm, minutesOf, type Week, type WeekPeriod } from
 import { cn } from "@/lib/utils";
 import { roomsFetch } from "./rooms-api";
 import { useDayName } from "./day-names";
+import { TimeField24 } from "./TimeField24";
 import { useRoomsErrorText } from "./error-text";
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 const NEW_PERIOD_MINUTES = 45;
 const BREAK_MINUTES = 5;
-const TIME = "w-[5.5rem] rounded-md border border-neutral-300 px-1.5 py-1 text-sm tabular-nums aria-invalid:border-red-600 aria-invalid:bg-red-50";
+const TIME = "w-[4.5rem] rounded-lg text-center border border-black/[0.13] px-1.5 py-1 text-sm tabular-nums aria-invalid:border-red-600 aria-invalid:bg-red-50";
 
 type Draft = Record<number, WeekPeriod[]>;
 
@@ -112,9 +113,9 @@ export function WeekEditor({ initial }: { initial: Week }) {
                   return (
                     <li key={index} className="flex items-center gap-1.5 text-sm">
                       <span className="w-12 shrink-0 text-neutral-600">{t("period", { number: index + 1 })}</span>
-                      <input type="time" value={p.start} required aria-invalid={bad} aria-describedby={bad ? "week-status" : undefined} aria-label={`${what} · ${t("manage.start")}`} onChange={(e) => setTime(day, index, "start", e.target.value)} className={TIME} />
+                      <TimeField24 value={p.start} required aria-invalid={bad} aria-describedby={bad ? "week-status" : undefined} aria-label={`${what} · ${t("manage.start")}`} onChange={(v) => setTime(day, index, "start", v)} className={TIME} />
                       <span aria-hidden="true">–</span>
-                      <input type="time" value={p.end} required aria-invalid={bad} aria-describedby={bad ? "week-status" : undefined} aria-label={`${what} · ${t("manage.end")}`} onChange={(e) => setTime(day, index, "end", e.target.value)} className={TIME} />
+                      <TimeField24 value={p.end} required aria-invalid={bad} aria-describedby={bad ? "week-status" : undefined} aria-label={`${what} · ${t("manage.end")}`} onChange={(v) => setTime(day, index, "end", v)} className={TIME} />
                       {/* Only the last period can go: removing a middle one would renumber the rest under their weekly use and bookings. */}
                       {index === periods.length - 1 ? (
                         <button type="button" aria-label={t("manage.removePeriod", { number: index + 1, day: name })} onClick={() => setDay(day, periods.slice(0, -1))} className="rounded p-1 text-neutral-500 hover:bg-red-50 hover:text-red-700">

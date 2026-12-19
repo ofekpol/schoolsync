@@ -29,8 +29,8 @@ export default async function LoginPage({
   const t = await getTranslations("auth.forgotPassword");
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="w-full max-w-sm space-y-6 p-8 border rounded-lg shadow-sm">
+    <div className="sg-auth-page">
+      <div className="sg-card w-full max-w-sm space-y-6 rounded-2xl p-8">
         <div className="space-y-2 text-center">
           <h1 className="text-2xl font-bold">כניסה למערכת</h1>
           {school && <p className="text-muted-foreground text-sm">{school.name}</p>}

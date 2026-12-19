@@ -9,7 +9,7 @@ export default async function PendingPage() {
   const missingSchool = pending !== null && pending.schoolId === null;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
+    <div className="sg-auth-page">
       <div className="w-full max-w-sm space-y-4 p-8 border rounded-lg shadow-sm text-center">
         <h1 className="text-2xl font-bold">בקשתך ממתינה לאישור</h1>
         <p className="text-muted-foreground text-sm">

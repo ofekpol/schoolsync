@@ -214,7 +214,7 @@ export function GanttWeekly({
               borderBottom: "1px solid var(--sg-hairline-2)",
             }}>
               <GradeBadge label={row.hebrewLabel} color={gradeColors[row.grade]} />
-              <div style={{ fontFamily: "var(--sg-font-mono)", fontSize: 10, color: "var(--sg-ink-soft)", marginTop: 4 }}>
+              <div style={{ fontSize: 12, color: "var(--sg-ink-soft)", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>
                 {row.bars.length} אירועים
               </div>
             </div>
@@ -275,14 +275,12 @@ function DayAxis({ days, onDayClick }: { days: WeeklyModel["days"]; onDayClick?:
               {d.hebrewName}
             </span>
           </div>
-          <div style={{
-            fontFamily: "var(--sg-font-mono)", fontSize: 10, letterSpacing: "0.06em",
-            color: d.isToday ? "var(--sg-accent)" : "var(--sg-ink-mute)",
-            display: "flex", alignItems: "center", gap: 6,
-          }}>
-            <span>{d.monoName}</span>
+          <div style={{ minHeight: 20, display: "flex", alignItems: "center" }}>
             {d.isToday && (
-              <span style={{ fontSize: 9, fontWeight: 700, color: "var(--sg-accent)", textTransform: "uppercase" }}>
+              <span style={{
+                fontSize: 12, fontWeight: 600, color: "var(--sg-accent-ink)",
+                background: "var(--sg-accent-soft)", borderRadius: 999, padding: "1px 8px",
+              }}>
                 היום
               </span>
             )}
@@ -305,16 +303,7 @@ function TodayLine({ dayIndex }: { dayIndex: number }) {
       borderInlineEnd: "2px solid var(--sg-accent)",
       zIndex: 5,
       pointerEvents: "none",
-    }}>
-      <div style={{
-        position: "absolute", top: -20, insetInlineEnd: -32,
-        background: "var(--sg-accent)", color: "white",
-        fontFamily: "var(--sg-font-mono)", fontSize: 10, fontWeight: 700,
-        padding: "2px 8px", borderRadius: 4, letterSpacing: "0.04em", whiteSpace: "nowrap",
-      }}>
-        היום
-      </div>
-    </div>
+    }} />
   );
 }
 

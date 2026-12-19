@@ -43,7 +43,8 @@
     "gantt": "Gantt",
     "agenda": "Agenda",
     "calendar": "Calendar",
-    "platform": "Schools"
+    "platform": "Schools",
+    "viewSwitch": "View"
   },
   "grades": {
     "label_7": "ז",
@@ -386,7 +387,12 @@
       "canceled": "Canceled"
     },
     "gradeSelectionHint": "Pick one or more grades",
-    "clearGradeSelection": "Clear selection"
+    "clearGradeSelection": "Clear selection",
+    "viewLabel": "Calendar view",
+    "confirmDelete": "Yes, cancel event",
+    "confirmDismiss": "Yes, remove for me",
+    "keepEvent": "No, keep it",
+    "close": "Close"
   },
   "agenda": {
     "subtitle": "School agenda",
@@ -406,7 +412,8 @@
       "gradesLabel": "Filter by grade",
       "typesLabel": "Filter by event type",
       "apply": "Apply",
-      "clear": "Clear"
+      "clear": "Clear",
+      "showAll": "Show all"
     }
   },
   "export": {
@@ -497,7 +504,8 @@
       "tipFullLink": "Open the full link as you received it. A partial or mistyped link won't work.",
       "staffPrompt": "School staff?",
       "staffLogin": "Log in"
-    }
+    },
+    "viewSwitch": "View"
   },
   "profile": {
     "title": "My profile",

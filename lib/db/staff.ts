@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, withSchool } from "@/lib/db/client";
 import { supabaseAdmin } from "@/lib/db/supabase-admin";
 import { DEACTIVATED_BAN_DURATION } from "@/lib/db/ban-deactivated";
@@ -312,21 +312,24 @@ export async function getStaffUserByEmail(
   return row ?? null;
 }
 
-export async function incrementLoginAttempts(
-  staffUserId: string,
-  currentAttempts: number,
-): Promise<void> {
-  const newAttempts = currentAttempts + 1;
-  const lockedUntil =
-    newAttempts >= 10 ? new Date(Date.now() + 15 * 60 * 1000) : null;
+const LOCK_AFTER_ATTEMPTS = 10;
 
-  await db
+/**
+ * Records one failed sign-in and returns the new count. One SQL statement, so parallel
+ * failures all count. An expired lock starts a fresh count instead of re-locking on the
+ * next typo.
+ */
+export async function incrementLoginAttempts(staffUserId: string): Promise<number> {
+  const next = sql`(case when ${staffUsers.lockedUntil} <= now() then 1 else ${staffUsers.loginAttempts} + 1 end)`;
+  const [row] = await db
     .update(staffUsers)
     .set({
-      loginAttempts: newAttempts,
-      lockedUntil,
+      loginAttempts: next,
+      lockedUntil: sql`case when ${next} >= ${LOCK_AFTER_ATTEMPTS} then now() + interval '15 minutes' else null end`,
     })
-    .where(eq(staffUsers.id, staffUserId));
+    .where(eq(staffUsers.id, staffUserId))
+    .returning({ loginAttempts: staffUsers.loginAttempts });
+  return row?.loginAttempts ?? 0;
 }
 
 export async function resetLoginAttempts(staffUserId: string): Promise<void> {

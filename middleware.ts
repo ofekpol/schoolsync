@@ -19,15 +19,17 @@ export async function middleware(request: NextRequest) {
   });
 
   const { pathname } = request.nextUrl;
+  // A <Link> prefetch is not a visit: it must not end the demo or an acting session.
+  const opensLogin = pathname === "/auth/login" && !request.headers.has("next-router-prefetch");
   // Opening the login page leaves the demo; otherwise it bounces straight back into it.
-  if (pathname === "/auth/login" && request.cookies.has(DEMO_COOKIE)) {
+  if (opensLogin && request.cookies.has(DEMO_COOKIE)) {
     request.cookies.delete(DEMO_COOKIE);
     response = NextResponse.next({ request: { headers: request.headers } });
     response.cookies.delete(DEMO_COOKIE);
     return response;
   }
   // It also ends a platform "enter school" session, through a Node route that audits the exit.
-  if (pathname === "/auth/login" && request.cookies.has(ACT_COOKIE)) {
+  if (opensLogin && request.cookies.has(ACT_COOKIE)) {
     const exit = new URL("/auth/exit-acting", request.url);
     exit.search = request.nextUrl.search;
     return NextResponse.redirect(exit);

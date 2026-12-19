@@ -86,6 +86,15 @@ describe("middleware: demo sessions", () => {
     expect(res.headers.get("x-middleware-request-cookie") ?? "").not.toContain(DEMO_COOKIE);
   });
 
+  it("keeps the demo when a link merely prefetches the login page", async () => {
+    const valid = await demoCookie(60_000);
+    const req = new NextRequest("http://localhost/auth/login", {
+      headers: { cookie: `${DEMO_COOKIE}=${valid}`, "next-router-prefetch": "1" },
+    });
+    const res = await middleware(req);
+    expect(res.headers.get("set-cookie") ?? "").not.toContain(`${DEMO_COOKIE}=;`);
+  });
+
   it("treats every demo cookie as invalid when the secret is missing", async () => {
     const valid = await demoCookie(60_000);
     vi.stubEnv("DEMO_SESSION_SECRET", "");

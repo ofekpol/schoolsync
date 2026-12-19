@@ -145,6 +145,7 @@
       "inviteCopied": "Invite copied",
       "duplicateEmail": "Email address already exists",
       "createError": "Creation error",
+      "lastAdminError": "You can't remove the school's last admin. Make someone else an admin first.",
       "staffCreated": "User created",
       "temporaryPassword": "Temporary password",
       "tempPasswordWarning": "This password is shown only once. Copy it now and share it with {email} directly — it will not be shown again.",

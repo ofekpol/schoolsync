@@ -88,7 +88,9 @@ export function StaffTable({
     if (res.ok) {
       startRouteProgress(2500);
       router.refresh();
+      return;
     }
+    if (res.status === 409) alert(t("lastAdminError"));
   }
 
   async function handleSave(row: StaffRow, form: FormData) {
@@ -122,7 +124,7 @@ export function StaffTable({
       router.refresh();
       return;
     }
-    setError(t("createError"));
+    setError(t(res.status === 409 ? "lastAdminError" : "createError"));
   }
 
   function roleLabel(role: StaffRow["role"]) {

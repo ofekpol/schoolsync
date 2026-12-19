@@ -8,7 +8,10 @@ let visibleRows: Array<{ id: string }> = [];
 // tx whose RLS-scoped lookup of the target staff user returns `visibleRows`
 // (empty = the id belongs to another school).
 const tx = {
-  select: () => ({ from: () => ({ where: () => ({ limit: () => Promise.resolve(visibleRows) }) }) }),
+  // limit(): the target lookup; for("update"): the active-admin lock (none here, so no last_admin).
+  select: () => ({
+    from: () => ({ where: () => ({ limit: () => Promise.resolve(visibleRows), for: () => Promise.resolve([]) }) }),
+  }),
   update: (...args: unknown[]) => {
     updateMock(...args);
     return { set: () => ({ where: () => Promise.resolve([]) }) };

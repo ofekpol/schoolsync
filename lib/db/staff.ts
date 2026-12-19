@@ -211,6 +211,28 @@ export async function createStaffUserDirect(params: {
  * Updates a staff user's fields.
  * If deactivated=true, sets deactivated_at and revokes all sessions via supabaseAdmin.
  */
+/**
+ * Refuses (409 last_admin) a change that would leave the school with no active admin.
+ * Locks the active admin rows, so two admins demoting each other at once can't both pass.
+ */
+async function assertKeepsAnAdmin(
+  tx: Parameters<Parameters<typeof withSchool>[1]>[0],
+  staffUserId: string,
+  fields: { role?: "editor" | "admin" | "viewer"; deactivated?: boolean },
+): Promise<void> {
+  const losesAdmin = fields.deactivated === true || (fields.role !== undefined && fields.role !== "admin");
+  if (!losesAdmin) return;
+  const admins = await tx
+    .select({ id: staffUsers.id })
+    .from(staffUsers)
+    .where(and(eq(staffUsers.role, "admin"), eq(staffUsers.status, "active"), eq(staffUsers.isPlatformSupport, false)))
+    .for("update");
+  const isActiveAdmin = admins.some((admin) => admin.id === staffUserId);
+  if (isActiveAdmin && admins.length === 1) {
+    throw new Response(null, { status: 409, statusText: "last_admin" });
+  }
+}
+
 export async function updateStaffUser(
   schoolId: string,
   staffUserId: string,
@@ -232,6 +254,7 @@ export async function updateStaffUser(
       .where(and(eq(staffUsers.id, staffUserId), eq(staffUsers.isPlatformSupport, false)))
       .limit(1);
     if (!target) throw new Response(null, { status: 404, statusText: "Not found" });
+    await assertKeepsAnAdmin(tx, staffUserId, fields);
 
     const updates: Partial<{
       fullName: string;

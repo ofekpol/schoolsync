@@ -69,12 +69,12 @@ export function usePublicViewerEvents({
   return events;
 }
 
-async function fetchEvents(accessToken: string): Promise<PublicViewerEvent[] | null> {
+async function fetchEvents(accessToken: string): Promise<{ signature: string; events: PublicViewerEvent[] } | null> {
   const response = await fetch(`/api/v1/public/${accessToken}/events`);
   if (!response.ok) return null;
   const json = await response.json().catch(() => null);
   const parsed = PublicViewerEventsResponseSchema.safeParse(json);
-  return parsed.success ? parsed.data.events : null;
+  return parsed.success ? parsed.data : null;
 }
 
 async function refreshEventsIfChanged(
@@ -87,8 +87,8 @@ async function refreshEventsIfChanged(
     return { signature: nextSignature, events: null };
   }
 
-  const events = await fetchEvents(accessToken);
-  return events ? { signature: nextSignature, events } : null;
+  // Keep the list's own signature: a cached, older list leaves the next poll still seeing a change.
+  return fetchEvents(accessToken);
 }
 
 async function fetchEventsSignature(accessToken: string): Promise<string | null> {

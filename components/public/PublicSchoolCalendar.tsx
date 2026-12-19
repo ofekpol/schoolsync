@@ -64,10 +64,8 @@ export function PublicSchoolCalendar({
     <>
       <AppHeader title={schoolName} rightSlot={<LoginLink label={ts("login")} />} />
       <main className="min-h-screen bg-[var(--sg-page)] pb-12">
-        <div className="px-6 pt-6">
-          <h2 className="text-2xl font-bold">{t("title")}</h2>
-        </div>
         <DashboardCalendar
+          title={t("title")}
           view={view}
           weeklyModel={weeklyModel}
           events={events}
@@ -91,7 +89,7 @@ function LoginLink({ label }: { label: string }) {
       href="/auth/login"
       // Opening the login page ends a demo session (middleware.ts); a prefetch must not.
       prefetch={false}
-      className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+      className="sg-press inline-flex items-center gap-2 rounded-xl border border-black/[0.13] bg-white px-3 py-1.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
     >
       {label}
     </Link>

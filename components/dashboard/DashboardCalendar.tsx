@@ -63,6 +63,8 @@ interface Props {
   selectedGrades: number[];
   gradeColors: GradeColorMap;
   canCreateEvents?: boolean;
+  /** Hide "remove from my calendar" on canceled events (guests have no account to remove it from). */
+  canDismiss?: boolean;
   /** Opens this event's dialog on first render (deep link from the smart adder). */
   initialEventId?: string;
   /** Extra creation actions (e.g. the smart adder) shown beside "new event". */
@@ -88,6 +90,7 @@ export function DashboardCalendar({
   selectedGrades,
   gradeColors,
   canCreateEvents = true,
+  canDismiss = true,
   initialEventId,
   createActions,
   exportActions,
@@ -401,7 +404,7 @@ export function DashboardCalendar({
         allowedGrades={allowedGradeOptions}
         onSave={saveSelectedEvent}
         onDelete={deleteSelectedEvent}
-        onDismiss={dismissSelectedCanceledEvent}
+        onDismiss={canDismiss ? dismissSelectedCanceledEvent : undefined}
         onClose={() => setSelectedEventId(null)}
       />
     </div>

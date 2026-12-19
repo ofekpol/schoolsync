@@ -21,8 +21,7 @@ export interface UsePublicViewerEventsArgs {
  * Keeps a school's public event list fresh: polls every 5s while the tab is
  * visible, skips the network round-trip when the signature hasn't changed,
  * and catches up immediately when the tab regains visibility after being
- * hidden. Shared by every unauthenticated public viewer surface (the full
- * 3-tab PublicViewerShell and the 2-tab ReadOnlyViewerShell).
+ * hidden. Used by PublicSchoolCalendar, which every guest surface renders.
  */
 export function usePublicViewerEvents({
   accessToken,

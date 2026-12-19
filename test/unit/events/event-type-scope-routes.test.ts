@@ -10,8 +10,9 @@ vi.mock("@/lib/auth/session", () => ({
 
 const isEventTypeAllowedMock = vi.fn();
 const getEventForEditorMock = vi.fn();
+const getEditorAllowedGradesMock = vi.fn();
 vi.mock("@/lib/events/queries", () => ({
-  getEditorAllowedGrades: async () => [7, 8, 9, 10, 11, 12],
+  getEditorAllowedGrades: (...args: unknown[]) => getEditorAllowedGradesMock(...args),
   getEditorDashboardEvents: async () => [],
   getEventForEditor: (...args: unknown[]) => getEventForEditorMock(...args),
   isEventTypeAllowed: (...args: unknown[]) => isEventTypeAllowedMock(...args),
@@ -65,6 +66,7 @@ beforeEach(() => {
   isEventTypeAllowedMock.mockResolvedValue(false);
   getEventForEditorMock.mockResolvedValue({ event: { eventTypeId: TYPE_ID }, grades: [] });
   updateDraftMock.mockResolvedValue({ status: "ok" });
+  getEditorAllowedGradesMock.mockResolvedValue([7, 8, 9, 10, 11, 12]);
 });
 
 describe("event-type scope on event write routes", () => {
@@ -98,6 +100,23 @@ describe("event-type scope on event write routes", () => {
     getEventForEditorMock.mockResolvedValue(null);
     const res = await submitEvent(request("POST"), context);
     expect(res.status).toBe(404);
+    expect(publishEventMock).not.toHaveBeenCalled();
+  });
+
+  it("POST /events rejects out-of-scope grades before creating a draft", async () => {
+    isEventTypeAllowedMock.mockResolvedValue(true);
+    getEditorAllowedGradesMock.mockResolvedValue([10]);
+    const res = await createEvent(request("POST", { eventTypeId: TYPE_ID, grades: [11] }));
+    expect(res.status).toBe(403);
+    expect(createDraftMock).not.toHaveBeenCalled();
+  });
+
+  it("submit rejects a stored draft whose grades left the editor's scope", async () => {
+    isEventTypeAllowedMock.mockResolvedValue(true);
+    getEditorAllowedGradesMock.mockResolvedValue([10]);
+    getEventForEditorMock.mockResolvedValue({ event: { eventTypeId: TYPE_ID }, grades: [11] });
+    const res = await submitEvent(request("POST"), context);
+    expect(res.status).toBe(403);
     expect(publishEventMock).not.toHaveBeenCalled();
   });
 });

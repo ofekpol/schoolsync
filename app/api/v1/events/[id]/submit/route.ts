@@ -83,7 +83,7 @@ async function handlePOST(
     }
 
     // Check the stored draft too: an empty body, or scopes narrowed after the
-    // draft was made, must not publish a type the editor may no longer use.
+    // draft was made, must not publish a type or grade the editor may no longer use.
     if (user.role !== "admin") {
       const current = await getEventForEditor(user.schoolId!, id, user.id, false);
       if (!current) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -93,6 +93,10 @@ async function handlePOST(
           { error: "scope_violation", eventTypeId: storedTypeId },
           { status: 403 },
         );
+      }
+      const storedGrades = await findDisallowedGrades(user, current.grades);
+      if (storedGrades.length > 0) {
+        return NextResponse.json({ error: "scope_violation", grades: storedGrades }, { status: 403 });
       }
     }
 

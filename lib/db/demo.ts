@@ -98,6 +98,8 @@ const SCHOOL_OWNED_TABLES = [
   "ical_subscriptions",
   "staff_event_dismissals",
   "events",
+  // After events (their series_id) and before staff_users (its created_by has no cascade).
+  "event_series",
   "event_types",
   "staff_invites",
   "pending_registrations",

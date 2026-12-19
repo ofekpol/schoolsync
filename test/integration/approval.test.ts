@@ -1,11 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { describe, it, expect, beforeAll } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { publishEvent } from "@/lib/events/approval";
-import { getRevisionsForEvent } from "@/lib/events/revisions";
 import { createDraft, updateDraft } from "@/lib/events/crud";
 import { testDb, skipIfNoTestDb, shouldSkip, testSchoolA, testSchoolB } from "./setup";
+
+/** The event's revisions, newest first. */
+async function getRevisionsForEvent(_schoolId: string, eventId: string) {
+  return testDb!.select().from(schema.eventRevisions)
+    .where(eq(schema.eventRevisions.eventId, eventId))
+    .orderBy(desc(schema.eventRevisions.createdAt));
+}
 
 async function ensureEditor(schoolId: string, email: string, role: "editor" | "admin") {
   const existing = await testDb!

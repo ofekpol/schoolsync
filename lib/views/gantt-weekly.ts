@@ -33,7 +33,7 @@ const HEBREW_DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "�
 const HEBREW_DAY_SHORTS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "שבת"];
 const MONO_DAY_NAMES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
-export interface WeeklyDay {
+interface WeeklyDay {
   date: Date;
   dayIndex: number;
   hebrewName: string;
@@ -69,7 +69,7 @@ export interface WeeklyEventBar {
   lane: number;
 }
 
-export interface WeeklyGradeRow {
+interface WeeklyGradeRow {
   grade: number;
   hebrewLabel: string;
   bars: WeeklyEventBar[];

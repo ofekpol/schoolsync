@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCalendarDateStatus } from "@/lib/views/date-status";
+import { getCalendarDateStatusDetail } from "@/lib/views/date-status";
 
 function event(
   eventTypeKey: string,
@@ -18,8 +18,8 @@ function event(
 
 describe("getCalendarDateStatus", () => {
   it("marks Friday and Saturday as faint weekends", () => {
-    expect(getCalendarDateStatus(new Date("2026-09-04T12:00:00Z"), [])).toBe("weekend");
-    expect(getCalendarDateStatus(new Date("2026-09-05T12:00:00Z"), [])).toBe("weekend");
+    expect(getCalendarDateStatusDetail(new Date("2026-09-04T12:00:00Z"), []).status).toBe("weekend");
+    expect(getCalendarDateStatusDetail(new Date("2026-09-05T12:00:00Z"), []).status).toBe("weekend");
   });
 
   it("gives an approved holiday precedence over vacation and weekend", () => {
@@ -27,30 +27,30 @@ describe("getCalendarDateStatus", () => {
       event("holiday", "2026-09-04", "2026-09-06"),
       event("vacation", "2026-09-04", "2026-09-06"),
     ];
-    expect(getCalendarDateStatus(new Date("2026-09-04T12:00:00Z"), events)).toBe("holiday");
+    expect(getCalendarDateStatusDetail(new Date("2026-09-04T12:00:00Z"), events).status).toBe("holiday");
   });
 
   it("marks custom holiday and vacation event types as closures", () => {
     expect(
-      getCalendarDateStatus(
+      getCalendarDateStatusDetail(
         new Date("2026-09-06T12:00:00Z"),
         [event("bridge-vacation", "2026-09-06", "2026-09-07")],
-      ),
+      ).status,
     ).toBe("vacation");
     expect(
-      getCalendarDateStatus(
+      getCalendarDateStatusDetail(
         new Date("2026-09-07T12:00:00Z"),
         [event("national_holiday", "2026-09-07", "2026-09-08")],
-      ),
+      ).status,
     ).toBe("holiday");
   });
 
   it("ignores cancelled closure events", () => {
     expect(
-      getCalendarDateStatus(
+      getCalendarDateStatusDetail(
         new Date("2026-09-06T12:00:00Z"),
         [event("holiday", "2026-09-06", "2026-09-07", true)],
-      ),
+      ).status,
     ).toBe("normal");
   });
 });

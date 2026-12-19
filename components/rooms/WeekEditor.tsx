@@ -36,7 +36,7 @@ function nextPeriod(periods: WeekPeriod[]): WeekPeriod {
 }
 
 /** A period is wrong when it ends before it starts, or starts before the previous one ends. */
-export function badPeriod(periods: WeekPeriod[], index: number): boolean {
+function badPeriod(periods: WeekPeriod[], index: number): boolean {
   const p = periods[index];
   if (!p.start || !p.end || p.start >= p.end) return true;
   return index > 0 && p.start < periods[index - 1].end;

@@ -16,7 +16,7 @@ const CANCELED_STYLE: CSSProperties = {
 
 const MUTED_TAB: CSSProperties = { background: "#D9D6CE", color: "#6B6A65" };
 
-export interface GradeTab {
+interface GradeTab {
   label: string;
   style: CSSProperties;
 }

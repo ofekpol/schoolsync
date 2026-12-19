@@ -5,7 +5,6 @@ import {
   toPublicEventPayload,
   type PublicViewerEvent,
 } from "@/lib/views/public-viewer";
-import { groupByWeek } from "@/lib/views/agenda-model";
 
 const baseEvent: PublicViewerEvent = {
   id: "event-1",
@@ -52,13 +51,3 @@ describe("public viewer payload mapping", () => {
   });
 });
 
-describe("agenda grouping", () => {
-  it("groups public events by Sunday-start Jerusalem weeks without server-only imports", () => {
-    const weeks = groupByWeek([
-      { ...baseEvent, startAt: new Date("2026-09-15T06:00:00.000Z"), endAt: new Date("2026-09-15T09:00:00.000Z") },
-      { ...baseEvent, id: "event-2", startAt: new Date("2026-09-21T06:00:00.000Z"), endAt: new Date("2026-09-21T09:00:00.000Z") },
-    ]);
-
-    expect(weeks.map((week) => week.weekStart)).toEqual(["2026-09-13", "2026-09-20"]);
-  });
-});

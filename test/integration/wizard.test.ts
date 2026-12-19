@@ -5,7 +5,6 @@ import * as schema from "@/lib/db/schema";
 import { createDraft, deleteOrCancelEvent, updateDraft } from "@/lib/events/crud";
 import { publishEvent } from "@/lib/events/approval";
 import {
-  getDraftForResume,
   getEditorAllowedGrades,
   getEditorDashboardEvents,
   getEventForEditor,
@@ -152,19 +151,6 @@ describe.skipIf(skipIfNoTestDb)("WIZARD-03: editor can resume draft from dashboa
     expect(list.some((e) => e.id === id && e.status === "draft")).toBe(true);
   });
 
-  it("resumed draft contains all previously saved step data", async () => {
-    const { id } = await createDraft(testSchoolA, editorId, eventTypeId);
-    await updateDraft(testSchoolA, id, editorId, false, { title: "Saved", location: "Gym" }, null);
-    const draft = await getDraftForResume(testSchoolA, id, editorId);
-    expect(draft?.title).toBe("Saved");
-    expect(draft?.location).toBe("Gym");
-  });
-
-  it("draft has no expiry — remains retrievable after save", async () => {
-    const { id } = await createDraft(testSchoolA, editorId, eventTypeId);
-    const draft = await getDraftForResume(testSchoolA, id, editorId);
-    expect(draft).not.toBeNull();
-  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

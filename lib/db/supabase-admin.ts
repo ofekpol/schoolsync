@@ -14,7 +14,7 @@ config({ override: false, quiet: true });
  */
 let _supabaseAdmin: SupabaseClient | null = null;
 
-export function getSupabaseAdmin(): SupabaseClient {
+function getSupabaseAdmin(): SupabaseClient {
   if (_supabaseAdmin) return _supabaseAdmin;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { CalendarViewToggle } from "./CalendarViewToggle";
 import { ViewSwitchStatus } from "./ViewSwitchStatus";
 
-export type DashboardView = "weekly" | "monthly";
+type DashboardView = "weekly" | "monthly";
 
 interface Props {
   title: string;

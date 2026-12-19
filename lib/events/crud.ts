@@ -210,11 +210,13 @@ export async function updateDraft(
     if (eventFields.allDay !== undefined) updateSet.allDay = eventFields.allDay;
     if (eventFields.eventTypeId !== undefined) updateSet.eventTypeId = eventFields.eventTypeId;
 
+    // Version in the WHERE: a save that raced past the check above updates nothing.
     const [updated] = await tx
       .update(events)
       .set(updateSet)
-      .where(eq(events.id, eventId))
+      .where(and(eq(events.id, eventId), eq(events.version, current.version)))
       .returning({ version: events.version });
+    if (!updated) return { status: "conflict" as const };
 
     if (current.status === "approved") {
       await tx.insert(eventRevisions).values({

@@ -22,6 +22,8 @@ export const PublicViewerEventSchema = z.object({
 
 export const PublicViewerEventsResponseSchema = z.object({
   events: z.array(PublicViewerEventSchema),
+  /** The signature these events match; the client keeps this one, not the polled one. */
+  signature: z.string(),
 });
 
 export const PublicViewerEventSignatureResponseSchema = z.object({

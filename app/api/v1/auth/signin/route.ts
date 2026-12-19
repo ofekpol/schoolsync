@@ -66,8 +66,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   if (error || !data.user) {
     if (staffUser) {
-      await incrementLoginAttempts(staffUser.id, staffUser.loginAttempts);
-      const newAttempts = staffUser.loginAttempts + 1;
+      const newAttempts = await incrementLoginAttempts(staffUser.id);
       const remaining = Math.max(0, MAX_ATTEMPTS - newAttempts);
       return NextResponse.json(
         { error: "invalid_credentials", attemptsRemaining: remaining },

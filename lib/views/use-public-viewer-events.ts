@@ -21,8 +21,7 @@ export interface UsePublicViewerEventsArgs {
  * Keeps a school's public event list fresh: polls every 5s while the tab is
  * visible, skips the network round-trip when the signature hasn't changed,
  * and catches up immediately when the tab regains visibility after being
- * hidden. Shared by every unauthenticated public viewer surface (the full
- * 3-tab PublicViewerShell and the 2-tab ReadOnlyViewerShell).
+ * hidden. Used by PublicSchoolCalendar, which every guest surface renders.
  */
 export function usePublicViewerEvents({
   accessToken,
@@ -70,12 +69,12 @@ export function usePublicViewerEvents({
   return events;
 }
 
-async function fetchEvents(accessToken: string): Promise<PublicViewerEvent[] | null> {
+async function fetchEvents(accessToken: string): Promise<{ signature: string; events: PublicViewerEvent[] } | null> {
   const response = await fetch(`/api/v1/public/${accessToken}/events`);
   if (!response.ok) return null;
   const json = await response.json().catch(() => null);
   const parsed = PublicViewerEventsResponseSchema.safeParse(json);
-  return parsed.success ? parsed.data.events : null;
+  return parsed.success ? parsed.data : null;
 }
 
 async function refreshEventsIfChanged(
@@ -88,8 +87,8 @@ async function refreshEventsIfChanged(
     return { signature: nextSignature, events: null };
   }
 
-  const events = await fetchEvents(accessToken);
-  return events ? { signature: nextSignature, events } : null;
+  // Keep the list's own signature: a cached, older list leaves the next poll still seeing a change.
+  return fetchEvents(accessToken);
 }
 
 async function fetchEventsSignature(accessToken: string): Promise<string | null> {

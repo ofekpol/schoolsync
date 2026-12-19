@@ -108,6 +108,11 @@ describe.skipIf(skipIfNoTestDb)("DEMO: deletion and cleanup", () => {
   it("deletes every row a demo owns and refuses a real school", async () => {
     if (shouldSkip()) return;
     const demo = await newDemo();
+    // A recurring event: event_series.created_by references staff_users with no cascade.
+    await testDb!.insert(schema.eventSeries).values({
+      schoolId: demo.schoolId, days: [0], intervalWeeks: 1,
+      startDate: "2026-12-01", until: "2026-12-29", createdBy: demo.staffId,
+    });
     await deleteDemoSchool(demo.schoolId);
     const { rows } = await testDb!.execute(sql`
       select table_name from information_schema.columns

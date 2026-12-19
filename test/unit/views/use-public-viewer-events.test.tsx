@@ -44,7 +44,7 @@ describe("usePublicViewerEvents", () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ signature: "2:1:later" }))
-      .mockResolvedValueOnce(jsonResponse({ events: [updated] }));
+      .mockResolvedValueOnce(jsonResponse({ events: [updated], signature: "2:1:later" }));
     vi.stubGlobal("fetch", fetchMock);
 
     const { result } = renderHook(() =>
@@ -84,5 +84,37 @@ describe("usePublicViewerEvents", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result.current).toEqual([baseEvent]);
+  });
+
+  it("refetches on the next poll when a cached, older event list comes back", async () => {
+    const updated = { ...baseEvent, title: "עודכן" };
+    const fetchMock = vi
+      .fn()
+      // Poll 1: the signature has moved on, but the CDN still serves the old list.
+      .mockResolvedValueOnce(jsonResponse({ signature: "2:1:later" }))
+      .mockResolvedValueOnce(jsonResponse({ events: [baseEvent], signature: "1:1:now" }))
+      // Poll 2: the same signature must still trigger a fetch, which is now fresh.
+      .mockResolvedValueOnce(jsonResponse({ signature: "2:1:later" }))
+      .mockResolvedValueOnce(jsonResponse({ events: [updated], signature: "2:1:later" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHook(() =>
+      usePublicViewerEvents({
+        accessToken: "demo-school",
+        initialEvents: [baseEvent],
+        initialEventsSignature: "1:1:now",
+      }),
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    expect(result.current[0]?.title).toBe(baseEvent.title);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(result.current[0]?.title).toBe("עודכן");
   });
 });

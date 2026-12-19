@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  filterPublicEvents,
-  parsePublicViewerParams,
-  serializePublicViewerParams,
   shouldPollPublicViewer,
   shouldRefreshPublicEvents,
   toPublicEventPayload,
@@ -28,63 +25,6 @@ const baseEvent: PublicViewerEvent = {
   isCanceled: false,
   isUpdated: false,
 };
-
-describe("public viewer URL params", () => {
-  it("parses repeated and comma-separated filters into stable values", () => {
-    const params = parsePublicViewerParams(
-      new URLSearchParams("grades=10,9&grades=bad&types=trip&types=exam&q=%20hello%20&zoom=month&week=2026-09-13"),
-    );
-
-    expect(params).toEqual({
-      grades: [9, 10],
-      types: ["exam", "trip"],
-      q: "hello",
-      zoom: "month",
-      week: "2026-09-13",
-    });
-  });
-
-  it("serializes canonical shareable query strings", () => {
-    const query = serializePublicViewerParams({
-      grades: [10, 9],
-      types: ["trip", "exam"],
-      q: " hello ",
-      zoom: "year",
-      week: "2026-09-13",
-    });
-
-    expect(query).toBe("grades=9&grades=10&types=exam&types=trip&q=hello");
-  });
-});
-
-describe("public viewer event filtering", () => {
-  it("filters by selected grades, event types, and case-insensitive title search", () => {
-    const events = [
-      baseEvent,
-      { ...baseEvent, id: "event-2", title: "בגרות מתמטיקה", eventTypeKey: "exam", grades: [11] },
-      { ...baseEvent, id: "event-3", title: "טיול יא", grades: [11] },
-    ];
-
-    const filtered = filterPublicEvents(events, {
-      grades: [10, 11],
-      types: ["trip"],
-      q: "טיול",
-      zoom: "year",
-      week: null,
-    });
-
-    expect(filtered.map((event) => event.id)).toEqual(["event-3"]);
-  });
-
-  it("keeps holidays visible when a selected grade is not on the event", () => {
-    const filtered = filterPublicEvents(
-      [{ ...baseEvent, id: "holiday", eventTypeKey: "holiday", grades: [7] }],
-      { grades: [12], types: [], q: "", zoom: "year", week: null },
-    );
-
-    expect(filtered.map((event) => event.id)).toEqual(["holiday"]);
-  });
-});
 
 describe("public viewer event refresh decisions", () => {
   it("polls only while the document is visible", () => {

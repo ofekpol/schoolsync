@@ -66,7 +66,7 @@ test("DEMO: a visitor tries the product in a private school", async ({ page, con
   expect(token).toMatch(/^[0-9a-f]{64}$/);
 
   await page.goto(`/${token}/agenda`);
-  await expect(page.getByText(EVENT_TITLE).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(EVENT_TITLE).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
 
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "יציאה" }).click();

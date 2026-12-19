@@ -91,7 +91,7 @@ test("MULTI: slugs open no public view or API", async ({ page, request }) => {
 
 test("MULTI: each school's link shows only its own events", async ({ page }) => {
   await page.goto(`/${secondToken}/agenda`);
-  await expect(page.getByText(SECOND_EVENT).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(SECOND_EVENT).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
 
   await page.goto(`${DEMO_SCHOOL_PATH}/agenda`);
   await expect(page.getByText(SECOND_EVENT)).toHaveCount(0);

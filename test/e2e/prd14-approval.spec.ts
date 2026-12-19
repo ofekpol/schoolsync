@@ -80,7 +80,7 @@ test("APPROVAL-PRD14: editor publishes an event, public view shows it within 5 s
     const publicPage = await publicContext.newPage();
     await expect(async () => {
       await publicPage.goto(`${DEMO_SCHOOL_PATH}/agenda?cb=${Date.now()}`);
-      await expect(publicPage.getByText(title)).toBeVisible({ timeout: 2_000 });
+      await expect(publicPage.getByText(title).filter({ visible: true }).first()).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 10_000 });
 
     const elapsedMs = Date.now() - t0;

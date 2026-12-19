@@ -210,7 +210,7 @@ test.describe("VIEWER: viewer staff account experience", () => {
     // assertion. (The Gantt renders titles inside a wide, horizontally-scrolled
     // canvas where individual labels are not reliably in-viewport.)
     await page.goto(`${DEMO_SCHOOL_PATH}/agenda`);
-    await expect(page.getByText(approvedEventTitle).first()).toBeVisible({
+    await expect(page.getByText(approvedEventTitle).filter({ visible: true }).first()).toBeVisible({
       timeout: 10_000,
     });
   });

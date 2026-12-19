@@ -2,8 +2,7 @@
  * Canonical i18n config — referenced by middleware, request handler,
  * and tests. Hebrew is the only runtime locale for now.
  */
-export const LOCALES = ["he"] as const;
-export type Locale = (typeof LOCALES)[number];
+export type Locale = "he";
 export const DEFAULT_LOCALE: Locale = "he";
 export const LOCALE_COOKIE = "NEXT_LOCALE";
 

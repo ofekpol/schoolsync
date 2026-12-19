@@ -10,7 +10,7 @@ import {
 import type { StaffUserRecord } from "@/lib/db/staff";
 import { PERMISSIONS, type Permission } from "./catalog";
 
-export { PERMISSIONS, type Permission } from "./catalog";
+export { type Permission } from "./catalog";
 
 const NONE: ReadonlySet<Permission> = new Set();
 

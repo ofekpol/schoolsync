@@ -10,9 +10,9 @@ import type { EventQuickPublishInput } from "@/lib/validations/events";
 import { publishInTx } from "./approval";
 import { insertPublishedEvent, type SchoolTx } from "./crud";
 
-export type SeriesErrorCode = "no_occurrences" | "start_not_in_days" | "out_of_range";
+type SeriesErrorCode = "no_occurrences" | "start_not_in_days" | "out_of_range";
 
-export class SeriesError extends Error {
+class SeriesError extends Error {
   constructor(readonly code: SeriesErrorCode) {
     super(code);
     this.name = "SeriesError";
@@ -32,7 +32,7 @@ async function activeYear(schoolId: string): Promise<{ start: string; end: strin
 }
 
 /** The dates of a new series starting on `startDate`; throws SeriesError when the rule is unusable. */
-export async function planSeriesDates(schoolId: string, startDate: string, rule: WeeklyRule): Promise<string[]> {
+async function planSeriesDates(schoolId: string, startDate: string, rule: WeeklyRule): Promise<string[]> {
   if (!rule.days.includes(weekdayOf(startDate))) throw new SeriesError("start_not_in_days");
   const year = await activeYear(schoolId);
   // Both ends inside the school year also caps the series at a year of dates.

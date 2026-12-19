@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ServicesSchema } from "@/lib/services";
 
 /** URL slug of a school (tenant): an internal, guessable name — never an access key. */
-export const SchoolSlugSchema = z
+const SchoolSlugSchema = z
   .string()
   .min(2)
   .max(64)

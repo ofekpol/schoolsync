@@ -3,9 +3,9 @@ import { Ban, Pencil } from "lucide-react";
 import type { WeeklyEventBar as WeeklyEventBarModel } from "@/lib/views/gantt-weekly";
 import { eventColorScheme, type EventColorScheme, type GradeColorMap } from "@/lib/grade-colors";
 
-export const LANE_H = 26;
-export const LANE_GAP = 4;
-export const ROW_PAD = 12;
+const LANE_H = 26;
+const LANE_GAP = 4;
+const ROW_PAD = 12;
 
 const CANCELED_BAR: CSSProperties = {
   background: "repeating-linear-gradient(135deg, #fee2e2 0 8px, #fecaca 8px 10px)",

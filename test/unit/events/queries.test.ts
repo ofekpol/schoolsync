@@ -11,8 +11,6 @@ vi.mock("@/lib/db/client", () => ({
 // ─── SUT ─────────────────────────────────────────────────────────────────────
 
 import {
-  getDefaultEventType,
-  getDraftForResume,
   getEditorAllowedGrades,
   getEditorDashboardEvents,
   getEventForEditor,
@@ -158,35 +156,9 @@ describe("getEventForEditor: ownership, admin bypass, grades", () => {
 // getDraftForResume
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe("getDraftForResume: returns owned draft or null", () => {
-  it("returns null when the event is not found", async () => {
-    useTx(makeTx([[]]));
-    expect(await getDraftForResume(SCHOOL, EVENT_ID, USER)).toBeNull();
-  });
-
-  it("returns the row when found", async () => {
-    const row = { id: EVENT_ID, title: "Draft trip", status: "draft" };
-    useTx(makeTx([[row]]));
-    expect(await getDraftForResume(SCHOOL, EVENT_ID, USER)).toEqual(row);
-  });
-});
-
 // ─────────────────────────────────────────────────────────────────────────────
 // getDefaultEventType
 // ─────────────────────────────────────────────────────────────────────────────
-
-describe("getDefaultEventType: returns first event type or null", () => {
-  it("returns null when the school has no event types", async () => {
-    useTx(makeTx([[]]));
-    expect(await getDefaultEventType(SCHOOL)).toBeNull();
-  });
-
-  it("returns the first event type when one exists", async () => {
-    const et = { id: "et-1" };
-    useTx(makeTx([[et]]));
-    expect(await getDefaultEventType(SCHOOL)).toEqual(et);
-  });
-});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // getEditorDashboardEvents  /  listEventTypes  (pass-through queries)

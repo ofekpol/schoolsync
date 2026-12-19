@@ -119,6 +119,17 @@ describe.skipIf(skipIfNoTestDb)("WIZARD-02: wizard autosaves draft on every step
     const result = await updateDraft(testSchoolA, id, editorId, false, { title: "v2" }, null);
     expect(result).toEqual({ status: "ok", version: 2 });
   });
+
+  it("two saves against the same version: one wins, the other gets a conflict", async () => {
+    const { id } = await createDraft(testSchoolA, editorId, eventTypeId);
+    const results = await Promise.all([
+      updateDraft(testSchoolA, id, editorId, false, { title: "tab A" }, 1),
+      updateDraft(testSchoolA, id, editorId, false, { title: "tab B" }, 1),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(["conflict", "ok"]);
+    const r = await getEventForEditor(testSchoolA, id, editorId, false);
+    expect(r?.event.version).toBe(2);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

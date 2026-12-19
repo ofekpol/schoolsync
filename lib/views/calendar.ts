@@ -48,7 +48,7 @@ export interface CalendarChip {
   isUpdated?: boolean;
 }
 
-export interface CalendarEventSegment extends CalendarChip {
+interface CalendarEventSegment extends CalendarChip {
   startColumn: number;
   endColumn: number;
   lane: number;
@@ -56,7 +56,7 @@ export interface CalendarEventSegment extends CalendarChip {
   continuesAfter: boolean;
 }
 
-export interface CalendarDay {
+interface CalendarDay {
   /** YYYY-MM-DD (Asia/Jerusalem-local). */
   date: string;
   dayOfMonth: number;
@@ -67,7 +67,7 @@ export interface CalendarDay {
   events: CalendarChip[];
 }
 
-export interface CalendarWeek {
+interface CalendarWeek {
   days: (CalendarDay | null)[];
   segments: CalendarEventSegment[];
   laneCount: number;

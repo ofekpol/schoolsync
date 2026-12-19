@@ -7,7 +7,7 @@ export interface WeekPeriod {
   start: string; // "HH:MM"
   end: string;
 }
-export interface WeekDay {
+interface WeekDay {
   day: number;
   periods: WeekPeriod[];
 }

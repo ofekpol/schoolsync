@@ -176,24 +176,6 @@ export async function getEventForEditor(
   return result;
 }
 
-/**
- * Returns the lowest-sortOrder event_type for the school, or null if none exist.
- * Used by the wizard entry page to pick a default event type without raw
- * schema imports outside lib/.
- */
-export async function getDefaultEventType(
-  schoolId: string,
-): Promise<{ id: string } | null> {
-  const [row] = await withSchool(schoolId, (tx) =>
-    tx
-      .select({ id: eventTypes.id })
-      .from(eventTypes)
-      .orderBy(asc(eventTypes.sortOrder))
-      .limit(1),
-  );
-  return row ?? null;
-}
-
 export interface EventTypeListItem {
   id: string;
   key: string;
@@ -227,27 +209,3 @@ export async function listEventTypes(
   );
 }
 
-/**
- * Returns the calling editor's draft row by id, or null when not owned or not found.
- * Excludes soft-deleted rows.
- */
-export async function getDraftForResume(
-  schoolId: string,
-  eventId: string,
-  staffUserId: string,
-): Promise<Record<string, unknown> | null> {
-  const [row] = await withSchool(schoolId, (tx) =>
-    tx
-      .select()
-      .from(events)
-      .where(
-        and(
-          eq(events.id, eventId),
-          eq(events.createdBy, staffUserId),
-          isNull(events.deletedAt),
-        ),
-      )
-      .limit(1),
-  );
-  return (row as Record<string, unknown>) ?? null;
-}

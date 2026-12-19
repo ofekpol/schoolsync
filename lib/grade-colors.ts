@@ -47,7 +47,7 @@ export const GRADE_COLOR_OPTIONS = [
   "#F0D2F5",
 ] as const;
 
-export type GradeColorOption = (typeof GRADE_COLOR_OPTIONS)[number];
+type GradeColorOption = (typeof GRADE_COLOR_OPTIONS)[number];
 
 const SWATCHES: Record<GradeColorOption, GradeSwatch> = {
   "#CFE3FA": { fill: "#CFE3FA", accent: "#3D7CC9", ink: "#133A66" },
@@ -89,7 +89,7 @@ export const DIMMED_EVENT_COLORS = { fill: "#EFEDE7", text: "#8A8984" } as const
 
 export type GradeColorMap = Record<number, string>;
 
-export type EventColorKind = "single" | "multi" | "school";
+type EventColorKind = "single" | "multi" | "school";
 
 export interface EventColorScheme {
   kind: EventColorKind;

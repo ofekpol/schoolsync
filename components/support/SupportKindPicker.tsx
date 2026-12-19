@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Bug, Lightbulb, MessageCircleQuestion, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const SUPPORT_KINDS = ["bug", "question", "idea"] as const;
+const SUPPORT_KINDS = ["bug", "question", "idea"] as const;
 export type SupportKind = (typeof SUPPORT_KINDS)[number];
 
 /** Icon + tint per kind, so the choice reads by shape as well as color. */

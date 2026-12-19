@@ -20,7 +20,7 @@ const KNOWN = new Set([
 ]);
 
 /** The `rooms.errors` key for an API error code; anything unknown is `generic`. */
-export function roomsErrorKey(code: string | undefined): string {
+function roomsErrorKey(code: string | undefined): string {
   return code && KNOWN.has(code) ? code : "generic";
 }
 

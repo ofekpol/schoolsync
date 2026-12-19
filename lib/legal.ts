@@ -1,5 +1,5 @@
 /** Marks a fact the founders still need to supply. Search for it before going live. */
-export const LEGAL_PLACEHOLDER = "[להשלמה]";
+const LEGAL_PLACEHOLDER = "[להשלמה]";
 
 /**
  * Facts shown on /privacy, /accessibility and the support path. Same owner as

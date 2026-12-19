@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { GradeSchema } from "@/lib/validations/grade";
 
-export const PublicViewerEventSchema = z.object({
+const PublicViewerEventSchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
   startAt: z.string().datetime(),

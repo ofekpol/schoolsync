@@ -32,13 +32,6 @@ const dateFormatter = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-export function getCalendarDateStatus(
-  date: Date,
-  events: CalendarStatusEvent[],
-): CalendarDateStatus {
-  return getCalendarDateStatusDetail(date, events).status;
-}
-
 export function getCalendarDateStatusDetail(
   date: Date,
   events: CalendarStatusEvent[],

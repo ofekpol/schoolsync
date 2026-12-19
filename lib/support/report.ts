@@ -6,10 +6,10 @@ import { getSchoolById } from "@/lib/db/schools";
 import { createSupportIssue } from "./github";
 
 export const SUPPORT_KINDS = ["bug", "question", "idea"] as const;
-export type SupportKind = (typeof SUPPORT_KINDS)[number];
+type SupportKind = (typeof SUPPORT_KINDS)[number];
 
 /** Per-staff reports per rolling 24 h; stops a stuck form or abuse from flooding the inbox. */
-export const SUPPORT_DAILY_LIMIT = 10;
+const SUPPORT_DAILY_LIMIT = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TITLE_CHARS = 70;
 

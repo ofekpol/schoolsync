@@ -38,7 +38,7 @@ export const CategoryOrderSchema = z.object({
   ids: z.array(z.string().uuid()).max(MAX_CATEGORIES),
 });
 
-export const ProfileOptionSchema = z.object({
+const ProfileOptionSchema = z.object({
   id: z.string().uuid(),
   label: z.string(),
   sortOrder: z.number().int(),

@@ -1,5 +1,5 @@
 /** Fixed Hebrew reply for anything outside the school's calendar and data. */
-export const CHAT_REFUSAL_HE = "אני יכול לעזור רק בשאלות על האירועים והנתונים של בית הספר.";
+const CHAT_REFUSAL_HE = "אני יכול לעזור רק בשאלות על האירועים והנתונים של בית הספר.";
 
 export function buildChatSystemPrompt(ctx: { schoolName: string; today: string }): string {
   return `You are the calendar assistant for staff of the school "${ctx.schoolName}".

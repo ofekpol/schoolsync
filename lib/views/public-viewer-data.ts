@@ -8,7 +8,7 @@ import { getAgendaForSchool, getAgendaSignatureForSchool } from "@/lib/views/age
 import { toPublicEventPayload, type PublicViewerEvent } from "@/lib/views/public-viewer";
 import { buildCalendarRangeFromEvents } from "@/lib/views/date-range";
 
-export interface PublicViewerEventType {
+interface PublicViewerEventType {
   id: string;
   key: string;
   labelHe: string;

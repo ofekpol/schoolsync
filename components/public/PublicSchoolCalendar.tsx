@@ -89,6 +89,8 @@ function LoginLink({ label }: { label: string }) {
   return (
     <Link
       href="/auth/login"
+      // Opening the login page ends a demo session (middleware.ts); a prefetch must not.
+      prefetch={false}
       className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
     >
       {label}

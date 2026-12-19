@@ -34,7 +34,7 @@ export function SchoolLinkRequired() {
         </div>
         <div className="border-t pt-4 text-center text-sm text-muted-foreground">
           {t("staffPrompt")}{" "}
-          <Link href="/auth/login" className="font-medium text-primary underline-offset-4 hover:underline">
+          <Link href="/auth/login" prefetch={false} className="font-medium text-primary underline-offset-4 hover:underline">
             {t("staffLogin")}
           </Link>
         </div>

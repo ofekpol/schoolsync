@@ -67,6 +67,9 @@ test("DEMO: a visitor tries the product in a private school", async ({ page, con
 
   await page.goto(`/${token}/agenda`);
   await expect(page.getByText(EVENT_TITLE).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+  // The guest page must not end the demo (its login link once did, by prefetching /auth/login).
+  await page.waitForLoadState("networkidle");
+  expect((await context.cookies()).some((c) => c.name === DEMO_COOKIE)).toBe(true);
 
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "יציאה" }).click();

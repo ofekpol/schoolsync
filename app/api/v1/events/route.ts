@@ -14,6 +14,7 @@ import { withDemoLimits } from "@/lib/auth/demo-guard";
 import { thrownResponseToJson } from "@/lib/auth/thrown-response";
 import { planSeriesOrResponse, publishEventSeries } from "@/lib/events/series";
 import { RecurrenceSchema } from "@/lib/validations/recurrence";
+import { invalidatePublicViewerCache } from "@/lib/views/public-viewer-data";
 
 const CreateBodySchema = EventDraftSchema.extend({
   eventTypeId: z.string().uuid(),
@@ -100,6 +101,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     } catch (e) {
       return thrownResponseToJson(e);
     }
+    invalidatePublicViewerCache(user.schoolSlug);
     return NextResponse.json({ id: draft.id, status: "approved", seriesId: series?.seriesId ?? null }, { status: 201 });
   }
 

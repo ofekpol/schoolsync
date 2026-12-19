@@ -98,12 +98,13 @@ describe("POST /api/v1/auth/signin", () => {
       lockedUntil: null,
     });
     signInMock.mockResolvedValue({ data: { user: null }, error: { message: "Invalid login credentials" } });
+    incrementLoginAttemptsMock.mockResolvedValue(3);
 
     const res = await POST(makeRequest({ email: "a@b.com", password: "wrongpass" }));
     expect(res.status).toBe(401);
     const body = await res.json();
     expect(body.error).toBe("invalid_credentials");
-    expect(body.attemptsRemaining).toBe(7); // 10 - (2+1)
+    expect(body.attemptsRemaining).toBe(7); // 10 - 3 (count from the DB)
   });
 
   it("sends a banned user to the deactivated page without counting a failed attempt", async () => {

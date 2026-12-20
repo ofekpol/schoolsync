@@ -27,7 +27,7 @@ export async function ProfileIdentity({ user, schoolName }: { user: StaffUserRec
           <bdi>{user.email}</bdi>
         </p>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--sg-ink-mute)]">
-          <span className="rounded-full bg-[var(--sg-studio-violet-soft)] px-2.5 py-0.5 text-xs font-semibold text-violet-800">
+          <span className="rounded-full bg-[var(--sg-studio-blue-soft)] px-2.5 py-0.5 text-xs font-semibold text-blue-800">
             {t(ROLE_KEY[user.role])}
           </span>
           {schoolName && <span className="truncate">{schoolName}</span>}

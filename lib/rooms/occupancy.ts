@@ -8,7 +8,7 @@ import { jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import { buildDay, type DayFilter, type DayInput, type DayView } from "./day";
 import { dayOfDate, readWeek, type Tx } from "./week";
 
-export type { Cell, DayFilter, DayView } from "./day";
+export type { DayFilter, DayView } from "./day";
 
 /** The active year's weekly slots on the date's weekday, each with whether it was freed that date. */
 async function readSlots(

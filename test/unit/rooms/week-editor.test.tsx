@@ -42,3 +42,16 @@ describe("WeekEditor", () => {
     expect(flagged.map((input) => (input as HTMLInputElement).value)).toEqual(["08:30", "09:35"]);
   });
 });
+
+describe("parseTime24", () => {
+  it("reads short and loose input as 24-hour time", async () => {
+    const { parseTime24 } = await import("@/components/rooms/TimeField24");
+    expect(parseTime24("8")).toBe("08:00");
+    expect(parseTime24("830")).toBe("08:30");
+    expect(parseTime24("1400")).toBe("14:00");
+    expect(parseTime24("8:5")).toBe("08:05");
+    expect(parseTime24("14.15")).toBe("14:15");
+    expect(parseTime24("24:00")).toBeNull();
+    expect(parseTime24("2pm")).toBeNull();
+  });
+});

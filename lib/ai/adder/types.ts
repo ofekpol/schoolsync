@@ -9,7 +9,7 @@ const nullableInt = z.number().int().nullable();
 const nullableTime = z.string().nullable();
 
 /** One event as the model reads it from the text — raw parts, nothing inferred. */
-export const ExtractedEventSchema = z.object({
+const ExtractedEventSchema = z.object({
   title: z.string(),
   startDay: nullableInt,
   startMonth: nullableInt,

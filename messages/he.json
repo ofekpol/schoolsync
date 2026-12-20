@@ -43,7 +43,8 @@
     "gantt": "גאנט",
     "agenda": "סדר יום",
     "calendar": "לוח שנה",
-    "platform": "בתי ספר"
+    "platform": "בתי ספר",
+    "viewSwitch": "תצוגה"
   },
   "grades": {
     "label_7": "ז",
@@ -145,6 +146,7 @@
       "inviteCopied": "ההזמנה הועתקה",
       "duplicateEmail": "כתובת אימייל קיימת",
       "createError": "שגיאת יצירה",
+      "lastAdminError": "לא ניתן להסיר את המנהל/ת האחרון/ה בבית הספר. יש למנות מנהל/ת נוסף/ת קודם.",
       "staffCreated": "המשתמש נוצר",
       "temporaryPassword": "סיסמה זמנית",
       "tempPasswordWarning": "הסיסמה מוצגת פעם אחת בלבד. יש להעתיק אותה עכשיו ולמסור אותה ל-{email} ישירות — היא לא תוצג שוב.",
@@ -359,7 +361,7 @@
   "dashboard": {
     "title": "לוח שנה",
     "newEvent": "אירוע חדש",
-    "empty": "אין אירועים עדיין. לחץ על \"אירוע חדש\" כדי להתחיל.",
+    "empty": "אין אירועים עדיין. אפשר ליצור את הראשון בכפתור \"אירוע חדש\".",
     "resume": "המשך",
     "edit": "ערוך",
     "save": "שמור",
@@ -386,7 +388,12 @@
       "canceled": "מבוטל"
     },
     "gradeSelectionHint": "אפשר לבחור שכבה אחת או יותר",
-    "clearGradeSelection": "נקה בחירה"
+    "clearGradeSelection": "נקה בחירה",
+    "viewLabel": "תצוגת לוח",
+    "confirmDelete": "כן, לבטל את האירוע",
+    "confirmDismiss": "כן, למחוק אצלי",
+    "keepEvent": "לא, להשאיר",
+    "close": "סגור"
   },
   "agenda": {
     "subtitle": "סדר יום בית-ספרי",
@@ -406,7 +413,8 @@
       "gradesLabel": "סינון לפי שכבה",
       "typesLabel": "סינון לפי סוג",
       "apply": "החל",
-      "clear": "נקה"
+      "clear": "נקה",
+      "showAll": "הצגת הכל"
     }
   },
   "export": {
@@ -497,7 +505,8 @@
       "tipFullLink": "פתחו את הקישור המלא כפי שהתקבל — קישור חלקי או מועתק בטעות לא ייפתח.",
       "staffPrompt": "אנשי צוות?",
       "staffLogin": "התחברו למערכת"
-    }
+    },
+    "viewSwitch": "תצוגה"
   },
   "profile": {
     "title": "הפרופיל שלי",

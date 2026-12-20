@@ -14,6 +14,7 @@ import { withDemoLimits } from "@/lib/auth/demo-guard";
 import { thrownResponseToJson } from "@/lib/auth/thrown-response";
 import { planSeriesOrResponse, publishEventSeries } from "@/lib/events/series";
 import { RecurrenceSchema } from "@/lib/validations/recurrence";
+import { invalidatePublicViewerCache } from "@/lib/views/public-viewer-data";
 
 const CreateBodySchema = EventDraftSchema.extend({
   eventTypeId: z.string().uuid(),
@@ -59,6 +60,15 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
   if (!(await isEventTypeAllowed(user, eventTypeId))) {
     return NextResponse.json({ error: "scope_violation", eventTypeId }, { status: 403 });
   }
+  // Before createDraft: a rejected request must not leave an empty draft behind.
+  const disallowedGrades = await findDisallowedGrades(user, draftFields.grades);
+  if (disallowedGrades.length > 0) {
+    return NextResponse.json(
+      { error: "scope_violation", grades: disallowedGrades },
+      { status: 403 },
+    );
+  }
+
   if (recurrence && !publish) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const seriesDates = recurrence ? await planSeriesOrResponse(user.schoolId!, draftFields.startAt, recurrence) : null;
   if (seriesDates instanceof NextResponse) return seriesDates;
@@ -68,14 +78,6 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
   const hasDraftFields = Object.keys(draftFields).length > 0;
   if (!hasDraftFields && !publish) {
     return NextResponse.json(draft, { status: 201 });
-  }
-
-  const disallowedGrades = await findDisallowedGrades(user, draftFields.grades);
-  if (disallowedGrades.length > 0) {
-    return NextResponse.json(
-      { error: "scope_violation", grades: disallowedGrades },
-      { status: 403 },
-    );
   }
 
   if (hasDraftFields) {
@@ -100,6 +102,7 @@ async function handlePOST(request: NextRequest): Promise<NextResponse> {
     } catch (e) {
       return thrownResponseToJson(e);
     }
+    invalidatePublicViewerCache(user.schoolSlug);
     return NextResponse.json({ id: draft.id, status: "approved", seriesId: series?.seriesId ?? null }, { status: 201 });
   }
 

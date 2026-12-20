@@ -110,7 +110,7 @@ describe("public viewer data cache", () => {
     expect(getAgendaSignatureForSchoolMock).toHaveBeenCalledWith("school-1", {});
   });
 
-  it("loads the event endpoint payload without loading the full viewer data", async () => {
+  it("loads the event endpoint payload with its signature, without the full viewer data", async () => {
     resolveSchoolMock.mockResolvedValue({ id: "school-1", slug: "school-a" });
     getAgendaForSchoolMock.mockResolvedValue([{
       id: "event-1",
@@ -131,11 +131,13 @@ describe("public viewer data cache", () => {
       isUpdated: false,
     }]);
 
-    const events = await loadPublicViewerEvents("school-a");
+    getAgendaSignatureForSchoolMock.mockResolvedValue("1:1:2035-08-15T07:00:00.000Z");
 
-    expect(events).toHaveLength(1);
+    const snapshot = await loadPublicViewerEvents("school-a");
+
+    expect(snapshot?.events).toHaveLength(1);
+    expect(snapshot?.signature).toBe("1:1:2035-08-15T07:00:00.000Z");
     expect(listEventTypesMock).not.toHaveBeenCalled();
-    expect(getAgendaSignatureForSchoolMock).not.toHaveBeenCalled();
     expect(getAgendaForSchoolMock).toHaveBeenCalledWith("school-1", {});
   });
 });

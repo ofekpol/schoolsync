@@ -3,7 +3,7 @@ import { EventQuickPublishSchema, type EventQuickPublishInput } from "@/lib/vali
 import { csvCell, parseCsv } from "./csv";
 import { SCHOOL_GRADES } from "@/lib/grades";
 
-export const IMPORT_MAX_ROWS = 500;
+const IMPORT_MAX_ROWS = 500;
 const ALL_GRADES: number[] = [...SCHOOL_GRADES];
 
 /** Template header order; the first row of an upload must match it (any column order is not supported). */
@@ -31,7 +31,7 @@ export function importTemplateCsv(): string {
   return `﻿${lines.join("\r\n")}\r\n`;
 }
 
-export type ImportErrorCode =
+type ImportErrorCode =
   | "bad_header"
   | "too_many_rows"
   | "missing_title"
@@ -42,7 +42,7 @@ export type ImportErrorCode =
   | "end_before_start"
   | "invalid";
 
-export interface ImportRow {
+interface ImportRow {
   /** 1-based line number in the file (the header is line 1). */
   line: number;
   title: string;

@@ -18,17 +18,17 @@ const MAX_RESULTS = 50;
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("YYYY-MM-DD");
 const RangeSchema = z.object({ fromDate: isoDate, toDate: isoDate });
 
-export const SearchInputSchema = RangeSchema.extend({
+const SearchInputSchema = RangeSchema.extend({
   grades: z.array(GradeSchema).optional().describe("7=ז … 12=יב"),
   typeKeys: z.array(z.string()).optional().describe("event type keys from listEventTypes"),
   query: z.string().max(100).optional().describe("text to match in the event title"),
 });
-export const CountInputSchema = RangeSchema.extend({ groupBy: z.enum(["type", "grade", "month"]) });
+const CountInputSchema = RangeSchema.extend({ groupBy: z.enum(["type", "grade", "month"]) });
 
 type SearchInput = z.infer<typeof SearchInputSchema>;
 type CountInput = z.infer<typeof CountInputSchema>;
 
-export interface ChatEvent {
+interface ChatEvent {
   title: string;
   start: string;
   end: string;

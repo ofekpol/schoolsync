@@ -61,9 +61,6 @@ export function GanttWeeklyMobileList({
                 {day.hebrewName}
               </span>
             </span>
-            <span className="font-[var(--sg-font-mono)] text-[11px] tracking-wide text-[var(--sg-ink-mute)]">
-              {day.monoName}
-            </span>
           </button>
           <div className="mt-3 space-y-2">
             {events.length === 0 ? (

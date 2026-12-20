@@ -8,8 +8,8 @@ import { insertDemoAcademicYear, insertDemoEvents } from "./demo-content";
 import type { StaffUserRecord } from "./staff";
 
 /** Public demo sandbox (docs/superpowers/specs/2026-11-09-demo-sandbox-design.md). */
-export const DEMO_TTL_MS = 24 * 60 * 60 * 1000;
-export const DEMO_PER_IP_PER_HOUR = 3;
+const DEMO_TTL_MS = 24 * 60 * 60 * 1000;
+const DEMO_PER_IP_PER_HOUR = 3;
 export const DEMO_GLOBAL_PER_DAY = 100;
 const DEFAULT_DB_SIZE_LIMIT_MB = 350;
 export const DEMO_CLEANUP_BATCH = 20;
@@ -98,6 +98,8 @@ const SCHOOL_OWNED_TABLES = [
   "ical_subscriptions",
   "staff_event_dismissals",
   "events",
+  // After events (their series_id) and before staff_users (its created_by has no cascade).
+  "event_series",
   "event_types",
   "staff_invites",
   "pending_registrations",

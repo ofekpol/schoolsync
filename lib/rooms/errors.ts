@@ -45,7 +45,7 @@ export class RoomsError extends Error {
   }
 }
 
-export function roomsErrorResponse(error: unknown): NextResponse | null {
+function roomsErrorResponse(error: unknown): NextResponse | null {
   if (!(error instanceof RoomsError)) return null;
   const body = error.details ? { error: error.code, details: error.details } : { error: error.code };
   return NextResponse.json(body, { status: STATUS[error.code] });

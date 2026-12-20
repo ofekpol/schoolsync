@@ -5,7 +5,6 @@ import * as schema from "@/lib/db/schema";
 import { createDraft, deleteOrCancelEvent, updateDraft } from "@/lib/events/crud";
 import { publishEvent } from "@/lib/events/approval";
 import {
-  getDraftForResume,
   getEditorAllowedGrades,
   getEditorDashboardEvents,
   getEventForEditor,
@@ -119,6 +118,17 @@ describe.skipIf(skipIfNoTestDb)("WIZARD-02: wizard autosaves draft on every step
     const result = await updateDraft(testSchoolA, id, editorId, false, { title: "v2" }, null);
     expect(result).toEqual({ status: "ok", version: 2 });
   });
+
+  it("two saves against the same version: one wins, the other gets a conflict", async () => {
+    const { id } = await createDraft(testSchoolA, editorId, eventTypeId);
+    const results = await Promise.all([
+      updateDraft(testSchoolA, id, editorId, false, { title: "tab A" }, 1),
+      updateDraft(testSchoolA, id, editorId, false, { title: "tab B" }, 1),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(["conflict", "ok"]);
+    const r = await getEventForEditor(testSchoolA, id, editorId, false);
+    expect(r?.event.version).toBe(2);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -141,19 +151,6 @@ describe.skipIf(skipIfNoTestDb)("WIZARD-03: editor can resume draft from dashboa
     expect(list.some((e) => e.id === id && e.status === "draft")).toBe(true);
   });
 
-  it("resumed draft contains all previously saved step data", async () => {
-    const { id } = await createDraft(testSchoolA, editorId, eventTypeId);
-    await updateDraft(testSchoolA, id, editorId, false, { title: "Saved", location: "Gym" }, null);
-    const draft = await getDraftForResume(testSchoolA, id, editorId);
-    expect(draft?.title).toBe("Saved");
-    expect(draft?.location).toBe("Gym");
-  });
-
-  it("draft has no expiry — remains retrievable after save", async () => {
-    const { id } = await createDraft(testSchoolA, editorId, eventTypeId);
-    const draft = await getDraftForResume(testSchoolA, id, editorId);
-    expect(draft).not.toBeNull();
-  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

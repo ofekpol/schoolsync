@@ -8,7 +8,7 @@ import { getAgendaForSchool, getAgendaSignatureForSchool } from "@/lib/views/age
 import { toPublicEventPayload, type PublicViewerEvent } from "@/lib/views/public-viewer";
 import { buildCalendarRangeFromEvents } from "@/lib/views/date-range";
 
-export interface PublicViewerEventType {
+interface PublicViewerEventType {
   id: string;
   key: string;
   labelHe: string;
@@ -76,12 +76,25 @@ async function loadPublicViewerDataForSchool(school: PublicSchoolRecord): Promis
   };
 }
 
-export async function loadPublicViewerEvents(accessToken: unknown): Promise<PublicViewerEvent[] | null> {
+export interface PublicViewerEventsSnapshot {
+  events: PublicViewerEvent[];
+  signature: string;
+}
+
+/**
+ * Events with the signature they match. The signature is read first, so the events are at
+ * least that new; a list served from a cache can then never pass for a newer signature.
+ */
+export async function loadPublicViewerEvents(accessToken: unknown): Promise<PublicViewerEventsSnapshot | null> {
   const school = await resolveGanttSchoolFromParam(accessToken);
   if (!school) return null;
   return unstable_cache(
-    async () => (await getAgendaForSchool(school.id, {})).map(toPublicEventPayload),
-    ["public-viewer-events", school.slug],
+    async () => {
+      const signature = await getAgendaSignatureForSchool(school.id, {});
+      const events = (await getAgendaForSchool(school.id, {})).map(toPublicEventPayload);
+      return { events, signature };
+    },
+    ["public-viewer-events-v2", school.slug],
     { revalidate: 5, tags: [getPublicViewerCacheTag(school.slug)] },
   )();
 }

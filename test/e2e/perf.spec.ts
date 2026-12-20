@@ -14,7 +14,7 @@ test.skip(
   "PERF_ENABLED + DATABASE_URL required",
 );
 
-test("PERF: demo-school Gantt paints under 2 s with 1k events", async ({ page }) => {
+test("PERF: demo-school calendar paints under 2 s with 1k events", async ({ page }) => {
   const t0 = Date.now();
   await page.goto(DEMO_SCHOOL_PATH, { waitUntil: "domcontentloaded" });
   // Wait for at least one event bar to appear — that's the first paint
@@ -28,21 +28,15 @@ test("PERF: demo-school Gantt paints under 2 s with 1k events", async ({ page })
   expect(elapsed).toBeLessThan(2_000);
 });
 
-test("PERF: public filter click responds under 250 ms", async ({ page }) => {
+test("PERF: public grade click responds under 250 ms", async ({ page }) => {
   // Clicks before hydration do nothing, which would measure load time rather than the interaction.
-  await page.goto(`${DEMO_SCHOOL_PATH}/agenda`, { waitUntil: "networkidle" });
+  await page.goto(DEMO_SCHOOL_PATH, { waitUntil: "networkidle" });
   const elapsed = await page.evaluate(async () => {
-    const button = Array.from(document.querySelectorAll("button")).find(
-      (item) => item.textContent?.trim() === "י" && item.getAttribute("aria-pressed") !== null,
-    );
+    const button = document.querySelector<HTMLButtonElement>('button[aria-label="סמן שכבה י"]');
     if (!button) throw new Error("grade filter missing");
-    if (button.getAttribute("aria-pressed") === "false") {
-      (button as HTMLButtonElement).click();
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    }
     const t0 = performance.now();
-    (button as HTMLButtonElement).click();
-    while (performance.now() - t0 < 1_000 && button.getAttribute("aria-pressed") !== "false") {
+    button.click();
+    while (performance.now() - t0 < 1_000 && button.getAttribute("aria-pressed") !== "true") {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     return performance.now() - t0;
@@ -50,23 +44,21 @@ test("PERF: public filter click responds under 250 ms", async ({ page }) => {
   expect(elapsed).toBeLessThan(250);
 });
 
-test("PERF: public tab switch displays from local data under 500 ms", async ({ page }) => {
-  // Clicks before hydration do nothing, which would measure load time rather than the interaction.
-  await page.goto(`${DEMO_SCHOOL_PATH}/agenda`, { waitUntil: "networkidle" });
+test("PERF: public view switch displays from local data under 500 ms", async ({ page }) => {
+  await page.goto(DEMO_SCHOOL_PATH, { waitUntil: "networkidle" });
   const elapsed = await page.evaluate(async () => {
     const button = Array.from(document.querySelectorAll("button")).find(
-      (item) => item.textContent?.trim() === "גאנט" && item.getAttribute("aria-pressed") !== null,
+      (item) => item.textContent?.trim() === "תצוגה שבועית",
     );
-    if (!button) throw new Error("gantt tab missing");
+    if (!button) throw new Error("weekly toggle missing");
     const t0 = performance.now();
-    (button as HTMLButtonElement).click();
+    button.click();
     while (performance.now() - t0 < 1_000 && button.getAttribute("aria-pressed") !== "true") {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     return performance.now() - t0;
   });
-  await expect(page).toHaveURL(new RegExp(`${DEMO_SCHOOL_PATH}([?]|$)`));
-  await expect(page.getByRole("button", { name: "גאנט" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "תצוגה שבועית" })).toHaveAttribute("aria-pressed", "true");
   expect(elapsed).toBeLessThan(500);
 });
 

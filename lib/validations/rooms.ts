@@ -1,12 +1,11 @@
 import { z } from "zod";
-import { TIME_OF_DAY_RE } from "@/lib/datetime";
 import { MAX_PERIODS_PER_DAY } from "@/lib/rooms/week-schema";
 import { RecurrenceSchema } from "@/lib/validations/recurrence";
 
-export const MAX_ROOM_NAME = 60;
-export const MAX_SLOT_LABEL = 60;
-export const MAX_BOOKING_NOTE = 200;
-export const MAX_ROOMS = 200;
+const MAX_ROOM_NAME = 60;
+const MAX_SLOT_LABEL = 60;
+const MAX_BOOKING_NOTE = 200;
+const MAX_ROOMS = 200;
 
 export const RoomIdSchema = z.string().uuid();
 export const DateSchema = z
@@ -18,8 +17,7 @@ export const DateSchema = z
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === d;
   });
 export const PeriodSchema = z.number().int().min(1).max(MAX_PERIODS_PER_DAY);
-export const DaySchema = z.number().int().min(0).max(6);
-export const TimeSchema = z.string().regex(TIME_OF_DAY_RE);
+const DaySchema = z.number().int().min(0).max(6);
 
 export const RoomNameInputSchema = z.object({ name: z.string().trim().min(1).max(MAX_ROOM_NAME) });
 export const RoomOrderSchema = z.object({ ids: z.array(RoomIdSchema).max(MAX_ROOMS) });
@@ -82,7 +80,7 @@ export const SeriesRuleSchema = z.object({
   until: z.string(),
 });
 
-export const MyBookingSchema = z.object({
+const MyBookingSchema = z.object({
   groupId: z.string().uuid(),
   seriesId: z.string().uuid().nullable(),
   roomId: z.string().uuid(),

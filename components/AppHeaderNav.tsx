@@ -48,10 +48,11 @@ export function AppHeaderNav({
             onClick={() => {
               if (!active) startRouteProgress();
             }}
-            className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
+            aria-current={active ? "page" : undefined}
+            className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
               active
-                ? "bg-blue-600 text-white"
-                : "text-neutral-700 hover:bg-neutral-100"
+                ? "bg-[var(--sg-studio-blue-soft)] font-semibold text-[var(--sg-accent-ink)]"
+                : "text-neutral-700 hover:bg-black/[0.04]"
             }`}
           >
             {link.label}

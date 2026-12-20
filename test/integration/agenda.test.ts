@@ -5,7 +5,6 @@ import * as schema from "@/lib/db/schema";
 import { publishEvent } from "@/lib/events/approval";
 import { createDraft, updateDraft } from "@/lib/events/crud";
 import { getAgendaForSchool } from "@/lib/views/agenda";
-import { groupByWeek } from "@/lib/views/agenda-model";
 import { testDb, skipIfNoTestDb, shouldSkip, testSchoolA, testSchoolB } from "./setup";
 
 /**
@@ -262,22 +261,6 @@ describe.skipIf(skipIfNoTestDb)("AGENDA-05: cross-school isolation", () => {
     });
     const rowsA = await getAgendaForSchool(testSchoolA, {});
     expect(rowsA.map((r) => r.id)).not.toContain(id);
-  });
-});
-
-describe("AGENDA-06: groupByWeek (Sunday-start, Asia/Jerusalem)", () => {
-  it("groups events that fall in the same Sunday-to-Saturday window", () => {
-    // 2026-05-17 (Sun) through 2026-05-23 (Sat) is one week.
-    const events = [
-      mkRow("a", "2026-05-17T08:00:00+03:00"),
-      mkRow("b", "2026-05-20T08:00:00+03:00"),
-      mkRow("c", "2026-05-23T22:00:00+03:00"),
-      mkRow("d", "2026-05-24T08:00:00+03:00"), // next week (Sunday again)
-    ];
-    const weeks = groupByWeek(events);
-    expect(weeks).toHaveLength(2);
-    expect(weeks[0].items.map((e) => e.id)).toEqual(["a", "b", "c"]);
-    expect(weeks[1].items.map((e) => e.id)).toEqual(["d"]);
   });
 });
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getStaffUser } from "@/lib/auth/session";
@@ -104,12 +105,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   return (
     <main className="pb-12">
-      <div className="px-6 pt-6">
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
-      </div>
-
       {school && (
         <DashboardCalendar
+          title={t("title")}
           view={view}
           weeklyModel={weeklyModel}
           events={serializedEvents}
@@ -138,23 +136,30 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         />
       )}
 
-      <section className="mt-10 px-6">
-        <details>
-          <summary className="mb-3 cursor-pointer text-base font-semibold">
-            {t("myDrafts")} ({myEvents.length})
+      <section className="mt-8 px-6">
+        <details className="group sg-card rounded-2xl">
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-5 py-4 text-base font-semibold text-[var(--sg-ink)] [&::-webkit-details-marker]:hidden">
+            <ChevronDown
+              className="size-4 text-[var(--sg-ink-soft)] transition-transform duration-200 group-open:rotate-180"
+              aria-hidden="true"
+            />
+            {t("myDrafts")}
+            <span className="rounded-full bg-[var(--sg-studio-blue-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--sg-accent-ink)] tabular-nums">
+              {myEvents.length}
+            </span>
           </summary>
           {myEvents.length === 0 ? (
-            <p className="mt-3 text-neutral-500">{t("empty")}</p>
+            <p className="px-5 pb-5 text-sm text-[var(--sg-ink-mute)]">{t("empty")}</p>
           ) : (
-            <ul className="mt-3 space-y-3">
+            <ul className="divide-y divide-black/[0.06] border-t border-black/[0.06] px-2 pb-2">
               {myEvents.map((event) => (
                 <li
                   key={event.id}
-                  className="flex items-center justify-between rounded-lg border border-neutral-200 p-4"
+                  className="flex items-center justify-between gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-[var(--sg-surface-2)]"
                 >
                   <div>
-                    <p className="font-medium">{event.title || tc("unnamed")}</p>
-                    <p className="text-sm text-neutral-500">
+                    <p className="font-medium text-[var(--sg-ink)]">{event.title || tc("unnamed")}</p>
+                    <p className="text-sm text-[var(--sg-ink-mute)] tabular-nums">
                       {event.startAt
                         ? new Intl.DateTimeFormat("he-IL", {
                             timeZone: "Asia/Jerusalem",
@@ -170,7 +175,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                     {(event.status === "draft" || event.status === "approved") && (
                       <Link
                         href={`/events/new?resumeId=${event.id}`}
-                        className="text-sm text-blue-600 hover:underline"
+                        className="text-sm font-medium text-blue-700 underline-offset-2 hover:underline"
                       >
                         {event.status === "draft" ? t("resume") : t("edit")}
                       </Link>

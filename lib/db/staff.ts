@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, withSchool } from "@/lib/db/client";
 import { supabaseAdmin } from "@/lib/db/supabase-admin";
 import { DEACTIVATED_BAN_DURATION } from "@/lib/db/ban-deactivated";
@@ -211,6 +211,28 @@ export async function createStaffUserDirect(params: {
  * Updates a staff user's fields.
  * If deactivated=true, sets deactivated_at and revokes all sessions via supabaseAdmin.
  */
+/**
+ * Refuses (409 last_admin) a change that would leave the school with no active admin.
+ * Locks the active admin rows, so two admins demoting each other at once can't both pass.
+ */
+async function assertKeepsAnAdmin(
+  tx: Parameters<Parameters<typeof withSchool>[1]>[0],
+  staffUserId: string,
+  fields: { role?: "editor" | "admin" | "viewer"; deactivated?: boolean },
+): Promise<void> {
+  const losesAdmin = fields.deactivated === true || (fields.role !== undefined && fields.role !== "admin");
+  if (!losesAdmin) return;
+  const admins = await tx
+    .select({ id: staffUsers.id })
+    .from(staffUsers)
+    .where(and(eq(staffUsers.role, "admin"), eq(staffUsers.status, "active"), eq(staffUsers.isPlatformSupport, false)))
+    .for("update");
+  const isActiveAdmin = admins.some((admin) => admin.id === staffUserId);
+  if (isActiveAdmin && admins.length === 1) {
+    throw new Response(null, { status: 409, statusText: "last_admin" });
+  }
+}
+
 export async function updateStaffUser(
   schoolId: string,
   staffUserId: string,
@@ -232,6 +254,7 @@ export async function updateStaffUser(
       .where(and(eq(staffUsers.id, staffUserId), eq(staffUsers.isPlatformSupport, false)))
       .limit(1);
     if (!target) throw new Response(null, { status: 404, statusText: "Not found" });
+    await assertKeepsAnAdmin(tx, staffUserId, fields);
 
     const updates: Partial<{
       fullName: string;
@@ -312,21 +335,24 @@ export async function getStaffUserByEmail(
   return row ?? null;
 }
 
-export async function incrementLoginAttempts(
-  staffUserId: string,
-  currentAttempts: number,
-): Promise<void> {
-  const newAttempts = currentAttempts + 1;
-  const lockedUntil =
-    newAttempts >= 10 ? new Date(Date.now() + 15 * 60 * 1000) : null;
+const LOCK_AFTER_ATTEMPTS = 10;
 
-  await db
+/**
+ * Records one failed sign-in and returns the new count. One SQL statement, so parallel
+ * failures all count. An expired lock starts a fresh count instead of re-locking on the
+ * next typo.
+ */
+export async function incrementLoginAttempts(staffUserId: string): Promise<number> {
+  const next = sql`(case when ${staffUsers.lockedUntil} <= now() then 1 else ${staffUsers.loginAttempts} + 1 end)`;
+  const [row] = await db
     .update(staffUsers)
     .set({
-      loginAttempts: newAttempts,
-      lockedUntil,
+      loginAttempts: next,
+      lockedUntil: sql`case when ${next} >= ${LOCK_AFTER_ATTEMPTS} then now() + interval '15 minutes' else null end`,
     })
-    .where(eq(staffUsers.id, staffUserId));
+    .where(eq(staffUsers.id, staffUserId))
+    .returning({ loginAttempts: staffUsers.loginAttempts });
+  return row?.loginAttempts ?? 0;
 }
 
 export async function resetLoginAttempts(staffUserId: string): Promise<void> {

@@ -1,6 +1,6 @@
 import type { CandidateEvent } from "@/lib/ai/adder/types";
 
-export const TRIP = "11111111-1111-4111-8111-111111111111";
+const TRIP = "11111111-1111-4111-8111-111111111111";
 
 export const eventTypes = [
   { id: TRIP, key: "trip", labelHe: "טיול", colorHex: "#1f77b4", glyph: "T" },

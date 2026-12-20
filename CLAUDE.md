@@ -41,17 +41,19 @@ npx knip              # Find unreferenced files/exports
 
 ## Architecture
 
+Feature map (each feature's code, migration, env vars, tests, status): `docs/FEATURES.md`.
+
 ```
 app/
-  (viewer)/[school]/         — Full public viewer: Gantt (index), /calendar, /agenda. `[school]` is the school's secret access token, NOT the slug
+  (viewer)/[school]/         — Guest view: read-only monthly/weekly staff calendar (index, /calendar, /agenda all render it). `[school]` is the school's secret access token, NOT the slug
   (public)/schedule/         — Read-only guest view: /schedule?school=<token>; no token = "link required" screen
   (public)/page.tsx          — `/` redirects to login
   demo/                      — Public demo sandbox entry (/demo); POST /api/v1/demo creates a private demo school
-  (staff)/                   — /dashboard (monthly/weekly calendar), /events/new (event form), /rooms (day view), /rooms/[id] (book), /rooms/manage
-  (admin)/admin/             — /staff (staff, invites, pending sign-ups, school links, grade colors), /event-types
-  (platform)/platform/schools — Platform admins: provision schools, list every school's links
+  (staff)/                   — /dashboard (monthly/weekly calendar), /events/new (event form), /rooms (day view), /rooms/[id] (book), /rooms/manage, /support (help + bug report)
+  (admin)/admin/             — /staff (staff, invites, pending sign-ups, school links, grade colors, CSV import), /event-types, /categories (profile labels)
+  (platform)/platform/schools — Platform admins: provision schools, set each school's services (`lib/services.ts`), list links, "enter school" as the support admin (migration 0031, audited)
   api/health/                — Uptime probe (app + `select 1`), hit by `.github/workflows/uptime.yml`
-  api/v1/                    — REST route handlers (public/, events/, admin/, ai/, auth/, ical-subscriptions/, export/ics, platform/, rooms/)
+  api/v1/                    — REST route handlers (public/, events/, admin/ incl. import/, ai/, auth/, ical-subscriptions/, export/ics, platform/, rooms/, profile/, support/, demo/)
   ical/[token]/route.ts      — text/calendar feed (unauthenticated, token-gated)
   auth/                      — /login, /register, /confirm, /callback, /pending, /deactivated, /change-password
   invite/[token]/            — Invite redemption page
@@ -63,12 +65,12 @@ lib/
   rooms/                     — Rooms service: guard, week, rooms, weekly slots, bookings, day view (day.ts is client-safe)
   ai/                        — chat/ (staff chat tools), adder/ (smart adder: parse + conflict check), model.ts, quota.ts
   ical/                      — VEVENT serializer + subscriptions
-  views/                     — Event → Gantt / calendar / agenda projections
+  views/                     — Event → weekly Gantt / calendar / agenda projections; public-viewer data + polling hook
   datetime.ts                — Timezone helpers (Asia/Jerusalem)
   validations/               — Zod schemas
 components/                  — Shared UI; Gantt/, dashboard/, admin/, ai/, wizard/, FilterBar, etc.
 db/
-  migrations/                — One .sql file per schema change (0000–0022, 0029–0030; 0023–0028 live on `feature/timetable`)
+  migrations/                — One .sql file per schema change (0000–0022, 0029–0032; 0023–0028 live on `feature/timetable`)
   seed.ts                    — Demo school (fixed token in db/demo-school.ts) + admin + 6 grade editors + counselor + 11 event types; seed-rooms.ts adds rooms
 messages/                    — he.json (primary), en.json
 test/
@@ -154,7 +156,7 @@ Rules:
 
 ## Views and polling
 
-- Default view is **monthly** everywhere: dashboard (weekly via `?view=weekly` or a `?week=` link), `/schedule` (weekly when the link has `?week=`), and the public Gantt (`?zoom=` overrides).
+- Default view is **monthly** everywhere: dashboard (weekly via `?view=weekly` or a `?week=` link), `/schedule` (weekly when the link has `?week=`), and the guest view.
 - Public views poll `/api/v1/public/<token>/events/signature` every 5 s. Each poll re-renders the page, so effects must not depend on object identity (e.g. compare `date.getTime()`, not `Date` objects) — this caused the weekly view to snap back to the current week.
 
 ## iCal
@@ -293,7 +295,7 @@ Never commit these. Never ask for or paste secret values in chat — have the us
 
 - Unit + integration: Vitest, ≥ 80% coverage on new code
 - Integration: real Postgres — RLS positive access + cross-school denial + school-link isolation
-- E2E: event form + publish flow, all public views, school links, iCal subscribe + revoke (via API; `/profile` was removed)
+- E2E: event form + publish flow, all public views, school links, iCal subscribe + revoke (via API)
 - Perf: Gantt ≤ 2 s with 1 k events; iCal ≤ 500 ms (staging measured ~420–540 ms from Israel, mostly network)
 
 ## Non-Functional Bars (hard)
@@ -309,7 +311,7 @@ Never commit these. Never ask for or paste secret values in chat — have the us
 
 School Gantt Chart System
 
-Multi-tenant school event calendar where each school is an isolated tenant (Postgres RLS). Staff editors create events and publish directly (no admin approval) → events appear on synchronized public views (Gantt chart, printable yearly calendar, mobile agenda, per-user iCal feed). Unauthenticated viewers (students, parents, teachers) browse through their school's secret link without accounts.
+Multi-tenant school event calendar where each school is an isolated tenant (Postgres RLS). Staff editors create events and publish directly (no admin approval) → events appear on synchronized public views (read-only monthly/weekly calendar, per-user iCal feed). Unauthenticated viewers (students, parents, teachers) browse through their school's secret link without accounts.
 
 Core Value: An editor can publish an event and it appears publicly across all views within 5 seconds.
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { formatGradeLabel } from "@/lib/grades";
 import { gradeSwatch, type GradeColorMap } from "@/lib/grade-colors";
@@ -27,7 +28,7 @@ export function GradeSelector({ grades, selected, gradeColors, onChange }: Props
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-6 pt-4">
+    <div className="flex flex-wrap items-center gap-2">
       <span className="text-sm font-medium text-neutral-600">{t("gradeFilterLabel")}</span>
       <div className="flex gap-1.5 overflow-x-auto overflow-y-hidden">
         {grades.map((grade) => {
@@ -40,14 +41,16 @@ export function GradeSelector({ grades, selected, gradeColors, onChange }: Props
               onClick={() => toggle(grade)}
               aria-pressed={active}
               aria-label={t("gradeFilterOption", { grade: formatGradeLabel(grade) })}
-              className="inline-flex h-9 min-w-11 items-center justify-center gap-1.5 rounded-full border-2 px-3 text-sm font-semibold transition-colors"
+              className="sg-press inline-flex h-9 min-w-11 items-center justify-center gap-1.5 rounded-full border-2 px-3 text-sm font-semibold"
               style={
                 active
                   ? { backgroundColor: swatch.fill, borderColor: swatch.ink, color: swatch.ink }
                   : { backgroundColor: "#ffffff", borderColor: "#E2DFD7", color: "#1d1d1b" }
               }
             >
-              {!active && (
+              {active ? (
+                <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+              ) : (
                 <span
                   aria-hidden="true"
                   className="inline-block size-2.5 rounded-full"
@@ -60,7 +63,7 @@ export function GradeSelector({ grades, selected, gradeColors, onChange }: Props
         })}
       </div>
       {selected.length === 0 ? (
-        <span className="text-sm text-neutral-500">{t("gradeSelectionHint")}</span>
+        <span className="text-[13px] text-[var(--sg-ink-soft)]">{t("gradeSelectionHint")}</span>
       ) : (
         <button
           type="button"

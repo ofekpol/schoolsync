@@ -37,7 +37,7 @@ export interface PersonalSubscriptionFilters {
 export const NO_MATCHING_EVENT_TYPE_FILTER = "00000000-0000-0000-0000-000000000000";
 
 /** 32 bytes base64url → 43 chars; well under the schema 64-char limit. */
-export function generateToken(): string {
+function generateToken(): string {
   return randomBytes(32).toString("base64url");
 }
 

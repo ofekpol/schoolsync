@@ -51,8 +51,16 @@
   body {
     background-color: var(--sg-page, var(--color-background));
     color: var(--color-foreground);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-      "Helvetica Neue", "Noto Sans Hebrew", "Arial Hebrew", sans-serif;
+    /* Heebo is the product's UI face (preloaded in app/layout.tsx); the system
+       stack is only the fallback while it loads. */
+    font-family: var(--font-ui), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+      "Noto Sans Hebrew", "Arial Hebrew", sans-serif;
+    caret-color: var(--sg-studio-blue);
+    accent-color: var(--sg-studio-blue);
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--sg-studio-blue) 22%, white);
+    color: var(--sg-ink);
   }
   html {
     -webkit-text-size-adjust: 100%;
@@ -153,21 +161,21 @@
   --et-other:       oklch(0.62 0.010 60);
 }
 
-.sg-calendar-frame { box-shadow: 0 18px 40px rgb(37 99 235 / 10%); }
+.sg-calendar-frame { box-shadow: 0 1px 2px rgb(60 45 25 / 5%), 0 10px 28px rgb(60 45 25 / 7%); }
 .sg-staff-card { border-color: color-mix(in srgb, var(--sg-studio-violet) 18%, var(--sg-hairline)); box-shadow: 0 10px 24px rgb(139 92 246 / 7%); }
 .sg-interactive { transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, border-color 160ms ease; }
 @media (hover: hover) { .sg-interactive:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgb(37 99 235 / 14%); } }
 
 .sg-card {
   background: var(--sg-surface-raised);
-  border: 1px solid color-mix(in srgb, var(--sg-studio-blue) 14%, var(--sg-hairline));
-  box-shadow: 0 10px 24px rgb(37 99 235 / 7%);
+  border: 1px solid rgb(0 0 0 / 7%);
+  box-shadow: 0 1px 2px rgb(60 45 25 / 5%), 0 8px 24px rgb(60 45 25 / 6%);
 }
 
 .sg-button-primary {
   background: var(--sg-studio-blue);
   color: white;
-  box-shadow: 0 6px 14px rgb(37 99 235 / 22%);
+  box-shadow: 0 1px 2px rgb(30 58 138 / 20%), 0 4px 10px rgb(30 58 138 / 14%);
 }
 .sg-button-primary:hover { background: #1d4ed8; }
 
@@ -178,6 +186,28 @@
 }
 .sg-button-violet:hover { background: #7c3aed; }
 
+/* Auth pages (login, register, password): the app's own ground and card. */
+.sg-auth-page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: var(--sg-page);
+}
+.sg-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid rgb(0 0 0 / 12%);
+  border-radius: 12px;
+  background: var(--sg-surface);
+  font-size: 15px;
+  transition: border-color 150ms ease;
+}
+.sg-field:hover { border-color: rgb(0 0 0 / 20%); }
+.sg-field:focus { border-color: var(--sg-studio-blue); }
+
 /* Clock times read left to right even on a Hebrew page; Safari otherwise shows 08:45 as 45:08. */
 input[type="time"] {
   direction: ltr;
@@ -186,6 +216,12 @@ input[type="time"] {
 :where(button, a, input, select, textarea):focus-visible {
   outline: 3px solid color-mix(in srgb, var(--sg-studio-sun) 70%, white);
   outline-offset: 2px;
+}
+/* Text fields already show focus with a caret and a blue border, so a soft blue
+   ring is enough there; the bright sun outline stays for buttons and links. */
+:where(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible {
+  outline: 3px solid color-mix(in oklch, var(--sg-studio-blue) 28%, transparent);
+  outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -197,10 +233,18 @@ input[type="time"] {
   background-color: var(--sg-weekend-bg);
 }
 
+/* Closed days: a light rose wash plus fine diagonal hatching, so "no school"
+   reads without color (color-blind safe, monochrome print) and no longer
+   outweighs the events on top of it. */
 [data-date-status="holiday"],
 [data-date-status="vacation"] {
-  background-color: #fee2e2;
-  box-shadow: inset 0 3px 0 #fca5a5;
+  background-color: oklch(0.975 0.016 20);
+  background-image: repeating-linear-gradient(
+    135deg,
+    oklch(0.62 0.12 20 / 7%) 0 1px,
+    transparent 1px 7px
+  );
+  box-shadow: inset 0 3px 0 oklch(0.78 0.1 20);
 }
 
 /* Adjacent-month dates remain usable, but recede behind the selected month. */
@@ -218,8 +262,97 @@ input[type="time"] {
 
 .calendar-day[data-outside-month="true"][data-date-status="holiday"],
 .calendar-day[data-outside-month="true"][data-date-status="vacation"] {
-  background-color: #fef2f2;
+  background-color: oklch(0.985 0.008 20);
 }
+
+/* ============================================================
+   Motion — short, ease-out, never bouncy. Everyday UI should feel
+   instant (< 250 ms); exits are faster than entrances. Everything
+   here is switched off by the prefers-reduced-motion rule above.
+============================================================ */
+:root {
+  --sg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sg-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes sg-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sg-pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes sg-rise-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Dialog backdrop + panel: panels start at 0.96, never from 0. */
+.sg-backdrop { animation: sg-fade-in 160ms var(--sg-ease-out); }
+.sg-pop { animation: sg-pop-in 200ms var(--sg-ease-out); }
+/* Popovers grow from the control that opened them. */
+.sg-popover { animation: sg-pop-in 160ms var(--sg-ease-out); transform-origin: top center; }
+/* Content swapped in (a new month, an inline confirm). */
+.sg-rise { animation: sg-rise-in 180ms var(--sg-ease-out); }
+
+/* Tactile press for buttons and chips. */
+.sg-press { transition: transform 120ms var(--sg-ease-out), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease; }
+.sg-press:active:not(:disabled) { transform: scale(0.97); }
+
+/* Segmented control: one pill glides under the active option. */
+.sg-segmented {
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 3px;
+  border-radius: 12px;
+  background: color-mix(in oklch, var(--sg-ink) 6%, var(--sg-page));
+  border: 1px solid rgb(0 0 0 / 6%);
+}
+.sg-segmented-pill {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  width: calc((100% - 6px) / var(--sg-seg-count, 2));
+  border-radius: 9px;          /* outer 12px − 3px padding: concentric */
+  background: var(--sg-surface);
+  box-shadow: 0 1px 2px rgb(60 45 25 / 12%), 0 2px 6px rgb(60 45 25 / 8%);
+  transform: translateX(calc(var(--sg-seg-index, 0) * 100% * var(--sg-dir, 1)));
+  transition: transform 240ms var(--sg-ease-in-out);
+}
+[dir="rtl"] .sg-segmented-pill { --sg-dir: -1; }
+.sg-segmented > button {
+  position: relative;
+  z-index: 1;
+  padding: 0 14px;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--sg-ink-mute);
+  transition: color 200ms ease;
+}
+.sg-segmented > button[aria-pressed="true"] { color: var(--sg-ink); font-weight: 600; }
+
+/* Calendar: chips lift slightly under the pointer; empty days hint "+". */
+@media (hover: hover) and (pointer: fine) {
+  .event-chip:not(:disabled),
+  .calendar-event-segment:not(:disabled) {
+    transition: box-shadow 140ms ease, filter 140ms ease;
+  }
+  .event-chip:not(:disabled):hover,
+  .calendar-event-segment:not(:disabled):hover {
+    box-shadow: 0 2px 6px rgb(60 45 25 / 14%);
+    filter: saturate(1.08);
+  }
+  .calendar-day:hover .sg-day-add { opacity: 1; transform: none; }
+}
+.sg-day-add {
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 140ms ease, transform 140ms var(--sg-ease-out);
+}
+.calendar-day:focus-within .sg-day-add { opacity: 1; transform: none; }
 
 /* ---- Skeleton loader animation ---- */
 @keyframes sg-shimmer {

@@ -13,7 +13,7 @@ Tests: U = unit, I = integration (real Postgres), E = Playwright e2e.
 | 5 | Events: form, publish, edit, cancel/delete, revisions, dismiss canceled, Jerusalem time | `app/(staff)/events/new`, `components/wizard`, `app/api/v1/events/*`, `lib/events/*` | 0006, 0008, 0013 | — | I: approval, events-api, wizard · E: prd14-wizard, prd14-approval | prod |
 | 6 | Recurring event series | `lib/events/series.ts`, `lib/recurrence.ts`, `components/recurrence` | 0032 | — | I: event-series, series-rls · E: recurring | prod |
 | 7 | Staff dashboard (monthly/weekly), printable calendar | `app/(staff)/dashboard`, `components/dashboard`, `CalendarPrintDialogs.tsx`, `YearCalendarGrid.tsx` | — | — | U · E: smoke, a11y | prod |
-| 8 | Guest views via school link: `/<token>`, `/schedule?school=`, polling every 5 s | `components/public/PublicSchoolPage.tsx`, `app/api/v1/public/*`, `lib/views/public-viewer*` | 0007, 0017 | — | I: public-routes, school-link · E: read-only-schedule, prd14-filters, multi-school, perf | PR #150 (replaces the public Gantt/agenda viewer) |
+| 8 | Guest views via school link: `/<token>`, `/schedule?school=`, polling every 5 s | `components/public/PublicSchoolPage.tsx`, `app/api/v1/public/*`, `lib/views/public-viewer*` | 0007, 0017 | — | I: public-routes, school-link · E: read-only-schedule, prd14-filters, multi-school, perf | staging (replaces the public Gantt/agenda viewer) |
 | 9 | Calendar sync: per-user iCal feeds, guest `.ics` export, Google Calendar quick-add | `app/ical/[token]`, `app/api/v1/ical-subscriptions/*`, `app/api/v1/export/ics`, `lib/ical/*`, `lib/google-calendar-url.ts` | 0000 | — | U: serializer · I: ical-subscriptions, export-ics · E: prd14-ical | prod |
 | 10 | Admin: event types (+ order), grade colors, CSV calendar import | `app/(admin)/admin/event-types`, `app/api/v1/admin/{event-types,grade-colors,import}`, `lib/import/*` | 0014 | — | I: admin, grade-colors | prod |
 | 11 | Profile labels + profile gate + `/profile`, profile permissions (`rooms.book`, `rooms.manage`) | `app/(admin)/admin/categories`, `app/profile`, `lib/profile/*`, `lib/permissions/*` | 0022, 0029 | — | I: profile-*, permissions · E: profile-categories, profile-permissions | prod |
@@ -31,7 +31,7 @@ Tests: U = unit, I = integration (real Postgres), E = Playwright e2e.
 ## Found while mapping (input for phases 3–5)
 
 - **knip (with PR #150 applied):** no unused files. 36 unused exports and 18 unused exported types (mostly constants/schemas that only need `export` dropped). Unused packages flagged: `shadcn`, `axe-core`, `eslint`, `eslint-config-next`; the last three are probably false positives (used by `next lint` and the a11y spec), so check each before removing.
-- **Old Gantt code still reachable:** `components/Gantt/*`, `lib/views/gantt.ts`, `components/AgendaList.tsx` are still imported (by the dashboard, AI tools and iCal routes). Check whether each import is real use or a leftover. `components/PublicViewerEntryLoading.tsx` still draws the old viewer's loading screen.
+- **Old Gantt code:** done in PR #157 (`AgendaList`, `GanttCanvas`, `lib/views/gantt.ts` removed; the weekly Gantt in `components/Gantt/` is the live staff weekly view).
 - **Naming leftover:** the `gantt` service key now means "events calendar"; renaming touches stored data, so leave it unless you want it.
-- **CLAUDE.md out of date:** it says `/profile` was removed (it exists), lists migrations up to 0030 (0031–0032 exist), describes the public Gantt/agenda viewer, and omits the CSV import, `/admin/categories`, the support page, school services and "enter school".
+- **CLAUDE.md:** updated in the cleanup's phase 5.
 - **Untested surfaces:** health probe, legal pages, CSV import has no e2e, support has unit tests only.

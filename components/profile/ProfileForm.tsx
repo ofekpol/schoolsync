@@ -89,8 +89,10 @@ export function ProfileForm({
   const saveRef = useRef<HTMLButtonElement>(null);
 
   const isLocked = (c: ProfileCategory) => lockAdminAssigned && c.adminAssigned;
+  // Each side answers its own required categories: an admin does not stand in for the person.
+  const isOwed = (c: ProfileCategory) => c.required && c.adminAssigned !== lockAdminAssigned;
   const missing = categories.some(
-    (c) => !isLocked(c) && c.required && c.options.length > 0 && !c.options.some((o) => picked.has(o.id)),
+    (c) => isOwed(c) && c.options.length > 0 && !c.options.some((o) => picked.has(o.id)),
   );
   // The server keeps admin-assigned labels as they are; sending them would be refused.
   const lockedIds = new Set(categories.filter(isLocked).flatMap((c) => c.options.map((o) => o.id)));
@@ -123,7 +125,7 @@ export function ProfileForm({
       <div className={page ? "divide-y divide-[var(--sg-hairline-2)]" : "space-y-5"}>
         {categories.map((category) => (
           <CategoryFieldset key={category.id} category={category} picked={picked}
-            locked={isLocked(category)}
+            locked={isLocked(category)} owed={isOwed(category)}
             className={page ? "px-5 py-6 sm:px-7" : undefined}
             onToggle={(optionId) => toggle(category, optionId)} />
         ))}

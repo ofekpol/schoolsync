@@ -55,8 +55,11 @@ function loadActiveOptions(tx: Tx): Promise<ActiveOption[]> {
     .where(activeOption);
 }
 
-/** Throws ProfileValidationError unless `optionIds` is a valid selection for the school. */
-function validateSelection(options: ActiveOption[], optionIds: string[]): void {
+/**
+ * Throws ProfileValidationError unless `optionIds` is a valid selection for the school.
+ * An admin does not owe the person's own required answers: those stay for the person to give.
+ */
+function validateSelection(options: ActiveOption[], optionIds: string[], by: LabelsSavedBy): void {
   const byId = new Map(options.map((option) => [option.id, option]));
   const perCategory = new Map<string, number>();
   for (const id of optionIds) {
@@ -68,7 +71,8 @@ function validateSelection(options: ActiveOption[], optionIds: string[]): void {
   for (const option of options) {
     const picked = perCategory.get(option.categoryId) ?? 0;
     if (!option.multiSelect && picked > 1) throw new ProfileValidationError("too_many");
-    if (option.required && picked === 0) throw new ProfileValidationError("required_missing");
+    const owed = option.required && (by.kind === "self" || option.adminAssigned);
+    if (owed && picked === 0) throw new ProfileValidationError("required_missing");
   }
 }
 
@@ -94,8 +98,8 @@ function editableOptions(options: ActiveOption[], wanted: string[], by: LabelsSa
 }
 
 /**
- * Replaces the staff member's active labels and marks their profile complete.
- * A self save leaves admin-assigned labels as the admin set them; an admin save is audited.
+ * Replaces the staff member's active labels. A self save marks the profile complete and leaves
+ * admin-assigned labels as the admin set them; an admin save does neither, and is audited.
  * Rows pointing at archived options are left alone (history).
  */
 export function setStaffOptions(
@@ -107,7 +111,7 @@ export function setStaffOptions(
   const wanted = [...new Set(optionIds)];
   const save = async (tx: Tx): Promise<void> => {
     const options = editableOptions(await loadActiveOptions(tx), wanted, by);
-    validateSelection(options, wanted);
+    validateSelection(options, wanted, by);
     const editableIds = options.map((option) => option.id);
     if (editableIds.length > 0) {
       await tx
@@ -124,11 +128,12 @@ export function setStaffOptions(
         .insert(staffProfileOptions)
         .values(wanted.map((optionId) => ({ staffUserId, optionId, schoolId })));
     }
-    await tx
-      .update(staffUsers)
-      .set({ profileCompletedAt: new Date() })
-      .where(eq(staffUsers.id, staffUserId));
-    if (by.kind === "admin") {
+    if (by.kind === "self") {
+      await tx
+        .update(staffUsers)
+        .set({ profileCompletedAt: new Date() })
+        .where(eq(staffUsers.id, staffUserId));
+    } else {
       await tx.insert(auditLog).values({
         schoolId,
         actorStaffId: by.actorStaffId,

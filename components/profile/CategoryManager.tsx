@@ -5,13 +5,17 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { CategoryInput, ProfileCategory } from "@/lib/validations/profile";
+import { RoomAccessLossPrompt } from "@/components/admin/RoomAccessLossPrompt";
+import type { ArchivedCategory, CategoryInput, ProfileCategory } from "@/lib/validations/profile";
+import type { RoomAccessLoss } from "@/lib/validations/room-access";
 import * as api from "./categories-api";
 import type { CategoryErrorKey } from "./categories-api";
+import { ArchivedCategories } from "./ArchivedCategories";
 import { CategoryEditor } from "./CategoryEditor";
 
 interface Props {
   initial: ProfileCategory[];
+  archived: ArchivedCategory[];
   /** Demo schools can look but not change anything. */
   readOnly: boolean;
   /** categoryId -> how many staff hold one of its options (for the "admin only" warning). */
@@ -29,7 +33,7 @@ function moved(rows: ProfileCategory[], index: number, direction: -1 | 1): Profi
 }
 
 /** The school's profile categories in display order, with inline add/edit/archive/reorder. */
-export function CategoryManager({ initial, readOnly, holders = {} }: Props) {
+export function CategoryManager({ initial, archived, readOnly, holders = {} }: Props) {
   const t = useTranslations("admin.categories");
   const router = useRouter();
   const [rows, setRows] = useState(initial);
@@ -41,28 +45,41 @@ export function CategoryManager({ initial, readOnly, holders = {} }: Props) {
 
   async function saveNew(input: CategoryInput) {
     const res = await api.createCategory(input);
-    if (!res.ok) return res.error;
+    if (!res.ok) return res;
     setRows((r) => [...r, res.data]);
     setEditing(null);
     router.refresh();
     return null;
   }
 
-  async function saveEdit(id: string, input: CategoryInput) {
-    const res = await api.replaceCategory(id, input);
-    if (!res.ok) return res.error;
+  async function saveEdit(id: string, input: CategoryInput, confirmed: boolean) {
+    const res = await api.replaceCategory(id, input, confirmed);
+    if (!res.ok) return res;
     setRows((r) => r.map((row) => (row.id === id ? res.data : row)));
     setEditing(null);
     router.refresh();
     return null;
   }
 
-  async function archive(id: string) {
+  /** Resolves to the room permissions staff would lose when the server wants a confirmation first. */
+  async function archive(id: string, confirmed: boolean): Promise<RoomAccessLoss | null> {
     setRowError(null);
-    const res = await api.archiveCategory(id);
-    if (!res.ok) return setRowError({ id, key: res.error });
+    const res = await api.archiveCategory(id, confirmed);
+    if (!res.ok) {
+      if (!res.loss) setRowError({ id, key: res.error });
+      return res.loss;
+    }
     setRows((r) => r.filter((row) => row.id !== id));
     router.refresh();
+    return null;
+  }
+
+  async function restore(id: string): Promise<CategoryErrorKey | null> {
+    const res = await api.restoreCategory(id);
+    if (!res.ok) return res.error;
+    setRows((r) => [...r, res.data]);
+    router.refresh();
+    return null;
   }
 
   async function move(index: number, direction: -1 | 1) {
@@ -82,6 +99,7 @@ export function CategoryManager({ initial, readOnly, holders = {} }: Props) {
   }
 
   return (
+    <>
     <ul aria-label={t("listLabel")} className="divide-y divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 bg-white">
       {rows.length === 0 && editing?.kind !== "new" && (
         <li className="px-3 py-4 text-center text-sm text-neutral-500">{t("empty")}</li>
@@ -90,13 +108,13 @@ export function CategoryManager({ initial, readOnly, holders = {} }: Props) {
         <li key={row.id}>
           {editing?.kind === "row" && editing.id === row.id ? (
             <CategoryEditor initial={row} isNew={false} holderCount={holders[row.id] ?? 0}
-              onSave={(input) => saveEdit(row.id, input)} onCancel={() => setEditing(null)} />
+              onSave={(input, confirmed) => saveEdit(row.id, input, confirmed)} onCancel={() => setEditing(null)} />
           ) : (
             <CategoryRow row={row} readOnly={readOnly} isFirst={index === 0}
               isLast={index === rows.length - 1} disabled={busy}
               error={rowError?.id === row.id ? rowError.key : null}
               onEdit={() => setEditing({ kind: "row", id: row.id })}
-              onMove={(direction) => move(index, direction)} onArchive={() => archive(row.id)} />
+              onMove={(direction) => move(index, direction)} onArchive={(confirmed) => archive(row.id, confirmed)} />
           )}
         </li>
       ))}
@@ -114,6 +132,9 @@ export function CategoryManager({ initial, readOnly, holders = {} }: Props) {
         </li>
       )}
     </ul>
+    <ArchivedCategories archived={archived.filter((a) => !rows.some((row) => row.id === a.id))}
+      readOnly={readOnly} onRestore={restore} />
+    </>
   );
 }
 
@@ -126,7 +147,7 @@ interface RowProps {
   error: CategoryErrorKey | null;
   onEdit: () => void;
   onMove: (direction: -1 | 1) => void;
-  onArchive: () => Promise<void>;
+  onArchive: (confirmed: boolean) => Promise<RoomAccessLoss | null>;
 }
 
 /** One category: name, flags and options; archiving asks for confirmation in place. */
@@ -134,6 +155,15 @@ function CategoryRow(props: RowProps) {
   const { row, readOnly, error } = props;
   const t = useTranslations("admin.categories");
   const [confirming, setConfirming] = useState(false);
+  const [loss, setLoss] = useState<RoomAccessLoss | null>(null);
+  const [archiving, setArchiving] = useState(false);
+
+  async function archive(confirmed: boolean) {
+    setArchiving(true);
+    setLoss(await props.onArchive(confirmed));
+    setArchiving(false);
+    setConfirming(false);
+  }
 
   return (
     <div className="group px-3 py-2">
@@ -158,11 +188,10 @@ function CategoryRow(props: RowProps) {
               : t("noOptions")}
           </p>
         </div>
-        {!readOnly && (confirming ? (
+        {!readOnly && !loss && (confirming ? (
           <span className="flex items-center gap-1 text-xs">
             {t("confirmArchive", { name: row.name })}
-            <Button size="xs" variant="destructive"
-              onClick={async () => { await props.onArchive(); setConfirming(false); }}>
+            <Button size="xs" variant="destructive" disabled={archiving} onClick={() => archive(false)}>
               {t("archive")}
             </Button>
             <Button size="xs" variant="ghost" onClick={() => setConfirming(false)}>{t("cancel")}</Button>
@@ -181,6 +210,9 @@ function CategoryRow(props: RowProps) {
           </span>
         ))}
       </div>
+      {loss && (
+        <RoomAccessLossPrompt loss={loss} busy={archiving} onConfirm={() => archive(true)} onKeep={() => setLoss(null)} />
+      )}
       {error && <p role="alert" className="pb-1 ps-9 text-xs text-destructive">{t(error)}</p>}
     </div>
   );

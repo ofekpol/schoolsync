@@ -32,11 +32,6 @@ vi.mock("@/lib/profile/staff-labels", () => {
   };
 });
 
-vi.mock("@/lib/rooms/revoke", () => ({
-  bookingsOrphanedBy: async () => null,
-  cancelOrphanedBookings: async () => undefined,
-}));
-
 import { GET, PUT } from "@/app/api/v1/profile/route";
 import { PUT as PUT_ADMIN } from "@/app/api/v1/admin/staff/[id]/labels/route";
 import { ProfileValidationError } from "@/lib/profile/staff-labels";
@@ -149,6 +144,7 @@ describe("PUT /api/v1/admin/staff/[id]/labels", () => {
     expect(labels.setStaffOptions).toHaveBeenCalledWith(SCHOOL, OTHER, [OPTION], {
       kind: "admin",
       actorStaffId: ADMIN.id,
+      confirmed: false,
     });
     labels.setStaffOptions.mockRejectedValue(new ProfileValidationError("required_missing"));
     const res = await PUT_ADMIN(put({ optionIds: [] }, adminPath), ctx);

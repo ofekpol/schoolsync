@@ -36,7 +36,8 @@ async function testCategories(request: APIRequestContext): Promise<Category[]> {
 
 async function archiveTestCategories(request: APIRequestContext): Promise<void> {
   for (const category of await testCategories(request)) {
-    await request.delete(`${BASE}/${category.id}`);
+    // The viewer may hold its booking label, so the archive needs the admin's confirmation.
+    await request.delete(`${BASE}/${category.id}?confirmRoomAccessLoss=true`);
   }
 }
 

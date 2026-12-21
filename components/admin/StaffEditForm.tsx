@@ -27,6 +27,7 @@ export function EditStaffForm({
   row,
   eventTypes,
   busy,
+  locked,
   error,
   onCancel,
   onSave,
@@ -34,6 +35,8 @@ export function EditStaffForm({
   row: StaffRow;
   eventTypes: EventTypeRow[];
   busy: boolean;
+  /** A confirmation is open below the form: the fields wait for its answer. */
+  locked: boolean;
   error: string | null;
   onCancel: () => void;
   onSave: (row: StaffRow, form: FormData) => void;
@@ -47,7 +50,15 @@ export function EditStaffForm({
   }, [row.id, row.role]);
 
   return (
-    <form action={(form) => onSave(row, form)} className="mt-5 space-y-5">
+    // onSubmit, not `action`: React resets the fields after an action, losing the edits on a refused save.
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave(row, new FormData(event.currentTarget));
+      }}
+      className="mt-5"
+    >
+      <fieldset disabled={locked} className="min-w-0 space-y-5">
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
         <Field label={t("fullName")}>
           <input name="fullName" defaultValue={row.fullName} className={fieldClass} required />
@@ -92,6 +103,7 @@ export function EditStaffForm({
           {busy ? tc("saving") : t("save")}
         </Button>
       </div>
+      </fieldset>
     </form>
   );
 }

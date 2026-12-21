@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, withSchool } from "@/lib/db/client";
 import { supabaseAdmin } from "@/lib/db/supabase-admin";
 import { DEACTIVATED_BAN_DURATION } from "@/lib/db/ban-deactivated";
+import { withRoomAccessCheck } from "@/lib/rooms/access-loss";
 import { editorScopes, icalSubscriptions, schools, staffUsers } from "@/lib/db/schema";
 
 export interface StaffUserRecord {
@@ -208,10 +209,6 @@ export async function createStaffUserDirect(params: {
 }
 
 /**
- * Updates a staff user's fields.
- * If deactivated=true, sets deactivated_at and revokes all sessions via supabaseAdmin.
- */
-/**
  * Refuses (409 last_admin) a change that would leave the school with no active admin.
  * Locks the active admin rows, so two admins demoting each other at once can't both pass.
  */
@@ -233,6 +230,11 @@ async function assertKeepsAnAdmin(
   }
 }
 
+/**
+ * Updates a staff user's fields.
+ * If deactivated=true, sets deactivated_at and revokes all sessions via supabaseAdmin.
+ * `confirmedBy`: see withRoomAccessCheck (deactivation and demotion can take room permissions away).
+ */
 export async function updateStaffUser(
   schoolId: string,
   staffUserId: string,
@@ -243,8 +245,9 @@ export async function updateStaffUser(
     gradeScopes?: number[];
     eventTypeScopes?: string[];
   },
+  confirmedBy?: string,
 ): Promise<void> {
-  await withSchool(schoolId, async (tx) => {
+  await withRoomAccessCheck(schoolId, confirmedBy, async (tx) => {
     // RLS hides other schools' staff. Bail before the scope rewrite and the
     // service-role ban below, which RLS does not protect.
     const [target] = await tx
@@ -309,13 +312,13 @@ export async function updateStaffUser(
         .set({ revokedAt: new Date() })
         .where(and(eq(icalSubscriptions.staffUserId, staffUserId), isNull(icalSubscriptions.revokedAt)));
     }
+  }, async () => {
     // Last step inside the tx, so a failed ban rolls the status change back.
-    if (fields.deactivated !== undefined) {
-      const { error } = await supabaseAdmin.auth.admin.updateUserById(staffUserId, {
-        ban_duration: fields.deactivated ? DEACTIVATED_BAN_DURATION : "none",
-      });
-      if (error) throw new Error(`ban update for ${staffUserId}: ${error.message}`);
-    }
+    if (fields.deactivated === undefined) return;
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(staffUserId, {
+      ban_duration: fields.deactivated ? DEACTIVATED_BAN_DURATION : "none",
+    });
+    if (error) throw new Error(`ban update for ${staffUserId}: ${error.message}`);
   });
 }
 

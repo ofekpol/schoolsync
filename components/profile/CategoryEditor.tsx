@@ -10,14 +10,17 @@ import {
   MAX_OPTIONS_PER_CATEGORY,
   type CategoryInput,
 } from "@/lib/validations/profile";
-import type { CategoryErrorKey } from "./categories-api";
+import { RoomAccessLossPrompt } from "@/components/admin/RoomAccessLossPrompt";
+import type { RoomAccessLoss } from "@/lib/validations/room-access";
+import type { ApiFailure, CategoryErrorKey } from "./categories-api";
 
 interface Props {
   initial: CategoryInput;
   isNew: boolean;
   /** How many staff hold one of this category's options (named in the "admin only" warning). */
   holderCount?: number;
-  onSave: (input: CategoryInput) => Promise<CategoryErrorKey | null>;
+  /** `confirmed`: the admin accepted that staff lose room permissions. */
+  onSave: (input: CategoryInput, confirmed: boolean) => Promise<ApiFailure | null>;
   onCancel: () => void;
 }
 
@@ -64,8 +67,10 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
   // Flipping "admin only" on an existing category changes people's labels or rights: ask once before saving.
   const flipped = !isNew && adminAssigned !== (initial.adminAssigned ?? false);
   const [confirmFlip, setConfirmFlip] = useState(false);
+  // Staff would lose room permissions: the fields stay locked until the admin answers.
+  const [loss, setLoss] = useState<RoomAccessLoss | null>(null);
 
-  async function submit(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
     const input = toInput({ name, multiSelect, required, adminAssigned }, rows);
     if (new Set(input.options.map((o) => o.label)).size !== input.options.length) {
@@ -73,17 +78,23 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
     }
     if (flipped && !confirmFlip) return setConfirmFlip(true);
     setConfirmFlip(false);
+    void save(input, false);
+  }
+
+  async function save(input: CategoryInput, confirmed: boolean) {
     setSaving(true);
     setError(null);
-    const failure = await onSave(input);
+    const failure = await onSave(input, confirmed);
     setSaving(false);
-    if (failure) setError(failure);
+    setLoss(failure?.loss ?? null);
+    if (failure && !failure.loss) setError(failure.error);
   }
 
   return (
     <form onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && onCancel()}
       aria-label={isNew ? t("create") : t("editNamed", { name: initial.name })}
-      className="space-y-3 bg-neutral-50 px-3 py-3">
+      className="bg-neutral-50 px-3 py-3">
+      <fieldset disabled={loss !== null} className="space-y-3">
       <div>
         <label htmlFor={`${id}-name`} className="mb-0.5 block text-xs text-neutral-600">{t("name")}</label>
         <input id={`${id}-name`} required autoFocus maxLength={MAX_LABEL_LENGTH} value={name}
@@ -124,6 +135,11 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
             <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmFlip(false)}>{t("flipKeep")}</Button>
           </div>
         </div>
+      )}
+      </fieldset>
+      {loss && (
+        <RoomAccessLossPrompt loss={loss} busy={saving} onKeep={() => setLoss(null)}
+          onConfirm={() => save(toInput({ name, multiSelect, required, adminAssigned }, rows), true)} />
       )}
     </form>
   );

@@ -12,6 +12,7 @@ const STATUS = {
   no_active_year: 422,
   no_week: 422,
   not_yours: 403,
+  no_permission: 403,
   start_not_in_days: 400,
   no_occurrences: 400,
   nothing_free: 409,

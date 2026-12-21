@@ -343,9 +343,16 @@
         "included": "included in managing"
       },
       "flipOnWarning": "Only admins will assign this category. {count, plural, =0 {No staff member has picked it yet.} one {One staff member's pick will be removed and must be assigned again.} other {# staff members' picks will be removed and must be assigned again.}}",
-      "flipOffWarning": "Staff will pick this category themselves, and every permission on its options is removed. {count, plural, =0 {Nobody holds it right now.} one {One staff member loses the permissions it gave.} other {# staff members lose the permissions it gave.}} Staff who haven't filled their profile will be asked to pick it the next time they open the app.",
+      "flipOffWarning": "Staff will pick this category themselves, and every permission on its options is removed. Staff who haven't filled their profile will be asked to pick it the next time they open the app.",
       "flipConfirm": "Yes, save",
-      "flipKeep": "No"
+      "flipKeep": "No",
+      "archivedTitle": "Archive ({count})",
+      "restore": "Restore",
+      "restoreNamed": "Restore {name}",
+      "restoreWarning": "The category returns to the list. {count, plural, =0 {No active staff member held it.} one {One staff member gets back the labels they had in it.} other {# staff members get back the labels they had in it.}}",
+      "restorePermissions": "These labels include room permissions, which return right away. Canceled room bookings do not come back.",
+      "errorRestore": "Restoring failed. Try again.",
+      "errorRestoreDuplicate": "An active category already uses this name. Rename it, then try to restore again."
     }
   },
   "invite": {
@@ -540,10 +547,7 @@
     "introReadOnly": "Management sets these labels.",
     "grantsBook": "room booking",
     "grantsManage": "room management",
-    "noneAssigned": "No label assigned.",
-    "futureBookingsWarning": "{count, plural, one {This person has a future room booking. Without the label they can't reach it, so it will be cancelled.} other {This person has # future room bookings. Without the label they can't reach them, so they will be cancelled.}}",
-    "futureBookingsConfirm": "{count, plural, one {Remove the label and cancel the booking} other {Remove the label and cancel the bookings}}",
-    "futureBookingsKeep": "No, keep"
+    "noneAssigned": "No label assigned."
   },
   "wizard": {
     "step1": {
@@ -1081,5 +1085,10 @@
     },
     "deleteSeriesConfirm": "Cancel every occurrence in the series from today on? They will be removed from every view. Past occurrences stay as they are.",
     "seriesDateLocked": "Editing the whole series changes times and details, not the date. To move one occurrence, choose \"Only this occurrence\"."
+  },
+  "roomAccessLoss": {
+    "warning": "{staff, plural, one {One staff member will lose a room permission.} other {# staff members will lose a room permission.}} {bookings, plural, =0 {No future room booking will be canceled.} one {One future room booking will be canceled.} other {# future room bookings will be canceled.}}",
+    "confirm": "{bookings, plural, =0 {Yes, continue} one {Continue and cancel the booking} other {Continue and cancel the bookings}}",
+    "keep": "No, keep"
   }
 }

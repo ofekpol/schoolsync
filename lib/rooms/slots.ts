@@ -1,13 +1,13 @@
 import "server-only";
-import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
-import { staffUsers } from "@/lib/db/schema";
+import { academicYears, staffUsers } from "@/lib/db/schema";
 import { roomBookings, roomSlotReleases, roomWeeklySlots } from "@/lib/db/schema-rooms";
 import { jerusalemDateString } from "@/lib/datetime";
-import { RoomsError } from "./errors";
+import { RoomsError, type SlotConflict } from "./errors";
 import { lockRoom } from "./rooms";
-import { dayOfDate, periodOf, readWeek, type Tx } from "./week";
+import { dayOfDate, periodOf, readWeek, upcomingBookings, type Tx } from "./week";
 
 export interface WeeklySlot {
   id: string;
@@ -25,6 +25,8 @@ export interface SlotInput {
   period: number;
   label: string;
   staffUserId?: string | null;
+  /** The manager's answer about bookings a new fixed use covers (see SlotInputSchema). */
+  bookings?: { action: "cancel" | "keep"; groupIds: string[] };
 }
 
 /** The room's weekly slots in the active academic year, by day then period. */
@@ -69,7 +71,53 @@ async function assertStaffInSchool(tx: Tx, staffUserId: string): Promise<void> {
   if (!row) throw new RoomsError("invalid_staff");
 }
 
-/** Sets (upserts) the room's use at a day and period of the active year. Null when the room is unknown. */
+/** Upcoming bookings of the active year that hold the cell's period on its weekday. */
+async function findConflicts(tx: Tx, schoolId: string, roomId: string, yearId: string, input: SlotInput): Promise<SlotConflict[]> {
+  const rows = await tx
+    .select({ groupId: roomBookings.groupId, date: roomBookings.date })
+    .from(roomBookings)
+    .innerJoin(academicYears, eq(academicYears.id, yearId))
+    .where(
+      and(
+        eq(roomBookings.roomId, roomId),
+        eq(roomBookings.period, input.period),
+        lte(roomBookings.date, academicYears.endDate),
+        await upcomingBookings(tx, schoolId, new Date()),
+      ),
+    );
+  const groupIds = rows.filter((row) => dayOfDate(row.date) === input.day).map((row) => row.groupId);
+  if (groupIds.length === 0) return [];
+  return tx
+    .select({
+      groupId: roomBookings.groupId,
+      date: roomBookings.date,
+      first: sql<number>`min(${roomBookings.period})::int`,
+      last: sql<number>`max(${roomBookings.period})::int`,
+      name: staffUsers.fullName,
+    })
+    .from(roomBookings)
+    .innerJoin(staffUsers, eq(staffUsers.id, roomBookings.staffUserId))
+    .where(and(inArray(roomBookings.groupId, groupIds), isNull(roomBookings.canceledAt)))
+    .groupBy(roomBookings.groupId, roomBookings.date, staffUsers.fullName)
+    .orderBy(asc(roomBookings.date));
+}
+
+/** Refuses a new fixed use over bookings the manager did not decide about; cancels them if so decided. */
+async function settleConflicts(tx: Tx, conflicts: SlotConflict[], choice: SlotInput["bookings"], actorId: string): Promise<void> {
+  if (conflicts.some((conflict) => !choice?.groupIds.includes(conflict.groupId))) {
+    throw new RoomsError("slot_has_bookings", { conflicts });
+  }
+  if (conflicts.length === 0 || choice?.action !== "cancel") return;
+  await tx
+    .update(roomBookings)
+    .set({ canceledAt: new Date(), canceledBy: actorId })
+    .where(and(inArray(roomBookings.groupId, conflicts.map((c) => c.groupId)), isNull(roomBookings.canceledAt)));
+}
+
+/**
+ * Sets (upserts) the room's use at a day and period of the active year. Null when the room is unknown.
+ * A new use over upcoming bookings needs `input.bookings`; kept bookings free the use on their dates.
+ */
 export async function setSlot(
   schoolId: string,
   roomId: string,
@@ -85,6 +133,9 @@ export async function setSlot(
     const inWeek = week.days.some((d) => d.day === input.day && d.periods.some((p) => p.period === input.period));
     if (!inWeek) throw new RoomsError("not_in_week");
     if (input.staffUserId) await assertStaffInSchool(tx, input.staffUserId);
+    // An existing use already lives with its bookings (they are on freed dates), so only a new one asks.
+    const conflicts = (await slotAt(tx, roomId, yearId, input)) ? [] : await findConflicts(tx, schoolId, roomId, yearId, input);
+    await settleConflicts(tx, conflicts, input.bookings, actorId);
     const values = { label: input.label, staffUserId: input.staffUserId ?? null };
     const [row] = await tx
       .insert(roomWeeklySlots)
@@ -94,8 +145,28 @@ export async function setSlot(
         set: values,
       })
       .returning({ id: roomWeeklySlots.id });
+    if (conflicts.length > 0 && input.bookings?.action === "keep") {
+      await tx
+        .insert(roomSlotReleases)
+        .values(conflicts.map(({ date }) => ({ slotId: row.id, date, schoolId, releasedBy: actorId })));
+    }
     return row;
   });
+}
+
+async function slotAt(tx: Tx, roomId: string, yearId: string, { day, period }: SlotInput): Promise<boolean> {
+  const rows = await tx
+    .select({ id: roomWeeklySlots.id })
+    .from(roomWeeklySlots)
+    .where(
+      and(
+        eq(roomWeeklySlots.roomId, roomId),
+        eq(roomWeeklySlots.academicYearId, yearId),
+        eq(roomWeeklySlots.day, day),
+        eq(roomWeeklySlots.period, period),
+      ),
+    );
+  return rows.length > 0;
 }
 
 /** Locks the slot's room and returns the slot; null when unknown (or another school's). */

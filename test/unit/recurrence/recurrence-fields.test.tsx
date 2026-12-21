@@ -64,14 +64,25 @@ describe("RecurrenceFields", () => {
   });
 });
 
+describe("RecurrenceFields editing a series", () => {
+  afterEach(cleanup);
+
+  it("leaves dates canceled on their own out of the count", () => {
+    render(<RecurrenceFields startDate={START} maxUntil={MAX} except={["2026-12-16"]}
+      value={{ days: [3], intervalWeeks: 1, until: "2026-12-23" }} onChange={vi.fn()} />);
+    expect(screen.getByText("summary 2")).toBeInTheDocument();
+  });
+});
+
 describe("ScopeChoice", () => {
   afterEach(cleanup);
 
   it("reports the picked scope", () => {
     const onChange = vi.fn();
-    render(<ScopeChoice value="one" onChange={onChange} />);
-    expect(screen.getByRole("radio", { name: "scopeOne" })).toBeChecked();
-    fireEvent.click(screen.getByRole("radio", { name: "scopeSeries" }));
+    const options = [{ value: "one", label: "Only this" }, { value: "series", label: "All of it" }];
+    render(<ScopeChoice value="one" onChange={onChange} options={options} />);
+    expect(screen.getByRole("radio", { name: "Only this" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "All of it" }));
     expect(onChange).toHaveBeenCalledWith("series");
   });
 });

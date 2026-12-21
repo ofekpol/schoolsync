@@ -23,7 +23,7 @@ export interface RoomDays {
   day: DayView;
   loading: boolean;
   failed: boolean;
-  /** Fetch `date` again, ignoring the cache (after booking or cancelling). */
+  /** Fetch `date` again and drop every other cached day (a weekly booking or cancel changes those too). */
   reload: (date?: string) => Promise<void>;
   /** Drop cached dates (e.g. after cancelling bookings on them), so the next visit fetches them. */
   forget: (dates: string[]) => void;
@@ -88,7 +88,13 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [show]);
 
-  const reload = useCallback((target = wanted.current) => show(target, true), [show]);
+  const reload = useCallback(
+    (target = wanted.current) => {
+      for (const d of [...cache.current.keys()]) if (d !== target) cache.current.delete(d);
+      return show(target, true);
+    },
+    [show],
+  );
   const prefetch = useCallback(
     (dates: string[]) => {
       for (const d of dates) if (!cache.current.has(d)) load(d).catch(() => cache.current.delete(d));

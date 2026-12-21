@@ -860,7 +860,6 @@
   },
   "rooms": {
     "title": "Rooms",
-    "intro": "Which rooms are free, on every day and in every period. Pick a free room and book one period or several in a row.",
     "manageLink": "Manage rooms",
     "date": "Date",
     "prevDay": "Previous day",
@@ -991,7 +990,6 @@
     "cancelMineRange": "Cancel my booking ({periods})",
     "periodRange": "{count, plural, one {period {first}} other {periods ⁦{first}–{last}⁩}}",
     "summary": "{room} · {date} · {periods} ({times})",
-    "pickHint": "Pick one free period, or several in a row.",
     "dayTitle": "Periods on this day",
     "bookedBy": "Booked by {name}",
     "bookedByMe": "Booked by you",
@@ -1065,6 +1063,14 @@
       "cancelSeriesIn": "Cancel every upcoming booking of the series in {room}",
       "cancelSeriesQuestion": "Cancel every upcoming booking of the series in {room}?",
       "seriesCanceledOk": "The series was canceled."
+    },
+    "dismiss": "Dismiss",
+    "scope": {
+      "one": "Only this date",
+      "following": "From here on",
+      "series": "The whole series",
+      "followingOk": "The bookings from this date on were canceled.",
+      "seriesOk": "The series was canceled."
     }
   },
   "recurrence": {

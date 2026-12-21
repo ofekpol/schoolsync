@@ -50,10 +50,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
   return (
     <main className="mx-auto max-w-[1400px] space-y-5 px-4 pb-16 pt-6 md:px-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-neutral-900">{t("title")}</h1>
-          <p className="mt-1 max-w-prose text-sm text-neutral-600">{t("intro")}</p>
-        </div>
+        <h1 className="text-2xl font-bold text-neutral-900">{t("title")}</h1>
         {canManage && (
           <Link href="/rooms/manage"
             className="flex h-9 items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-50">

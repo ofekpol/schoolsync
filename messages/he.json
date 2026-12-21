@@ -860,7 +860,6 @@
   },
   "rooms": {
     "title": "חדרים",
-    "intro": "אילו חדרים פנויים, בכל יום ובכל שיעור. בוחרים חדר פנוי ומזמינים שיעור אחד או כמה ברצף.",
     "manageLink": "ניהול חדרים",
     "date": "תאריך",
     "prevDay": "היום הקודם",
@@ -991,7 +990,6 @@
     "cancelMineRange": "ביטול ההזמנה שלי ({periods})",
     "periodRange": "{count, plural, one {שיעור {first}} other {שיעורים ⁦{first}–{last}⁩}}",
     "summary": "{room} · {date} · {periods} ({times})",
-    "pickHint": "בחרו שיעור פנוי אחד, או כמה שיעורים ברצף.",
     "dayTitle": "השיעורים ביום הזה",
     "bookedBy": "מוזמן על ידי {name}",
     "bookedByMe": "מוזמן על ידיך",
@@ -1065,6 +1063,14 @@
       "cancelSeriesIn": "ביטול כל ההזמנות הקרובות בסדרה ב{room}",
       "cancelSeriesQuestion": "לבטל את כל ההזמנות הקרובות בסדרה ב{room}?",
       "seriesCanceledOk": "הסדרה בוטלה."
+    },
+    "dismiss": "סגירת ההודעה",
+    "scope": {
+      "one": "רק המועד הזה",
+      "following": "מכאן והלאה",
+      "series": "כל הסדרה",
+      "followingOk": "ההזמנות מהמועד הזה והלאה בוטלו.",
+      "seriesOk": "הסדרה בוטלה."
     }
   },
   "recurrence": {

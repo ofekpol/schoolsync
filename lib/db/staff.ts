@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, withSchool } from "@/lib/db/client";
 import { supabaseAdmin } from "@/lib/db/supabase-admin";
 import { DEACTIVATED_BAN_DURATION } from "@/lib/db/ban-deactivated";
@@ -394,7 +394,8 @@ export async function listStaffUsers(
         status: staffUsers.status,
       })
       .from(staffUsers)
-      .where(eq(staffUsers.isPlatformSupport, false));
+      .where(eq(staffUsers.isPlatformSupport, false))
+      .orderBy(asc(staffUsers.createdAt), asc(staffUsers.id));
 
     if (rows.length === 0) return [];
 

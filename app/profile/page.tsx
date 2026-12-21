@@ -7,6 +7,7 @@ import { getStaffOptionIds } from "@/lib/profile/staff-labels";
 import { getSchoolById } from "@/lib/db/schools";
 import { homePathFor } from "@/lib/services";
 import { getProfileAccess, ownCategories } from "@/lib/profile/access";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { ProfileAccessList } from "@/components/profile/ProfileAccessList";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { ProfileIdentity } from "@/components/profile/ProfileIdentity";
@@ -66,6 +67,17 @@ export default async function ProfilePage() {
     </main>
   );
 
-  if (firstRun) return <div className="min-h-[100dvh]">{content}</div>;
+  if (firstRun) {
+    const tNav = await getTranslations("nav");
+    return (
+      <div className="min-h-[100dvh]">
+        {/* The only way out for someone signed in with the wrong account. */}
+        <div className="mx-auto flex max-w-3xl justify-end px-4 pt-4">
+          <LogoutButton label={tNav("logout")} />
+        </div>
+        {content}
+      </div>
+    );
+  }
   return <StaffShell user={user} withChat={false}>{content}</StaffShell>;
 }

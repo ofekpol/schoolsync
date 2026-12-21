@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Cell } from "@/lib/rooms/day";
 import type { BookSeriesResult, SeriesRule } from "@/lib/rooms/series";
 import type { WeekPeriod } from "@/lib/rooms/week-schema";
@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils";
 import { RecurrenceFields } from "@/components/recurrence/RecurrenceFields";
 import { ScopeChoice } from "@/components/recurrence/ScopeChoice";
 import { BookingNotice, type BookingOutcome } from "./BookingNotice";
+import { useDayName } from "./day-names";
+import { useShortDate } from "./error-text";
 import { PeriodRow, type CancelAction } from "./PeriodRow";
 import { roomsFetch } from "./rooms-api";
 
@@ -62,6 +64,10 @@ export function RoomDayBooking({
   roomId, roomName, date, dateLabel, periods, cells: dayCells, initialPeriod, canManage, readOnly, onChanged, onBooked, maxRepeatUntil,
 }: Props) {
   const t = useTranslations("rooms");
+  const tr = useTranslations("recurrence");
+  const locale = useLocale();
+  const dayName = useDayName(locale);
+  const shortDate = useShortDate();
   const router = useRouter();
   const [recurrence, setRecurrence] = useState<WeeklyRule | null>(null);
   const [scope, setScope] = useState<CancelScope>("one");
@@ -113,7 +119,8 @@ export function RoomDayBooking({
     const { booked, skipped } = data;
     const done: BookingOutcome = {
       text: editing ? t("seriesUpdatedOk") : t("bookedOk"),
-      ...(booked && skipped ? { series: { booked, skipped } } : { detail: summary ?? undefined }),
+      detail: summary ?? undefined,
+      ...(booked && skipped && { series: { booked, skipped } }),
     };
     stopEdit();
     if (onBooked) return onBooked(done);
@@ -153,10 +160,21 @@ export function RoomDayBooking({
     setPicked((current) => (current.includes(period) ? current.filter((p) => p !== period) : [...current, period]));
   }
 
+  /** "יום ראשון ויום שלישי, כל שבוע, עד 20 ביוני"; just the date without a (complete) repeat. */
+  function whenText(): string {
+    if (!recurrence?.until) return dateLabel;
+    const { days, intervalWeeks, until } = withStartDay(recurrence, date);
+    return t("repeats", {
+      days: new Intl.ListFormat(locale).format(days.map(dayName)),
+      weeks: tr("weeks", { count: intervalWeeks }),
+      until: shortDate(until),
+    });
+  }
+
   const summary = valid
     ? t("summary", {
         room: roomName,
-        date: dateLabel,
+        date: whenText(),
         periods: range({ first: sorted[0], last: sorted.at(-1)! }),
         // Isolated so the time range reads left to right inside the Hebrew sentence.
         times: `⁦${timesOf(sorted[0]).start}–${timesOf(sorted.at(-1)!).end}⁩`,

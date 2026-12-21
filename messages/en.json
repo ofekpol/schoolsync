@@ -1089,7 +1089,8 @@
       "series": "The whole series",
       "followingOk": "The bookings from this date on were canceled.",
       "seriesOk": "The series was canceled."
-    }
+    },
+    "repeats": "{days}, every {weeks}, until {until}"
   },
   "recurrence": {
     "repeat": "Repeats weekly",
@@ -1111,7 +1112,7 @@
     "seriesDateLocked": "Editing the whole series changes times and details, not the date. To move one occurrence, choose \"Only this occurrence\"."
   },
   "roomAccessLoss": {
-    "warning": "{staff, plural, one {One staff member will lose a room permission.} other {# staff members will lose a room permission.}} {bookings, plural, =0 {No future room booking will be canceled.} one {One future room booking will be canceled.} other {# future room bookings will be canceled.}}",
+    "warning": "{staff, plural, one {One staff member will lose a room permission.} other {# staff members will lose a room permission.}} {bookings, plural, =0 {} one {One future room booking will be canceled.} other {# future room bookings will be canceled.}}",
     "confirm": "{bookings, plural, =0 {Yes, continue} one {Continue and cancel the booking} other {Continue and cancel the bookings}}",
     "keep": "No, keep"
   }

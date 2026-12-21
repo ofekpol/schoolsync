@@ -52,6 +52,25 @@ describe("MyBookings", () => {
     expect(new Set(onChanged.mock.calls[0][0] as string[])).toEqual(new Set(bookings.map((b) => b.date)));
   });
 
+  it("shows a single booking as one row with its room and no checkboxes", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<MyBookings bookings={bookings.slice(-1)} week={null} onOpen={vi.fn()} onChanged={vi.fn().mockResolvedValue(undefined)} />);
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("listitem")).toHaveTextContent("ספרייה");
+    fireEvent.click(screen.getByRole("button", { name: "cancelBookingIn" }));
+    fireEvent.click(screen.getByRole("button", { name: "cancelYes" }));
+    await waitFor(() => expect(fetchMock.mock.calls[0][0]).toBe(`/api/v1/rooms/bookings/${id(9)}`));
+  });
+
+  it("keeps a room with one date selectable as one row beside other bookings", () => {
+    render(<MyBookings bookings={bookings} week={null} onOpen={vi.fn()} onChanged={vi.fn()} />);
+    expect(screen.queryByRole("checkbox", { name: "mineList.selectRoom" })).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "mineList.selectBooking" }));
+    expect(screen.getByText("mineList.selected:1")).toBeInTheDocument();
+  });
+
   it("filters to one room, and select-all then covers only that room", () => {
     render(<MyBookings bookings={bookings} week={null} onOpen={vi.fn()} onChanged={vi.fn()} />);
     fireEvent.change(screen.getByRole("combobox"), { target: { value: LIB } });

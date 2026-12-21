@@ -991,7 +991,8 @@
       "conflictsTitle": "{count, plural, one {כבר יש הזמנה בשיעור הזה} other {כבר יש # הזמנות בשיעור הזה}}",
       "moreConflicts": "ועוד {count}",
       "conflictsKeep": "{count, plural, one {להשאיר אותה} other {להשאיר אותן}}",
-      "conflictsCancel": "{count, plural, one {לבטל אותה} other {לבטל אותן}}"
+      "conflictsCancel": "{count, plural, one {לבטל אותה} other {לבטל אותן}}",
+      "pickDay": "יום"
     },
     "over": "הסתיים",
     "releasedTag": "פונה חד־פעמית",
@@ -1042,7 +1043,9 @@
       "close": "סגירה",
       "noBookings": "אין לכם הזמנות קרובות. לחצו על משבצת פנויה בטבלה כדי להזמין.",
       "dayOver": "השיעורים של היום הסתיימו.",
-      "goNextDay": "מעבר ליום הלימודים הבא"
+      "goNextDay": "מעבר ליום הלימודים הבא",
+      "filters": "סינון",
+      "filtersActive": "סינון, {count} פעילים"
     },
     "seriesBooked": "{count, plural, one {הוזמן תאריך אחד} other {הוזמנו # תאריכים}}",
     "seriesSkipped": "{count, plural, one {תאריך אחד לא הוזמן:} other {# תאריכים לא הוזמנו:}}",

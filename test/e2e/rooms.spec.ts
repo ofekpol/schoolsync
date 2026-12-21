@@ -38,8 +38,9 @@ test("a teacher filters free rooms, books two periods in the panel, sees them an
   await expect(panel.getByRole("checkbox", { name: /שיעור 3/ })).toBeChecked();
   await panel.getByRole("checkbox", { name: /שיעור 4/ }).check();
   await panel.getByRole("button", { name: "הזמנה" }).click();
-  await expect(panel.getByRole("status").filter({ hasText: "ההזמנה נשמרה." })).toBeVisible();
-  await page.keyboard.press("Escape");
+  // The panel closes and the board says what was booked.
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: "ההזמנה נשמרה." })).toBeFocused();
 
   await page.getByRole("radio", { name: "שהזמנתי" }).check();
   await expect(page.getByRole("table")).toContainText("שלי");

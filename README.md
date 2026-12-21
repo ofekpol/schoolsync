@@ -1,6 +1,6 @@
 # School Gantt Chart System
 
-Multi-tenant school event calendar, the first product of EduSolutions ([site](https://edusolutions-site.vercel.app/)). Staff editors create and publish events directly (no approval queue) → events appear on the public views (Gantt, agenda, printable calendar, iCal). Guests open a school through its secret link. Each school is isolated via Postgres RLS. Hebrew RTL by default, English toggle available.
+Multi-tenant school event calendar, the first product of EduSolutions ([site](https://www.edusolutions.co.il/)). Staff editors create and publish events directly (no approval queue) → events appear on the public views (Gantt, agenda, printable calendar, iCal). Guests open a school through its secret link. Each school is isolated via Postgres RLS. Hebrew RTL by default, English toggle available.
 
 ## Quickstart
 

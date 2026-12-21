@@ -56,6 +56,8 @@ describe("WeekEditor", () => {
     render(<WeekEditor initial={WEEK} isNew />);
     expect(screen.getByRole("button", { name: "manage.saveWeek" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "manage.addException" }));
+    fireEvent.click(screen.getByRole("button", { name: "manage.saveWeek" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("manage.chooseDays");
     fireEvent.click(screen.getAllByRole("button", { name: "Friday" })[1]);
     expect(screen.getByRole("button", { name: /short_5/ })).toHaveAttribute("aria-expanded", "true");
   });

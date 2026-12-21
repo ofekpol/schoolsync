@@ -127,11 +127,7 @@ export function cancelBooking(user: SchoolUser, groupId: string, canManage: bool
       .where(and(eq(roomBookings.groupId, groupId), isNull(roomBookings.canceledAt)));
     if (rows.length === 0) return false;
     if (!canManage && rows.some((row) => row.staffUserId !== user.id)) throw new RoomsError("not_yours");
-    await tx
-      .update(roomBookings)
-      .set({ canceledAt: new Date(), canceledBy: user.id })
-      .where(and(eq(roomBookings.groupId, groupId), isNull(roomBookings.canceledAt)));
-    return true;
+    return (await cancelGroups(tx, rows, [groupId], user.id)) > 0;
   });
 }
 
@@ -141,15 +137,27 @@ export function cancelBooking(user: SchoolUser, groupId: string, canManage: bool
  */
 export function cancelBookings(user: SchoolUser, groupIds: string[], canManage: boolean): Promise<number> {
   return withSchool(user.schoolId, async (tx) => {
-    const active = and(inArray(roomBookings.groupId, groupIds), isNull(roomBookings.canceledAt));
     const rows = await tx
-      .select({ groupId: roomBookings.groupId, staffUserId: roomBookings.staffUserId })
+      .select({ staffUserId: roomBookings.staffUserId, roomId: roomBookings.roomId })
       .from(roomBookings)
-      .where(active);
+      .where(and(inArray(roomBookings.groupId, groupIds), isNull(roomBookings.canceledAt)));
     if (!canManage && rows.some((row) => row.staffUserId !== user.id)) throw new RoomsError("not_yours");
-    if (rows.length > 0) await tx.update(roomBookings).set({ canceledAt: new Date(), canceledBy: user.id }).where(active);
-    return new Set(rows.map((row) => row.groupId)).size;
+    return cancelGroups(tx, rows, groupIds, user.id);
   });
+}
+
+/**
+ * Cancels the still-active groups and returns how many. Holds their rooms (always in the same order), so a
+ * series edit under way finishes first: a booking it replaced is then not reported as canceled.
+ */
+async function cancelGroups(tx: Tx, rows: { roomId: string }[], groupIds: string[], actorId: string): Promise<number> {
+  for (const roomId of [...new Set(rows.map((row) => row.roomId))].sort()) await lockRoom(tx, roomId);
+  const canceled = await tx
+    .update(roomBookings)
+    .set({ canceledAt: new Date(), canceledBy: actorId })
+    .where(and(inArray(roomBookings.groupId, groupIds), isNull(roomBookings.canceledAt)))
+    .returning({ groupId: roomBookings.groupId });
+  return new Set(canceled.map((row) => row.groupId)).size;
 }
 
 /** The caller's active booking groups from `fromDate` on, by date then first period. */

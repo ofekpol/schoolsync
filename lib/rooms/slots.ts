@@ -81,6 +81,7 @@ async function findConflicts(tx: Tx, schoolId: string, roomId: string, yearId: s
       and(
         eq(roomBookings.roomId, roomId),
         eq(roomBookings.period, input.period),
+        gte(roomBookings.date, academicYears.startDate),
         lte(roomBookings.date, academicYears.endDate),
         await upcomingBookings(tx, schoolId, new Date()),
       ),

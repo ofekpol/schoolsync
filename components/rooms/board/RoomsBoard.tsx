@@ -78,11 +78,15 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
     (roomId: string, period?: number) => openSheet({ roomId, date: filters.date, period }),
     [openSheet, filters.date],
   );
-  const booked = useCallback((outcome: BookingOutcome) => {
-    justBooked.current = true;
+  const openTarget = useRef(sheet);
+  openTarget.current = sheet;
+  const booked = (outcome: BookingOutcome, from: SheetTarget | null) => {
     setNotice(outcome);
+    // The panel may have been closed, and another opened, while the request was on its way.
+    if (openTarget.current !== from) return;
+    justBooked.current = true;
     setSheet(null);
-  }, []);
+  };
   const changed = useCallback(async () => {
     await Promise.all([reload(), mine.refresh()]);
   }, [reload, mine]);
@@ -153,7 +157,7 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
 
       <BookingSheet target={sheet} day={sheet?.date === days.day.date ? days.day : null} canManage={ctx.canManage}
         readOnly={ctx.readOnly} yearEnd={ctx.yearEnd} onClose={() => setSheet(null)} onChanged={changed}
-        onBooked={booked} returnFocus={() => (justBooked.current ? noticeRef.current : null)} />
+        onBooked={(outcome) => booked(outcome, sheet)} returnFocus={() => (justBooked.current ? noticeRef.current : null)} />
     </>
   );
 }

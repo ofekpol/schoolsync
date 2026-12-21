@@ -39,7 +39,9 @@ export function WeekEditor({ initial, isNew = false }: Props) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
   const week = ungroupWeek(groups);
-  const dirty = !same(week, saved);
+  /** A row of other hours with no day yet: it cannot be saved, and must not vanish quietly. */
+  const dayless = groups.slice(1).find((g) => g.days.length === 0);
+  const dirty = !same(week, saved) || dayless !== undefined;
 
   useEffect(() => {
     if (!dirty) return;
@@ -79,6 +81,10 @@ export function WeekEditor({ initial, isNew = false }: Props) {
       const number = bad.periods.findIndex((_, i) => badPeriod(bad.periods, i)) + 1;
       return setStatus({ error: true, text: t("manage.weekInvalidAt", { day: bad.days.map(dayName).join(", "), number }) });
     }
+    if (dayless) {
+      setOpenId(dayless.id);
+      return setStatus({ error: true, text: t("manage.chooseDays") });
+    }
     setBusy(true);
     const result = await roomsFetch("/api/v1/rooms/week", "PUT", { week });
     setBusy(false);
@@ -92,38 +98,40 @@ export function WeekEditor({ initial, isNew = false }: Props) {
   }
 
   return (
-    <form onSubmit={save} className="max-w-xl space-y-6">
-      <GroupEditor group={groups[0]} daysLabel={t("manage.schoolDays")} onToggleDay={(day) => setDay(0, day)}
-        onPeriods={(periods) => setPeriods(0, periods)} />
-      <div className="space-y-1 border-t border-neutral-200 pt-4">
-        {groups.slice(1).map((group, i) => (
-          <ExceptionRow key={group.id} group={group} open={openId === group.id}
-            onToggleOpen={() => setOpenId(openId === group.id ? null : group.id)}
-            onToggleDay={(day) => setDay(i + 1, day)} onPeriods={(periods) => setPeriods(i + 1, periods)}
-            onRemove={() => removeException(i + 1)} />
-        ))}
-        <button type="button" onClick={addException}
-          className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-medium text-blue-700 hover:bg-blue-50">
-          <Plus aria-hidden="true" className="size-4" />
-          {t("manage.addException")}
-        </button>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy || (stored && !dirty) || week.days.length === 0}
-          className="sg-button-primary h-10 rounded-lg px-4 text-sm font-semibold disabled:opacity-50">
-          {t("manage.saveWeek")}
-        </button>
-        {dirty && (
-          <button type="button" onClick={() => { change(toGroups(saved)); setOpenId(null); }}
-            className="h-10 rounded-lg px-3 text-sm text-neutral-700 hover:bg-neutral-100">
-            {t("manage.undoChanges")}
+    <form onSubmit={save} className="max-w-xl">
+      <fieldset disabled={busy} className="space-y-6">
+        <GroupEditor group={groups[0]} daysLabel={t("manage.schoolDays")} onToggleDay={(day) => setDay(0, day)}
+          onPeriods={(periods) => setPeriods(0, periods)} />
+        <div className="space-y-1 border-t border-neutral-200 pt-4">
+          {groups.slice(1).map((group, i) => (
+            <ExceptionRow key={group.id} group={group} open={openId === group.id}
+              onToggleOpen={() => setOpenId(openId === group.id ? null : group.id)}
+              onToggleDay={(day) => setDay(i + 1, day)} onPeriods={(periods) => setPeriods(i + 1, periods)}
+              onRemove={() => removeException(i + 1)} />
+          ))}
+          <button type="button" onClick={addException}
+            className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-sm font-medium text-blue-700 hover:bg-blue-50">
+            <Plus aria-hidden="true" className="size-4" />
+            {t("manage.addException")}
           </button>
-        )}
-        <p id="week-status" role={status?.error ? "alert" : "status"}
-          className={status?.error ? "basis-full text-sm text-red-700" : "text-sm text-emerald-800"}>
-          {status?.text ?? (dirty ? t("manage.unsaved") : null)}
-        </p>
-      </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" disabled={busy || (stored && !dirty) || week.days.length === 0}
+            className="sg-button-primary h-10 rounded-lg px-4 text-sm font-semibold disabled:opacity-50">
+            {t("manage.saveWeek")}
+          </button>
+          {dirty && (
+            <button type="button" onClick={() => { change(toGroups(saved)); setOpenId(null); }}
+              className="h-10 rounded-lg px-3 text-sm text-neutral-700 hover:bg-neutral-100">
+              {t("manage.undoChanges")}
+            </button>
+          )}
+          <p id="week-status" role={status?.error ? "alert" : "status"}
+            className={status?.error ? "basis-full text-sm text-red-700" : "text-sm text-emerald-800"}>
+            {status?.text ?? (dirty ? t("manage.unsaved") : null)}
+          </p>
+        </div>
+      </fieldset>
     </form>
   );
 }

@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, isNull } from "drizzle-orm";
 import { roomBookingSeries, roomBookings } from "@/lib/db/schema-rooms";
 import type { StaffUserRecord } from "@/lib/db/staff";
+import { cancelBooking } from "@/lib/rooms/bookings";
+import { cancelSeries, updateSeries } from "@/lib/rooms/series";
 import { releaseSlot, setSlot } from "@/lib/rooms/slots";
 import { RoomsFixture, jsonRequest } from "./rooms-helpers";
 import { shouldSkip, skipIfNoTestDb, testDb, testSchoolA } from "./setup";
@@ -162,7 +165,7 @@ describe.skipIf(skipIfNoTestDb)("room booking series", () => {
   const groupOn = async (date: string) =>
     (await testDb!.select().from(roomBookings).where(and(eq(roomBookings.roomId, roomId), eq(roomBookings.date, date), isNull(roomBookings.canceledAt))))[0].groupId;
   /** Real requests never share a millisecond; the frozen test clock would. */
-  const tick = () => vi.setSystemTime(Date.now() + 1000);
+  const tick = () => vi.setSystemTime(Date.now() + 5000);
   async function cancel(groupId: string, scope?: string) {
     tick();
     const url = `/api/v1/rooms/bookings/${groupId}${scope ? `?scope=${scope}` : ""}`;
@@ -195,6 +198,44 @@ describe.skipIf(skipIfNoTestDb)("room booking series", () => {
       expect(await activeDates(2)).toEqual(["2026-12-01", "2026-12-06", "2026-12-13"]);
       const back = await edit(body.seriesId, { date: "2026-12-08", periods: [2], recurrence: { ...TUESDAYS, until: "2026-12-15" } });
       expect(back.body.booked).toEqual(["2026-12-08", "2026-12-15"]);
+    });
+  });
+
+  it("treats dates an older edit moved away from as moved, not canceled", async () => {
+    const { body } = await bookSeries([2]);
+    // Before edits stamped both sides alike, the new rows got the database clock, milliseconds earlier.
+    const editedAt = new Date(Date.now() + 60_000);
+    await testDb!.update(roomBookings).set({ canceledAt: editedAt }).where(eq(roomBookings.date, "2026-12-08"));
+    await testDb!.insert(roomBookings).values({
+      schoolId: testSchoolA, roomId, groupId: randomUUID(), date: "2026-12-09", period: 2, staffUserId: teacher.id,
+      seriesId: body.seriesId, createdAt: new Date(editedAt.getTime() - 300),
+    });
+    const edited = await edit(body.seriesId, { date: "2026-12-08", periods: [2], recurrence: TUESDAYS });
+    expect(edited.body.booked).toContain("2026-12-08");
+  });
+
+  describe("an edit and a cancel at the same moment", () => {
+    const input = () => ({ roomId, date: "2026-12-08", periods: [2], recurrence: { ...TUESDAYS, days: [2, 3] } });
+
+    it("never brings back the canceled date, nor reports a cancel that did nothing", async () => {
+      const { body } = await bookSeries([2]);
+      const groupId = await groupOn("2026-12-08");
+      tick();
+      const [, canceled] = await Promise.all([
+        updateSeries({ ...teacher, schoolId: testSchoolA }, body.seriesId, input(), false),
+        cancelBooking({ ...teacher, schoolId: testSchoolA }, groupId, false),
+      ]);
+      expect((await activeDates(2)).includes("2026-12-08")).toBe(!canceled);
+    });
+
+    it("books nothing under a series that was canceled meanwhile", async () => {
+      const { body } = await bookSeries([2]);
+      const groupId = await groupOn("2026-12-08");
+      await Promise.all([
+        cancelSeries({ ...teacher, schoolId: testSchoolA }, groupId, false, "series"),
+        updateSeries({ ...teacher, schoolId: testSchoolA }, body.seriesId, input(), false),
+      ]);
+      expect(await activeDates(2)).toEqual([]);
     });
   });
 

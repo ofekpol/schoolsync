@@ -1,0 +1,33 @@
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useRoomDays } from "@/components/rooms/board/use-room-days";
+import type { DayView } from "@/lib/rooms/day";
+
+const day = (date: string, name: string): DayView => ({
+  date, periods: [], rooms: [{ id: "00000000-0000-4000-8000-000000000001", name, cells: [] }],
+});
+const response = (view: DayView) => new Response(JSON.stringify(view));
+
+describe("useRoomDays", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("does not keep a day that was requested before a booking and arrived after it", async () => {
+    let answerPrefetch: (res: Response) => void = () => undefined;
+    const fetchMock = vi.fn()
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => (answerPrefetch = resolve)))
+      .mockResolvedValueOnce(response(day("2026-12-01", "today, booked")))
+      .mockResolvedValueOnce(response(day("2026-12-08", "next week, booked")));
+    vi.stubGlobal("fetch", fetchMock);
+    const { result, rerender } = renderHook(({ date }) => useRoomDays(day("2026-12-01", "today"), date), {
+      initialProps: { date: "2026-12-01" },
+    });
+    act(() => result.current.prefetch(["2026-12-08"]));
+    await act(() => result.current.reload());
+    await act(async () => answerPrefetch(response(day("2026-12-08", "next week, stale"))));
+    rerender({ date: "2026-12-08" });
+    await waitFor(() => expect(result.current.day.rooms[0].name).toBe("next week, booked"));
+  });
+});

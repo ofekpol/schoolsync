@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
 import { academicYears } from "@/lib/db/schema";
@@ -101,20 +101,27 @@ async function classify(
   return reasons;
 }
 
+/** Older edits stamped the two sides by different clocks, milliseconds apart. */
+const EDIT_WINDOW_MS = 1000;
+
 /**
  * The series' dates that someone canceled on their own, as opposed to dates an edit replaced or a cancel
  * "from here on" cut off (those are after `until`).
- * An edit stamps the rows it replaces (canceled_at) and the ones it books instead (created_at) with
- * the same instant, so a cancel at any other instant was deliberate.
+ * An edit stamps the rows it replaces (canceled_at) and the ones it books instead (created_at) together,
+ * so a cancel with no booking made at that moment was deliberate.
+ * shortcut: a date cut by "from here on" that a later extension could not book again also counts as
+ * canceled; record the reason in a column if that ever matters.
  */
 async function canceledDates(tx: Tx, seriesId: string, until: string): Promise<string[]> {
   const rows = await tx
     .select({ date: roomBookings.date, createdAt: roomBookings.createdAt, canceledAt: roomBookings.canceledAt })
     .from(roomBookings)
-    .where(and(eq(roomBookings.seriesId, seriesId), lte(roomBookings.date, until)));
-  const edits = new Set(rows.map((row) => row.createdAt.getTime()));
+    .where(eq(roomBookings.seriesId, seriesId));
+  const isEdit = (at: Date) => rows.some((row) => Math.abs(row.createdAt.getTime() - at.getTime()) < EDIT_WINDOW_MS);
   const active = new Set(rows.filter((row) => !row.canceledAt).map((row) => row.date));
-  const canceled = rows.filter((row) => row.canceledAt && !edits.has(row.canceledAt.getTime()) && !active.has(row.date));
+  const canceled = rows.filter(
+    (row) => row.date <= until && row.canceledAt && !active.has(row.date) && !isEdit(row.canceledAt),
+  );
   return [...new Set(canceled.map((row) => row.date))].sort();
 }
 
@@ -242,10 +249,13 @@ export function updateSeries(
 ): Promise<BookSeriesResult | null> {
   const now = new Date();
   return inSchoolYear(user, async (tx, yearId) => {
+    const found = await ownSeries(tx, seriesId, user, canManage);
+    if (!found) return null;
+    await assertCanBook(tx, user.schoolId, found.staffUserId);
+    if (!(await lockRoom(tx, found.roomId))) return null;
+    // It may have been canceled or edited while this waited for the room.
     const series = await ownSeries(tx, seriesId, user, canManage);
     if (!series) return null;
-    await assertCanBook(tx, user.schoolId, series.staffUserId);
-    if (!(await lockRoom(tx, series.roomId))) return null;
     // Only the dates from the edited one on change; earlier ones keep the old rule.
     const today = jerusalemDateString(now);
     const canceled = await canceledDates(tx, seriesId, series.until);

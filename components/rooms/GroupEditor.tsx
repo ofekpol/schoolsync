@@ -92,7 +92,7 @@ function DayChips({ days, label, onToggle }: { days: number[]; label: string; on
   const tDays = useTranslations("weekdays");
   const dayName = useDayName(useLocale());
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1 sm:gap-1.5">
       {DAYS.map((day) => (
         <button key={day} type="button" aria-pressed={days.includes(day)} aria-label={dayName(day)} onClick={() => onToggle(day)}
           className="grid size-10 place-items-center rounded-full border border-neutral-300 bg-white text-sm font-medium text-neutral-700 transition-colors hover:border-blue-500 aria-pressed:border-blue-600 aria-pressed:bg-blue-600 aria-pressed:text-white">

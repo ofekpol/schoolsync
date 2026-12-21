@@ -46,10 +46,12 @@ export function BookingSheet({ target: openTarget, day, canManage, readOnly, yea
   const dateLabel = target ? formatCalendarDate(target.date, locale) : "";
 
   return (
-    <Dialog.Root open={openTarget !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
+    // The dialog itself would focus a button inside the element and not scroll to it.
+    <Dialog.Root open={openTarget !== null} onOpenChange={(open) => { if (!open) onClose(); }}
+      onOpenChangeComplete={(open) => { if (!open) returnFocus()?.focus(); }}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-neutral-950/25 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
-        <Dialog.Popup className={POPUP} finalFocus={() => returnFocus() ?? true}>
+        <Dialog.Popup className={POPUP} finalFocus={() => returnFocus() === null}>
           <header className="flex items-start justify-between gap-3 border-b border-neutral-200 px-4 pb-3 pt-4">
             <div className="min-w-0">
               <Dialog.Title className="truncate text-lg font-bold text-neutral-900">{room?.name ?? t("loading")}</Dialog.Title>

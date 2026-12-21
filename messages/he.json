@@ -988,7 +988,6 @@
       "restoreRoom": "שחזור {name}",
       "restored": "{name} שוחזר.",
       "conflictsTitle": "{count, plural, one {כבר יש הזמנה בשיעור הזה} other {כבר יש # הזמנות בשיעור הזה}}",
-      "conflict": "{name} · {date}, {periods}",
       "moreConflicts": "ועוד {count}",
       "conflictsKeep": "{count, plural, one {להשאיר אותה} other {להשאיר אותן}}",
       "conflictsCancel": "{count, plural, one {לבטל אותה} other {לבטל אותן}}"

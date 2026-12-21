@@ -988,7 +988,6 @@
       "restoreRoom": "Restore {name}",
       "restored": "{name} was restored.",
       "conflictsTitle": "{count, plural, one {This period already has a booking} other {This period already has # bookings}}",
-      "conflict": "{name} · {date}, {periods}",
       "moreConflicts": "and {count} more",
       "conflictsKeep": "{count, plural, one {Keep it} other {Keep them}}",
       "conflictsCancel": "{count, plural, one {Cancel it} other {Cancel them}}"

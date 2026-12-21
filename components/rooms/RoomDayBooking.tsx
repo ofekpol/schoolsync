@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Cell } from "@/lib/rooms/day";
@@ -77,6 +77,11 @@ export function RoomDayBooking({
   const [status, setStatus] = useState<Status>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const outcomeRef = useRef<HTMLDivElement>(null);
+  // What was acted on may disappear, so the message about it takes focus once it is drawn.
+  useEffect(() => {
+    if (status) statusRef.current?.focus();
+  }, [status]);
+  useEffect(() => outcomeRef.current?.focus(), [outcome]);
   const bookable = !readOnly && cells.some((c) => c.state === "free" && !c.over);
   const sorted = [...picked].sort((a, b) => a - b);
   const valid = sorted.length > 0 && isConsecutive(sorted);
@@ -94,12 +99,8 @@ export function RoomDayBooking({
     setBusy(false);
     if (result.ok) return result.data ?? {};
     setStatus({ kind: "error", text: t(`errors.${result.error}`) });
-    focusNext(statusRef);
     return null;
   }
-
-  /** What was acted on may disappear, so the message about it takes focus. */
-  const focusNext = (ref: { current: HTMLElement | null }) => requestAnimationFrame(() => ref.current?.focus());
 
   async function book(event: FormEvent) {
     event.preventDefault();
@@ -117,7 +118,6 @@ export function RoomDayBooking({
     stopEdit();
     if (onBooked) return onBooked(done);
     setOutcome(done);
-    focusNext(outcomeRef);
   }
 
   async function cancel(groupId: string, inSeries: boolean) {
@@ -125,7 +125,6 @@ export function RoomDayBooking({
     if (!(await send(`/api/v1/rooms/bookings/${groupId}${query}`, "DELETE"))) return;
     stopEdit();
     setStatus({ kind: "ok", text: t(query ? `scope.${scope}Ok` : "canceledOk") });
-    focusNext(statusRef);
   }
 
   /** Loads the series' rule into the form; saving rebooks the series from this date on. */

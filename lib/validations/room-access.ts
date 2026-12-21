@@ -12,10 +12,22 @@ export const RoomAccessLossSchema = z.object({
 export type RoomAccessLoss = Omit<z.infer<typeof RoomAccessLossSchema>, "error">;
 
 const CONFIRM_PARAM = "confirmRoomAccessLoss";
+const PREVIEW_PARAM = "previewRoomAccessLoss";
+
+/** `preview`: save nothing, only learn whether staff would lose room permissions. `confirmed`: the admin accepted it. */
+export type SaveMode = "preview" | "save" | "confirmed";
 
 /** The same request again, now carrying the admin's confirmation. */
 export function withConfirmation(url: string, confirmed: boolean): string {
   return confirmed ? `${url}?${CONFIRM_PARAM}=true` : url;
+}
+
+export function withSaveMode(url: string, mode: SaveMode): string {
+  return mode === "preview" ? `${url}?${PREVIEW_PARAM}=true` : withConfirmation(url, mode === "confirmed");
+}
+
+export function isPreview(params: URLSearchParams): boolean {
+  return params.get(PREVIEW_PARAM) === "true";
 }
 
 export function isConfirmed(params: URLSearchParams): boolean {

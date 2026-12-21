@@ -1,5 +1,5 @@
 import type { CategoryInput, ProfileCategory } from "@/lib/validations/profile";
-import { parseRoomAccessLoss, withConfirmation, type RoomAccessLoss } from "@/lib/validations/room-access";
+import { parseRoomAccessLoss, withSaveMode, type RoomAccessLoss, type SaveMode } from "@/lib/validations/room-access";
 
 export type CategoryErrorKey =
   | "errorSave"
@@ -47,12 +47,12 @@ export function createCategory(input: CategoryInput) {
   return send<ProfileCategory>(BASE, "POST", "errorSave", input);
 }
 
-export function replaceCategory(id: string, input: CategoryInput, confirmed: boolean) {
-  return send<ProfileCategory>(withConfirmation(`${BASE}/${id}`, confirmed), "PUT", "errorSave", input);
+export function replaceCategory(id: string, input: CategoryInput, mode: SaveMode) {
+  return send<ProfileCategory>(withSaveMode(`${BASE}/${id}`, mode), "PUT", "errorSave", input);
 }
 
-export function archiveCategory(id: string, confirmed: boolean) {
-  return send<void>(withConfirmation(`${BASE}/${id}`, confirmed), "DELETE", "errorArchive");
+export function archiveCategory(id: string, mode: SaveMode) {
+  return send<void>(withSaveMode(`${BASE}/${id}`, mode), "DELETE", "errorArchive");
 }
 
 export function restoreCategory(id: string) {

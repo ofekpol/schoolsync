@@ -7,7 +7,7 @@ import {
   profileCategoryOptions,
   staffProfileOptions,
 } from "@/lib/db/schema-profile";
-import { withRoomAccessCheck } from "@/lib/rooms/access-loss";
+import { withRoomAccessCheck, type ConfirmedBy } from "@/lib/rooms/access-loss";
 import {
   MAX_CATEGORIES,
   type ArchivedCategory,
@@ -236,7 +236,7 @@ export function replaceCategory(
   schoolId: string,
   id: string,
   input: CategoryInput,
-  confirmedBy?: string,
+  confirmedBy?: ConfirmedBy,
 ): Promise<ProfileCategory | null> {
   return withRoomAccessCheck(schoolId, confirmedBy, async (tx) => {
     const [found] = await tx
@@ -265,7 +265,7 @@ export function replaceCategory(
  * Archives a category (never deletes). False when it is not this school's active category.
  * `confirmedBy`: see withRoomAccessCheck.
  */
-export function archiveCategory(schoolId: string, id: string, confirmedBy?: string): Promise<boolean> {
+export function archiveCategory(schoolId: string, id: string, confirmedBy?: ConfirmedBy): Promise<boolean> {
   return withRoomAccessCheck(schoolId, confirmedBy, async (tx) => {
     const rows = await tx
       .update(profileCategories)

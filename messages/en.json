@@ -352,7 +352,8 @@
       "restoreWarning": "The category returns to the list. {count, plural, =0 {No active staff member held it.} one {One staff member gets back the labels they had in it.} other {# staff members get back the labels they had in it.}}",
       "restorePermissions": "These labels include room permissions, which return right away. Canceled room bookings do not come back.",
       "errorRestore": "Restoring failed. Try again.",
-      "errorRestoreDuplicate": "An active category already uses this name. Rename it, then try to restore again."
+      "errorRestoreDuplicate": "An active category already uses this name. Rename it, then try to restore again.",
+      "flipOffTitle": "Let staff pick {name} themselves?"
     }
   },
   "invite": {

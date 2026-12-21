@@ -35,23 +35,56 @@ describe("CategoryManager room permission warning", () => {
     fetchMock.mockResolvedValueOnce(json(LOSS, 409)).mockResolvedValueOnce(new Response(null, { status: 204 }));
     render(<CategoryManager initial={[ROLE]} archived={[]} readOnly={false} />);
     click("archiveNamed תפקיד");
-    click("archive");
     expect(await screen.findByText("warning 4 7")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("confirmArchive תפקיד");
+    expect(screen.queryByRole("button", { name: "archive" })).toBeNull();
     expect(screen.getByText("תפקיד")).toBeInTheDocument();
     click("confirm 7");
     await waitFor(() => expect(screen.queryByText("תפקיד")).toBeNull());
-    expect(urls()).toEqual([`${URL}/c1`, `${URL}/c1?confirmRoomAccessLoss=true`]);
+    expect(urls()).toEqual([`${URL}/c1?previewRoomAccessLoss=true`, `${URL}/c1?confirmRoomAccessLoss=true`]);
+  });
+
+  it("asks the plain question when nobody loses a permission", async () => {
+    fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
+    render(<CategoryManager initial={[ROLE]} archived={[]} readOnly={false} />);
+    click("archiveNamed תפקיד");
+    await screen.findByText("confirmArchive תפקיד");
+    expect(screen.queryByRole("alert")).toBeNull();
+    click("archive");
+    await waitFor(() => expect(screen.queryByText("תפקיד")).toBeNull());
+    expect(urls()).toEqual([`${URL}/c1?previewRoomAccessLoss=true`, `${URL}/c1`]);
+  });
+
+  it("asks once when switching to self-service takes permissions away", async () => {
+    fetchMock.mockResolvedValueOnce(json(LOSS, 409)).mockResolvedValueOnce(json({ ...ROLE, adminAssigned: false }, 200));
+    render(<CategoryManager initial={[ROLE]} archived={[]} readOnly={false} />);
+    click("editNamed תפקיד");
+    fireEvent.click(screen.getByRole("checkbox", { name: "adminAssigned" }));
+    click("save");
+    await screen.findByText("warning 4 7");
+    expect(screen.getByRole("alert")).toHaveTextContent("flipOffTitle");
+    expect(screen.queryByText(/flipOffWarning/)).toBeNull();
+    click("confirm 7");
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    expect(urls()).toEqual([`${URL}/c1?previewRoomAccessLoss=true`, `${URL}/c1?confirmRoomAccessLoss=true`]);
+  });
+
+  it("shows an error instead of a question when the check itself fails", async () => {
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    render(<CategoryManager initial={[ROLE]} archived={[]} readOnly={false} />);
+    click("archiveNamed תפקיד");
+    expect(await screen.findByText("errorArchive")).toBeInTheDocument();
+    expect(screen.queryByText("confirmArchive תפקיד")).toBeNull();
   });
 
   it("keeps the category when the admin backs out", async () => {
     fetchMock.mockResolvedValueOnce(json(LOSS, 409));
     render(<CategoryManager initial={[ROLE]} archived={[]} readOnly={false} />);
     click("archiveNamed תפקיד");
-    click("archive");
     await screen.findByText("warning 4 7");
     click("keep");
     expect(screen.queryByText("warning 4 7")).toBeNull();
-    expect(screen.getByRole("button", { name: "archiveNamed תפקיד" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "archiveNamed תפקיד" })).toHaveFocus();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

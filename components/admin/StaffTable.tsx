@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Search, UserRoundX } from "lucide-react";
 import { formatGradeLabel } from "@/lib/grades";
@@ -60,6 +60,8 @@ export function StaffTable({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingChange | null>(null);
+  /** What the admin pressed before the confirmation took focus. */
+  const pressedRef = useRef<HTMLElement | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<StaffRow["role"] | "all">("all");
@@ -88,6 +90,7 @@ export function StaffTable({
 
   /** PATCHes a staff member. Null when saved or when it now waits for the admin's confirmation; else the error text. */
   async function patchStaff(id: string, body: object, confirmed = false): Promise<string | null> {
+    if (!confirmed) pressedRef.current = document.activeElement as HTMLElement | null;
     setBusyId(id);
     const res = await fetch(withConfirmation(`/api/v1/admin/staff/${id}`, confirmed), {
       method: "PATCH",
@@ -161,7 +164,7 @@ export function StaffTable({
   }
 
   const lossPrompt = pending && (
-    <RoomAccessLossPrompt loss={pending.loss} busy={busyId !== null}
+    <RoomAccessLossPrompt loss={pending.loss} busy={busyId !== null} returnTo={pressedRef}
       onConfirm={() => void confirmPending(pending)} onKeep={() => setPending(null)} />
   );
 

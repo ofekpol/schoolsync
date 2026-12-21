@@ -3,7 +3,8 @@ import { z } from "zod";
 import { archiveCategory, replaceCategory } from "@/lib/profile/categories";
 import { categoryErrorResponse, invalidInput, requireCategoryAdmin } from "@/lib/profile/api-guard";
 import { CategoryInputSchema, ProfileCategorySchema } from "@/lib/validations/profile";
-import { isConfirmed } from "@/lib/validations/room-access";
+import { PREVIEW, type ConfirmedBy } from "@/lib/rooms/access-loss";
+import { isConfirmed, isPreview } from "@/lib/validations/room-access";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -11,8 +12,10 @@ const IdSchema = z.string().uuid();
 const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 });
 
 /** The admin's id when they confirmed that staff lose room permissions (else the change answers 409 with the counts). */
-const confirmedBy = (request: NextRequest, staffId: string) =>
-  isConfirmed(request.nextUrl.searchParams) ? staffId : undefined;
+function confirmedBy({ nextUrl: { searchParams } }: NextRequest, staffId: string): ConfirmedBy {
+  if (isPreview(searchParams)) return PREVIEW;
+  return isConfirmed(searchParams) ? staffId : undefined;
+}
 
 /** PUT — replace a category's fields and options (admin). */
 export async function PUT(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {

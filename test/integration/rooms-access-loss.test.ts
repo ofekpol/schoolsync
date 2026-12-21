@@ -108,6 +108,20 @@ describe.skipIf(skipIfNoTestDb)("staff losing the right to book rooms", () => {
   afterEach(() => vi.useRealTimers());
   afterAll(reset);
 
+  it("a preview says what a change would take away, and saves nothing either way", async () => {
+    const PREVIEW = "?previewRoomAccessLoss=true";
+    const archived = await archive(PREVIEW);
+    expect(archived.status).toBe(409);
+    expect(await archived.json()).toEqual(loss(1, 2));
+    expect((await edit({ adminAssigned: false, options: category.options.map((o) => ({ ...o, permissions: [] })) }, PREVIEW)).status).toBe(409);
+    expect((await edit({ name: "שם חדש" }, PREVIEW)).status).toBe(204);
+    // Confirming inside a preview still saves nothing.
+    expect((await archive(`${PREVIEW}&confirmRoomAccessLoss=true`)).status).toBe(409);
+    const [row] = await testDb!.select().from(profileCategories).where(eq(profileCategories.id, category.id));
+    expect(row).toMatchObject({ name: category.name, archivedAt: null, adminAssigned: true });
+    expect(await active(teacher)).toHaveLength(3);
+  });
+
   const PATHS: [string, (query?: string) => Promise<Response>][] = [
     ["archiving the category", (q) => archive(q)],
     ["removing the option", (q) => edit(without("מורה"), q)],

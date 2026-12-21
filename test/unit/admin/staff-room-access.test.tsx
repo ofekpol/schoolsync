@@ -60,8 +60,11 @@ describe("StaffTable room permission warning", () => {
     fetchMock.mockResolvedValueOnce(json(LOSS, 409));
     const user = await open();
     await user.click(screen.getByRole("button", { name: "deactivate Dana" }));
-    await user.click(await screen.findByRole("button", { name: "keep" }));
+    const keep = await screen.findByRole("button", { name: "keep" });
+    expect(keep).toHaveFocus();
+    await user.click(keep);
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "deactivate Dana" })).toHaveFocus();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -74,11 +77,13 @@ describe("StaffTable room permission warning", () => {
     await user.selectOptions(screen.getByLabelText("role"), "viewer");
     await user.click(screen.getByRole("button", { name: "save" }));
     await screen.findByText("warning");
+    expect(screen.getByRole("button", { name: "keep" })).toHaveFocus();
     expect(screen.getByLabelText("fullName")).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "keep" }));
     expect(screen.getByLabelText("fullName")).toHaveValue("Dana New");
     expect(screen.getByLabelText("fullName")).toBeEnabled();
     expect(screen.getByLabelText("role")).toHaveValue("viewer");
+    expect(screen.getByRole("button", { name: "save" })).toHaveFocus();
   });
 
   it("still names the last-admin refusal", async () => {

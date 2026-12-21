@@ -19,8 +19,16 @@ export class RoomAccessLossError extends Error {
   }
 }
 
-/** 409 `room_access_loss` with the counts; null for any other error. */
+/** In place of the confirming admin's id: run the change, report what it would take away, save nothing. */
+export const PREVIEW = Symbol("preview");
+export type ConfirmedBy = string | typeof PREVIEW | undefined;
+
+/** Thrown to roll back a preview in which nobody loses anything. */
+class HarmlessPreview extends Error {}
+
+/** 409 `room_access_loss` with the counts, 204 for a preview without a loss; null for any other error. */
 export function roomAccessLossResponse(error: unknown): NextResponse | null {
+  if (error instanceof HarmlessPreview) return new NextResponse(null, { status: 204 });
   if (!(error instanceof RoomAccessLossError)) return null;
   return NextResponse.json(RoomAccessLossSchema.parse({ error: "room_access_loss", ...error.loss }), { status: 409 });
 }
@@ -81,12 +89,12 @@ export async function assertCanBook(tx: Tx, schoolId: string, staffId: string): 
  * `withSchool` for any write that can take room permissions away (labels, categories, role, status).
  * Compares everyone's permissions before and after `change`, so a caller never has to predict the effect.
  * If someone loses one, throws RoomAccessLossError unless `confirmedBy` (the admin's staff id) is given;
- * then their rooms are released in the same transaction.
+ * then their rooms are released in the same transaction. With PREVIEW it always throws, so nothing is saved.
  * `finalize` runs last, for a side effect outside the database that a rollback cannot undo.
  */
 export async function withRoomAccessCheck<T>(
   schoolId: string,
-  confirmedBy: string | undefined,
+  confirmedBy: ConfirmedBy,
   change: (tx: Tx) => Promise<T>,
   finalize?: () => Promise<void>,
 ): Promise<T> {
@@ -96,6 +104,7 @@ export async function withRoomAccessCheck<T>(
   return withSchool(schoolId, async (tx) => {
     if (!hasRooms) {
       const result = await change(tx);
+      if (confirmedBy === PREVIEW) throw new HarmlessPreview();
       await finalize?.();
       return result;
     }
@@ -106,12 +115,13 @@ export async function withRoomAccessCheck<T>(
     const lost = whoLost(before, await loadStaffPermissions(tx));
     if (lost.any.length > 0) {
       const now = new Date();
-      if (!confirmedBy) {
+      if (!confirmedBy || confirmedBy === PREVIEW) {
         const bookingCount = await countUpcoming(tx, schoolId, lost.booking, now);
         throw new RoomAccessLossError({ staffCount: lost.any.length, bookingCount });
       }
       await releaseRooms(tx, schoolId, lost.booking, confirmedBy, now);
     }
+    if (confirmedBy === PREVIEW) throw new HarmlessPreview();
     await finalize?.();
     return result;
   });

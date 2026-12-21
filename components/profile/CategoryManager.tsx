@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RoomAccessLossPrompt } from "@/components/admin/RoomAccessLossPrompt";
 import type { ArchivedCategory, CategoryInput, ProfileCategory } from "@/lib/validations/profile";
-import type { RoomAccessLoss } from "@/lib/validations/room-access";
+import type { RoomAccessLoss, SaveMode } from "@/lib/validations/room-access";
 import * as api from "./categories-api";
-import type { CategoryErrorKey } from "./categories-api";
+import type { ApiFailure, CategoryErrorKey } from "./categories-api";
 import { ArchivedCategories } from "./ArchivedCategories";
 import { CategoryEditor } from "./CategoryEditor";
 
@@ -52,23 +52,24 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
     return null;
   }
 
-  async function saveEdit(id: string, input: CategoryInput, confirmed: boolean) {
-    const res = await api.replaceCategory(id, input, confirmed);
+  async function saveEdit(id: string, input: CategoryInput, mode: SaveMode) {
+    const res = await api.replaceCategory(id, input, mode);
     if (!res.ok) return res;
+    if (mode === "preview") return null;
     setRows((r) => r.map((row) => (row.id === id ? res.data : row)));
     setEditing(null);
     router.refresh();
     return null;
   }
 
-  /** Resolves to the room permissions staff would lose when the server wants a confirmation first. */
-  async function archive(id: string, confirmed: boolean): Promise<RoomAccessLoss | null> {
+  async function archive(id: string, mode: SaveMode): Promise<ApiFailure | null> {
     setRowError(null);
-    const res = await api.archiveCategory(id, confirmed);
+    const res = await api.archiveCategory(id, mode);
     if (!res.ok) {
       if (!res.loss) setRowError({ id, key: res.error });
-      return res.loss;
+      return res;
     }
+    if (mode === "preview") return null;
     setRows((r) => r.filter((row) => row.id !== id));
     router.refresh();
     return null;
@@ -108,13 +109,13 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
         <li key={row.id}>
           {editing?.kind === "row" && editing.id === row.id ? (
             <CategoryEditor initial={row} isNew={false} holderCount={holders[row.id] ?? 0}
-              onSave={(input, confirmed) => saveEdit(row.id, input, confirmed)} onCancel={() => setEditing(null)} />
+              onSave={(input, mode) => saveEdit(row.id, input, mode)} onCancel={() => setEditing(null)} />
           ) : (
             <CategoryRow row={row} readOnly={readOnly} isFirst={index === 0}
               isLast={index === rows.length - 1} disabled={busy}
               error={rowError?.id === row.id ? rowError.key : null}
               onEdit={() => setEditing({ kind: "row", id: row.id })}
-              onMove={(direction) => move(index, direction)} onArchive={(confirmed) => archive(row.id, confirmed)} />
+              onMove={(direction) => move(index, direction)} onArchive={(mode) => archive(row.id, mode)} />
           )}
         </li>
       ))}
@@ -147,7 +148,7 @@ interface RowProps {
   error: CategoryErrorKey | null;
   onEdit: () => void;
   onMove: (direction: -1 | 1) => void;
-  onArchive: (confirmed: boolean) => Promise<RoomAccessLoss | null>;
+  onArchive: (mode: SaveMode) => Promise<ApiFailure | null>;
 }
 
 /** One category: name, flags and options; archiving asks for confirmation in place. */
@@ -158,11 +159,15 @@ function CategoryRow(props: RowProps) {
   const [loss, setLoss] = useState<RoomAccessLoss | null>(null);
   const [archiving, setArchiving] = useState(false);
 
-  async function archive(confirmed: boolean) {
+  const archiveRef = useRef<HTMLButtonElement>(null);
+
+  async function archive(mode: SaveMode) {
     setArchiving(true);
-    setLoss(await props.onArchive(confirmed));
+    const failure = await props.onArchive(mode);
+    setLoss(failure?.loss ?? null);
     setArchiving(false);
-    setConfirming(false);
+    // Nobody loses room permissions: the plain question is enough.
+    setConfirming(mode === "preview" && failure === null);
   }
 
   return (
@@ -191,7 +196,7 @@ function CategoryRow(props: RowProps) {
         {!readOnly && !loss && (confirming ? (
           <span className="flex items-center gap-1 text-xs">
             {t("confirmArchive", { name: row.name })}
-            <Button size="xs" variant="destructive" disabled={archiving} onClick={() => archive(false)}>
+            <Button size="xs" variant="destructive" disabled={archiving} onClick={() => archive("save")}>
               {t("archive")}
             </Button>
             <Button size="xs" variant="ghost" onClick={() => setConfirming(false)}>{t("cancel")}</Button>
@@ -203,7 +208,7 @@ function CategoryRow(props: RowProps) {
               <Pencil />
             </Button>
             <Button size="icon-sm" variant="ghost" aria-label={t("archiveNamed", { name: row.name })}
-              title={t("archive")} onClick={() => setConfirming(true)} disabled={props.disabled}
+              title={t("archive")} ref={archiveRef} onClick={() => archive("preview")} disabled={props.disabled || archiving}
               className="hover:bg-destructive/10 hover:text-destructive">
               <Trash2 />
             </Button>
@@ -211,7 +216,8 @@ function CategoryRow(props: RowProps) {
         ))}
       </div>
       {loss && (
-        <RoomAccessLossPrompt loss={loss} busy={archiving} onConfirm={() => archive(true)} onKeep={() => setLoss(null)} />
+        <RoomAccessLossPrompt loss={loss} busy={archiving} returnTo={archiveRef}
+          title={t("confirmArchive", { name: row.name })} onConfirm={() => archive("confirmed")} onKeep={() => setLoss(null)} />
       )}
       {error && <p role="alert" className="pb-1 ps-9 text-xs text-destructive">{t(error)}</p>}
     </div>

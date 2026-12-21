@@ -53,7 +53,7 @@ export async function StaffShell({ user, withChat, children }: StaffShellProps) 
           <>
             {withChat && isAiEnabled() && !isDemoUser(user) && <StaffChatPanel />}
             {!isDemoUser(user) && <SupportLink currentPath={currentPath} />}
-            <span className="max-w-48 truncate text-sm font-medium text-neutral-900">
+            <span className="max-w-20 truncate text-sm sm:max-w-48 font-medium text-neutral-900">
               {user.fullName}
             </span>
             <ProfileLink user={user} />

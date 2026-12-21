@@ -52,15 +52,20 @@ export function invalidInput(details?: unknown): NextResponse {
   return NextResponse.json({ error: "Invalid input", details }, { status: 400 });
 }
 
-/** Saves a selection: 204, 400 with the ProfileValidationError code, or 409 for an unconfirmed room access loss. */
+/** Saves a whole selection; answers as `labelsSavedResponse`. */
 export async function saveStaffOptions(
   schoolId: string,
   staffUserId: string,
   optionIds: string[],
   by: LabelsSavedBy,
 ): Promise<NextResponse> {
+  return labelsSavedResponse(setStaffOptions(schoolId, staffUserId, optionIds, by));
+}
+
+/** The answer to a label change: 204, 400 with the ProfileValidationError code, or 409 for an unconfirmed room access loss. */
+export async function labelsSavedResponse(saving: Promise<void>): Promise<NextResponse> {
   try {
-    await setStaffOptions(schoolId, staffUserId, optionIds, by);
+    await saving;
     return new NextResponse(null, { status: 204 });
   } catch (e) {
     if (e instanceof ProfileValidationError) {

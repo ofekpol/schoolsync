@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Archive, ChevronDown, ChevronUp, Pencil, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, ChevronUp, Pencil, Plus } from "lucide-react";
 import type { Room } from "@/lib/validations/rooms";
 import { ConfirmButton } from "./ConfirmButton";
 import { roomsFetch } from "./rooms-api";
@@ -14,8 +14,8 @@ const ICON_BUTTON = "rounded-md p-1 text-neutral-600 hover:bg-neutral-100 aria-d
 
 type Feedback = { roomId: string | null; error: boolean; text: string } | null;
 
-/** Add, rename, reorder and archive the school's rooms. Errors show next to the room they concern. */
-export function RoomsList({ rooms }: { rooms: Room[] }) {
+/** Add, rename, reorder, archive and restore the school's rooms. Errors show next to the room they concern. */
+export function RoomsList({ rooms, archived }: { rooms: Room[]; archived: Room[] }) {
   const t = useTranslations("rooms");
   const errorText = useRoomsErrorText();
   const router = useRouter();
@@ -50,6 +50,12 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
     if (ok) closeRename();
   }
 
+  /** The row disappears on success, so its message moves under the list. */
+  async function restore({ id, name }: Room) {
+    const text = t("manage.restored", { name });
+    if (await run(id, `/api/v1/rooms/${id}/restore`, "POST", undefined, text)) setFeedback({ roomId: null, error: false, text });
+  }
+
   /** Back to the room's pencil button: the form replaced it, so find it again once the row re-renders. */
   function closeRename() {
     const roomId = editing?.id;
@@ -79,9 +85,9 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
       {rooms.length === 0 ? (
         <p className="text-sm text-neutral-500">{t("manage.noRooms")}</p>
       ) : (
-        <ul ref={listRef} aria-label={t("manage.roomsTitle")} className="divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white">
+        <ul ref={listRef} aria-label={t("manage.roomsTitle")} className="divide-y divide-neutral-200">
           {rooms.map((room, index) => (
-            <li key={room.id} className="space-y-1 py-1.5 pe-1.5 ps-3">
+            <li key={room.id} className="space-y-1 py-1.5">
               {editing?.id === room.id ? (
                 <form onSubmit={rename} className="flex flex-wrap items-center gap-2" onKeyDown={(e) => { if (e.key === "Escape") closeRename(); }}>
                   <input aria-label={t("manage.renameRoom", { name: room.name })} value={editing.name}
@@ -134,6 +140,28 @@ export function RoomsList({ rooms }: { rooms: Room[] }) {
         </button>
       </form>
       {rowFeedback(null)}
+      {archived.length > 0 && (
+        <details>
+          <summary className="w-fit cursor-pointer rounded-md py-1 text-sm text-neutral-600 hover:text-neutral-900">
+            {t("manage.archiveTitle", { count: archived.length })}
+          </summary>
+          <ul aria-label={t("manage.archiveTitle", { count: archived.length })} className="mt-1 divide-y divide-neutral-200">
+            {archived.map((room) => (
+              <li key={room.id} className="py-1">
+                <div className="flex min-h-9 items-center gap-2">
+                  <span className="min-w-0 grow truncate text-sm text-neutral-700">{room.name}</span>
+                  <button type="button" aria-label={t("manage.restoreRoom", { name: room.name })} onClick={() => void restore(room)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-neutral-800 hover:bg-neutral-100">
+                    <ArchiveRestore aria-hidden="true" className="size-4" />
+                    {t("manage.restore")}
+                  </button>
+                </div>
+                {rowFeedback(room.id)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

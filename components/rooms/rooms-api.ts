@@ -3,6 +3,7 @@ import type { RoomsErrorDetails } from "@/lib/rooms/errors";
 /** Error codes the rooms API returns that have their own message under `rooms.errors`. */
 const KNOWN = new Set([
   "slot_taken",
+  "slot_has_bookings",
   "period_over",
   "out_of_range",
   "not_in_week",

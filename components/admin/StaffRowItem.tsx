@@ -87,6 +87,7 @@ export function StaffRowItem({
           </div>
           <RowSummary
             row={row}
+            roomPower={roomPower}
             labelCount={labels.length}
             missingLabel={missingLabel}
             showLabels={showLabels}
@@ -174,22 +175,26 @@ export function StaffRowItem({
 /** Collapsed-row line: role, how many labels, and how much access. */
 function RowSummary({
   row,
+  roomPower,
   labelCount,
   missingLabel,
   showLabels,
 }: {
   row: StaffRow;
+  roomPower: "manage" | "book" | null;
   labelCount: number;
   missingLabel: boolean;
   showLabels: boolean;
 }) {
   const t = useTranslations("admin.staff");
-  const scopeCount = row.gradeScopes.length + row.eventTypeScopes.length;
+  // Managing rooms includes booking them, so it is one permission.
+  const count = row.gradeScopes.length + row.eventTypeScopes.length + (roomPower ? 1 : 0);
+  const rooms = roomPower && t(roomPower === "manage" ? "details.roomsManage" : "details.roomsBook");
   let access: string;
   if (row.role === "admin") access = t("fullAccess");
-  else if (row.role === "viewer") access = t("viewOnly");
-  else if (scopeCount === 0) access = t("details.noScopes");
-  else access = t("details.scopeCount", { count: scopeCount });
+  else if (row.role === "viewer") access = rooms ? `${t("viewOnly")} · ${rooms}` : t("viewOnly");
+  else if (count === 0) access = t("details.noScopes");
+  else access = t("details.scopeCount", { count });
 
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

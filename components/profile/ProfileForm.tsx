@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -86,6 +86,7 @@ export function ProfileForm({
   const [error, setError] = useState<ErrorKey | null>(null);
   // The admin is taking room permissions away from this person: ask first.
   const [loss, setLoss] = useState<RoomAccessLoss | null>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
 
   const isLocked = (c: ProfileCategory) => lockAdminAssigned && c.adminAssigned;
   const missing = categories.some(
@@ -133,7 +134,7 @@ export function ProfileForm({
           page && "sticky bottom-0 rounded-b-2xl border-t border-[var(--sg-hairline)] bg-[var(--sg-surface-raised)]/95 px-5 py-4 shadow-[0_-10px_18px_-14px_rgb(37_99_235_/_22%)] backdrop-blur-sm sm:px-7",
         )}>
           {!nothingToSave && (
-            <Button type="submit" disabled={saving || missing}
+            <Button ref={saveRef} type="submit" disabled={saving || missing}
               className="sg-button-primary h-10 rounded-full px-6 text-sm font-semibold">
               {saving ? t("saving") : t(saveLabel)}
             </Button>
@@ -154,7 +155,8 @@ export function ProfileForm({
         </div>
       )}
       {loss && (
-        <RoomAccessLossPrompt loss={loss} busy={saving} onConfirm={() => void submit(true)} onKeep={() => setLoss(null)} />
+        <RoomAccessLossPrompt loss={loss} busy={saving} returnTo={saveRef}
+          onConfirm={() => void submit(true)} onKeep={() => setLoss(null)} />
       )}
     </form>
   );

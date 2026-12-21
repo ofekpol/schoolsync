@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { Eye, PenLine, ShieldCheck, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -132,14 +132,19 @@ export function StaffDialog({
   // (re-focusing the panel would steal focus from the field being typed in).
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const openerRef = useRef<Element | null>(null);
+  // Before the effects of the content, which may move focus further in (RoomAccessLossPrompt).
+  useLayoutEffect(() => {
+    openerRef.current = document.activeElement;
+    panelRef.current?.focus();
+  }, []);
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onCloseRef.current();
     }
     // Return focus to whatever opened the dialog (keyboard and screen-reader users stay in place).
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = openerRef.current instanceof HTMLElement ? openerRef.current : null;
     window.addEventListener("keydown", onKey);
-    panelRef.current?.focus();
     return () => {
       window.removeEventListener("keydown", onKey);
       if (opener?.isConnected) opener.focus();

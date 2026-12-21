@@ -11,7 +11,7 @@ import {
   type CategoryInput,
 } from "@/lib/validations/profile";
 import { RoomAccessLossPrompt } from "@/components/admin/RoomAccessLossPrompt";
-import type { RoomAccessLoss } from "@/lib/validations/room-access";
+import type { RoomAccessLoss, SaveMode } from "@/lib/validations/room-access";
 import type { ApiFailure, CategoryErrorKey } from "./categories-api";
 
 interface Props {
@@ -19,8 +19,7 @@ interface Props {
   isNew: boolean;
   /** How many staff hold one of this category's options (named in the "admin only" warning). */
   holderCount?: number;
-  /** `confirmed`: the admin accepted that staff lose room permissions. */
-  onSave: (input: CategoryInput, confirmed: boolean) => Promise<ApiFailure | null>;
+  onSave: (input: CategoryInput, mode: SaveMode) => Promise<ApiFailure | null>;
   onCancel: () => void;
 }
 
@@ -64,30 +63,33 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<CategoryErrorKey | "errorDuplicateOption" | null>(null);
-  // Flipping "admin only" on an existing category changes people's labels or rights: ask once before saving.
+  // Flipping "admin only" on an existing category changes people's labels or rights: ask once before saving,
+  // with the room permission prompt instead of this question when staff would also lose those.
   const flipped = !isNew && adminAssigned !== (initial.adminAssigned ?? false);
   const [confirmFlip, setConfirmFlip] = useState(false);
   // Staff would lose room permissions: the fields stay locked until the admin answers.
   const [loss, setLoss] = useState<RoomAccessLoss | null>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     const input = toInput({ name, multiSelect, required, adminAssigned }, rows);
     if (new Set(input.options.map((o) => o.label)).size !== input.options.length) {
       return setError("errorDuplicateOption");
     }
-    if (flipped && !confirmFlip) return setConfirmFlip(true);
+    if (flipped && !confirmFlip) return setConfirmFlip((await save(input, "preview")) === null);
     setConfirmFlip(false);
-    void save(input, false);
+    await save(input, "save");
   }
 
-  async function save(input: CategoryInput, confirmed: boolean) {
+  async function save(input: CategoryInput, mode: SaveMode): Promise<ApiFailure | null> {
     setSaving(true);
     setError(null);
-    const failure = await onSave(input, confirmed);
+    const failure = await onSave(input, mode);
     setSaving(false);
     setLoss(failure?.loss ?? null);
     if (failure && !failure.loss) setError(failure.error);
+    return failure;
   }
 
   return (
@@ -121,7 +123,7 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
       <OptionList rows={rows} onChange={setRows} newKey={() => nextKey.current++}
         withPermissions={adminAssigned} />
       <div className="flex items-center gap-2">
-        <Button type="submit" size="sm" disabled={saving}>{saving ? tc("saving") : t("save")}</Button>
+        <Button ref={saveRef} type="submit" size="sm" disabled={saving}>{saving ? tc("saving") : t("save")}</Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel} disabled={saving}>
           {t("cancel")}
         </Button>
@@ -138,8 +140,9 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
       )}
       </fieldset>
       {loss && (
-        <RoomAccessLossPrompt loss={loss} busy={saving} onKeep={() => setLoss(null)}
-          onConfirm={() => save(toInput({ name, multiSelect, required, adminAssigned }, rows), true)} />
+        <RoomAccessLossPrompt loss={loss} busy={saving} returnTo={saveRef} onKeep={() => setLoss(null)}
+          title={flipped && !adminAssigned ? t("flipOffTitle", { name: initial.name }) : undefined}
+          onConfirm={() => save(toInput({ name, multiSelect, required, adminAssigned }, rows), "confirmed")} />
       )}
     </form>
   );

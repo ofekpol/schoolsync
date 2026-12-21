@@ -523,7 +523,7 @@
     "types": "Event types",
     "empty": "No active subscriptions.",
     "errorGeneric": "Something went wrong",
-    "intro": "Tick what describes you. Management uses these labels to find staff. Categories that management assigns are shown read-only.",
+    "intro": "Pick what describes you.",
     "required": "Required",
     "multiHint": "You can pick several",
     "none": "None",
@@ -543,11 +543,20 @@
     "back": "Back",
     "adminAssignedNote": "Assigned by management",
     "errorAdminAssigned": "Management assigns this category. Refresh the page and try again.",
-    "myLabelsTitle": "My labels",
-    "introReadOnly": "Management sets these labels.",
+    "introReadOnly": "To change these, contact the school management.",
     "grantsBook": "room booking",
     "grantsManage": "room management",
-    "noneAssigned": "No label assigned."
+    "access": {
+      "label": "What you can do",
+      "calendar": "Event calendar",
+      "edit": "Edit",
+      "view": "View",
+      "grades": "{count, plural, one {Grade {grades}} other {Grades {grades}}}",
+      "rooms": "Rooms",
+      "book": "Book",
+      "manage": "Manage",
+      "staff": "Staff"
+    }
   },
   "wizard": {
     "step1": {

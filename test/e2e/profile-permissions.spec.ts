@@ -101,9 +101,9 @@ test("the viewer sees the assigned label read-only, and a self save keeps it", a
   const page = await viewer.newPage();
   await page.goto("/profile");
   const group = page.getByRole("group", { name: new RegExp(CATEGORY) });
-  await expect(group.getByLabel("מורה")).toBeChecked();
-  await expect(group.getByLabel("מורה")).toBeDisabled();
-  await expect(group).toContainText("משויך על ידי ההנהלה");
+  await expect(group.getByRole("listitem")).toContainText("מורה");
+  await expect(group.getByRole("img", { name: "משויך על ידי ההנהלה" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "מה אפשר לעשות" })).toContainText("לוח אירועים · צפייה");
 
   const refused = await viewer.request.put("/api/v1/profile", { data: { optionIds: [teacher] } });
   expect(refused.status()).toBe(400);
@@ -111,6 +111,6 @@ test("the viewer sees the assigned label read-only, and a self save keeps it", a
 
   await page.getByRole("button", { name: /שמירה/ }).click();
   await page.goto("/profile");
-  await expect(page.getByRole("group", { name: new RegExp(CATEGORY) }).getByLabel("מורה")).toBeChecked();
+  await expect(page.getByRole("group", { name: new RegExp(CATEGORY) }).getByRole("listitem")).toContainText("מורה");
   await viewer.close();
 });

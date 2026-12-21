@@ -116,6 +116,7 @@ export function ProfileForm({
 
   const page = variant === "page";
   const nothingToSave = categories.every(isLocked);
+  const showFooter = !nothingToSave || Boolean(onCancel);
   return (
     <form onSubmit={(e) => { e.preventDefault(); void submit(false); }} className={page ? "" : "space-y-5"}>
       <div className={page ? "divide-y divide-[var(--sg-hairline-2)]" : "space-y-5"}>
@@ -126,30 +127,32 @@ export function ProfileForm({
             onToggle={(optionId) => toggle(category, optionId)} />
         ))}
       </div>
-      <div className={cn(
-        "flex flex-wrap items-center gap-x-4 gap-y-2",
-        page && "sticky bottom-0 rounded-b-2xl border-t border-[var(--sg-hairline)] bg-[var(--sg-surface-raised)]/95 px-5 py-4 shadow-[0_-10px_18px_-14px_rgb(37_99_235_/_22%)] backdrop-blur-sm sm:px-7",
-      )}>
-        {!nothingToSave && (
-          <Button type="submit" disabled={saving || missing}
-            className="sg-button-primary h-10 rounded-full px-6 text-sm font-semibold">
-            {saving ? t("saving") : t(saveLabel)}
-          </Button>
-        )}
-        {onCancel && (
-          <button type="button" onClick={onCancel}
-            className="rounded-full px-3 py-2 text-sm text-[var(--sg-ink-mute)] hover:bg-[var(--sg-hairline-2)] hover:text-[var(--sg-ink)]">
-            {t("cancel")}
-          </button>
-        )}
-        {backHref && (
-          <Link href={backHref as Route}
-            className="rounded-full px-3 py-2 text-sm text-[var(--sg-ink-mute)] hover:bg-[var(--sg-hairline-2)] hover:text-[var(--sg-ink)]">
-            {t("back")}
-          </Link>
-        )}
-        <FormStatus error={error} saved={saved} missing={missing} />
-      </div>
+      {showFooter && (
+        <div className={cn(
+          "flex flex-wrap items-center gap-x-4 gap-y-2",
+          page && "sticky bottom-0 rounded-b-2xl border-t border-[var(--sg-hairline)] bg-[var(--sg-surface-raised)]/95 px-5 py-4 shadow-[0_-10px_18px_-14px_rgb(37_99_235_/_22%)] backdrop-blur-sm sm:px-7",
+        )}>
+          {!nothingToSave && (
+            <Button type="submit" disabled={saving || missing}
+              className="sg-button-primary h-10 rounded-full px-6 text-sm font-semibold">
+              {saving ? t("saving") : t(saveLabel)}
+            </Button>
+          )}
+          {onCancel && (
+            <button type="button" onClick={onCancel}
+              className="rounded-full px-3 py-2 text-sm text-[var(--sg-ink-mute)] hover:bg-[var(--sg-hairline-2)] hover:text-[var(--sg-ink)]">
+              {t("cancel")}
+            </button>
+          )}
+          {backHref && (
+            <Link href={backHref as Route}
+              className="rounded-full px-3 py-2 text-sm text-[var(--sg-ink-mute)] hover:bg-[var(--sg-hairline-2)] hover:text-[var(--sg-ink)]">
+              {t("back")}
+            </Link>
+          )}
+          <FormStatus error={error} saved={saved} missing={missing} />
+        </div>
+      )}
       {loss && (
         <RoomAccessLossPrompt loss={loss} busy={saving} onConfirm={() => void submit(true)} onKeep={() => setLoss(null)} />
       )}

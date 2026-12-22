@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type Browser } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { Pool } from "pg";
 
 /**
@@ -114,4 +115,35 @@ test("the viewer sees the assigned label read-only, and a self save keeps it", a
   await page.goto("/profile");
   await expect(page.getByRole("group", { name: new RegExp(CATEGORY) }).getByRole("listitem")).toContainText("מורה");
   await viewer.close();
+});
+
+test("on a phone, the admin assigns the label to several people with the keyboard", async ({ browser }) => {
+  const admin = await browser.newContext({
+    storageState: "test/e2e/.auth/admin.json",
+    viewport: { width: 375, height: 812 },
+  });
+  const page = await admin.newPage();
+  await page.goto("/admin/staff");
+  const search = page.getByRole("textbox", { name: /חיפוש לפי שם/ });
+  const bar = page.getByRole("region", { name: "שיוך תיוג לכמה אנשים" });
+  const rows = page.getByRole("list", { name: "רשימת אנשי הצוות" }).getByRole("checkbox");
+
+  await search.fill("admin@demo-school.test");
+  await expect(rows).toHaveCount(1);
+  await rows.first().press("Space");
+  await search.fill(VIEWER_EMAIL);
+  await expect(rows).toHaveCount(1);
+  // Whoever the search hides stays selected, by name.
+  await expect(bar.getByRole("button", { name: /^הסרת / })).toBeVisible();
+  await page.getByRole("checkbox", { name: "בחירת כל המוצגים" }).press("Space");
+  await expect(bar).toContainText("נבחרו 2");
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+
+  await bar.getByRole("combobox").selectOption({ label: "מורה" });
+  await bar.getByRole("button", { name: "שיוך", exact: true }).press("Enter");
+  await expect(bar.getByRole("status")).toBeFocused();
+  await expect(bar.getByRole("status")).toHaveText("התיוג שויך ל־2 אנשים");
+  await admin.close();
 });

@@ -216,6 +216,21 @@
         "noLabels": "No labels",
         "roomsBook": "Rooms: book",
         "roomsManage": "Rooms: manage"
+      },
+      "bulk": {
+        "label": "Assign a label to several people",
+        "select": "Select {name}",
+        "selectAll": "Select everyone shown",
+        "count": "{count, plural, one {1 selected} other {# selected}}",
+        "hidden": "Not shown right now:",
+        "remove": "Remove {name} from the selection",
+        "pick": "Choose a label",
+        "assign": "Assign",
+        "clear": "Clear selection",
+        "close": "Cancel",
+        "done": "{count, plural, one {Label assigned to 1 person} other {Label assigned to # people}}",
+        "error": "Couldn't assign the label. Try again.",
+        "errorChanged": "The list has changed. Refresh the page and try again."
       }
     },
     "eventTypes": {

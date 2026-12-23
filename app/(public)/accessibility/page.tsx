@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
+import { EmailLinks, LegalPage, LegalSection } from "@/components/legal/LegalPage";
 import { LEGAL } from "@/lib/legal";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,10 +30,10 @@ export default async function AccessibilityPage() {
       <LegalSection title={t("contactTitle")}>
         <p>{t("contactBody")}</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <dt className="font-medium">{t("nameLabel")}</dt>
-          <dd>{LEGAL.a11yCoordinator.name}</dd>
           <dt className="font-medium">{t("emailLabel")}</dt>
-          <dd dir="auto">{LEGAL.a11yCoordinator.email}</dd>
+          <dd>
+            <EmailLinks emails={LEGAL.contactEmails} />
+          </dd>
         </dl>
       </LegalSection>
       <p className="text-sm text-neutral-600">{t("checked", { date: LEGAL.lastChecked })}</p>

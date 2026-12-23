@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { LegalPage, LegalSection, type LegalSectionText } from "@/components/legal/LegalPage";
+import { EmailLinks, LegalPage, LegalSection, type LegalSectionText } from "@/components/legal/LegalPage";
 import { LEGAL } from "@/lib/legal";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,7 +20,7 @@ export default async function PrivacyPage() {
         </LegalSection>
       ))}
       <p>
-        {t("contactLabel")} <span dir="auto">{LEGAL.contactEmail}</span>
+        {t("contactLabel")} <EmailLinks emails={LEGAL.contactEmails} />
       </p>
       <p className="text-sm text-neutral-600">{t("updated", { date: LEGAL.updated })}</p>
     </LegalPage>

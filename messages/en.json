@@ -786,7 +786,6 @@
       "limitsBody": "Despite our efforts, some parts of the system, such as the wide Gantt view, may not yet be fully accessible. The agenda view shows the same information as a simple list. If you run into a problem, tell us and we will help you get the information another way.",
       "contactTitle": "Accessibility contact",
       "contactBody": "Found an accessibility problem? We will handle it promptly and within 60 days. Contact:",
-      "nameLabel": "Name",
       "emailLabel": "Email",
       "checked": "Last checked: {date}"
     }

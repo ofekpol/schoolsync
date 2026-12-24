@@ -111,7 +111,7 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
       <div className="sg-card space-y-3 rounded-2xl p-3 md:p-4">
         <DayPicker date={filters.date} today={ctx.today} week={ctx.week} onChange={goTo} />
         <div className="border-t border-neutral-200 pt-3">
-          <BoardFilters filters={filters} periods={days.day.periods} onChange={update} />
+          <BoardFilters filters={filters} today={ctx.today} periods={days.day.periods} onChange={update} />
         </div>
       </div>
 

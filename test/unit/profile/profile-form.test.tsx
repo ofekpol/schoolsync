@@ -33,7 +33,7 @@ describe("ProfileForm", () => {
   });
 
   it("renders radios for single-select and checkboxes for multi-select", () => {
-    render(<ProfileForm categories={[GRADE, SUBJECT]} selected={[]} submitUrl="/api/v1/profile" />);
+    render(<ProfileForm categories={[GRADE, SUBJECT]} selected={[]} submitUrl="/api/v1/profile" lockAdminAssigned />);
     const grade = screen.getByRole("group", { name: /שכבה/ });
     expect(within(grade).getAllByRole("radio")).toHaveLength(2);
     expect(within(grade).queryAllByRole("checkbox")).toHaveLength(0);
@@ -48,7 +48,7 @@ describe("ProfileForm", () => {
   });
 
   it("disables Save while a required category has no choice", () => {
-    render(<ProfileForm categories={[GRADE, SUBJECT]} selected={[]} submitUrl="/api/v1/profile" />);
+    render(<ProfileForm categories={[GRADE, SUBJECT]} selected={[]} submitUrl="/api/v1/profile" lockAdminAssigned />);
     const save = screen.getByRole("button", { name: "save" });
     expect(save).toBeDisabled();
     fireEvent.click(screen.getByRole("radio", { name: "ז" }));
@@ -90,7 +90,7 @@ describe("ProfileForm", () => {
   });
 
   it("explains why Save is disabled and offers a back link", () => {
-    render(<ProfileForm categories={[GRADE]} selected={[]} submitUrl="/x" backHref="/dashboard"
+    render(<ProfileForm categories={[GRADE]} selected={[]} submitUrl="/x" backHref="/dashboard" lockAdminAssigned
       saveLabel="saveContinue" />);
     expect(screen.getByRole("button", { name: "saveContinue" })).toBeDisabled();
     expect(screen.getByText("errorRequiredMissing")).toBeInTheDocument();
@@ -132,6 +132,15 @@ describe("ProfileForm", () => {
       expect(screen.getByRole("radio", { name: /מורה/ })).toBeEnabled();
       expect(screen.getByRole("button", { name: "save" })).toBeDisabled();
     });
+  });
+
+  it("lets an admin save, and undo, without answering the person's own required questions", () => {
+    render(<ProfileForm categories={[GRADE]} selected={[]} submitUrl="/x" />);
+    expect(screen.getByRole("button", { name: "save" })).toBeEnabled();
+    expect(screen.queryByText("errorRequiredMissing")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "ז" }));
+    fireEvent.click(screen.getByRole("radio", { name: "none" }));
+    expect(screen.getByRole("radio", { name: "ז" })).not.toBeChecked();
   });
 
   it("has nothing to save when every category is admin-assigned", () => {

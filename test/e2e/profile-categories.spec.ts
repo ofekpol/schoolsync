@@ -70,9 +70,9 @@ test("admin creates a category with two options", async ({ browser }) => {
   const form = page.getByRole("form", { name: "הוספת קטגוריה" });
   await form.getByLabel("שם הקטגוריה").fill(CATEGORY);
   await form.getByRole("button", { name: "הוספת אפשרות" }).click();
-  await form.getByLabel("אפשרות 1").fill("מתמטיקה");
+  await form.getByRole("textbox", { name: "אפשרות 1" }).fill("מתמטיקה");
   await form.getByRole("button", { name: "הוספת אפשרות" }).click();
-  await form.getByLabel("אפשרות 2").fill("אנגלית");
+  await form.getByRole("textbox", { name: "אפשרות 2" }).fill("אנגלית");
   await form.getByRole("button", { name: "שמירה" }).click();
 
   const list = page.getByRole("list", { name: "רשימת קטגוריות" });
@@ -89,7 +89,9 @@ test("an editor is sent to /profile once, picks a label and lands on the dashboa
 
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/profile$/);
-  await page.getByRole("group", { name: new RegExp(CATEGORY) }).getByLabel("מתמטיקה").check();
+  // No header here, so signing out must be possible from the page itself.
+  await expect(page.getByRole("button", { name: "יציאה" })).toBeVisible();
+  await page.getByRole("group", { name: new RegExp(CATEGORY) }).getByText("מתמטיקה", { exact: true }).click();
   await page.getByRole("button", { name: "שמירה" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
 
@@ -106,6 +108,6 @@ test("admin filters the staff table by the label and sees the editor", async ({ 
   await page.getByLabel("סינון לפי תיוג").selectOption({ label: "מתמטיקה" });
   const list = page.getByRole("list", { name: /./ }).filter({ hasText: EDITOR_EMAIL });
   await expect(list.first()).toBeVisible();
-  await expect(page.getByText("admin@demo-school.test")).toHaveCount(0);
+  await expect(list.first()).not.toContainText("admin@demo-school.test");
   await admin.close();
 });

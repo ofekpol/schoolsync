@@ -50,9 +50,14 @@ describe("CategoryManager room permission warning", () => {
     click("archiveNamed תפקיד");
     await screen.findByText("confirmArchive תפקיד");
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "cancel" })).toHaveFocus();
+    click("cancel");
+    expect(screen.getByRole("button", { name: "archiveNamed תפקיד" })).toHaveFocus();
+    click("archiveNamed תפקיד");
+    await screen.findByText("confirmArchive תפקיד");
     click("archive");
     await waitFor(() => expect(screen.queryByText("תפקיד")).toBeNull());
-    expect(urls()).toEqual([`${URL}/c1?previewRoomAccessLoss=true`, `${URL}/c1`]);
+    expect(urls()).toEqual([`${URL}/c1?previewRoomAccessLoss=true`, `${URL}/c1?previewRoomAccessLoss=true`, `${URL}/c1`]);
   });
 
   it("asks once when switching to self-service takes permissions away", async () => {

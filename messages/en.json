@@ -991,7 +991,8 @@
       "conflictsTitle": "{count, plural, one {This period already has a booking} other {This period already has # bookings}}",
       "moreConflicts": "and {count} more",
       "conflictsKeep": "{count, plural, one {Keep it} other {Keep them}}",
-      "conflictsCancel": "{count, plural, one {Cancel it} other {Cancel them}}"
+      "conflictsCancel": "{count, plural, one {Cancel it} other {Cancel them}}",
+      "pickDay": "Day"
     },
     "over": "Ended",
     "releasedTag": "Freed once",
@@ -1042,7 +1043,9 @@
       "close": "Close",
       "noBookings": "You have no upcoming bookings. Tap a free cell in the grid to book.",
       "dayOver": "Today's periods are over.",
-      "goNextDay": "Go to the next school day"
+      "goNextDay": "Go to the next school day",
+      "filters": "Filter",
+      "filtersActive": "Filter, {count} active"
     },
     "seriesBooked": "{count, plural, one {Booked one date} other {Booked # dates}}",
     "seriesSkipped": "{count, plural, one {One date was not booked:} other {# dates were not booked:}}",
@@ -1086,7 +1089,8 @@
       "series": "The whole series",
       "followingOk": "The bookings from this date on were canceled.",
       "seriesOk": "The series was canceled."
-    }
+    },
+    "repeats": "{days}, every {weeks}, until {until}"
   },
   "recurrence": {
     "repeat": "Repeats weekly",
@@ -1108,7 +1112,7 @@
     "seriesDateLocked": "Editing the whole series changes times and details, not the date. To move one occurrence, choose \"Only this occurrence\"."
   },
   "roomAccessLoss": {
-    "warning": "{staff, plural, one {One staff member will lose a room permission.} other {# staff members will lose a room permission.}} {bookings, plural, =0 {No future room booking will be canceled.} one {One future room booking will be canceled.} other {# future room bookings will be canceled.}}",
+    "warning": "{staff, plural, one {One staff member will lose a room permission.} other {# staff members will lose a room permission.}} {bookings, plural, =0 {} one {One future room booking will be canceled.} other {# future room bookings will be canceled.}}",
     "confirm": "{bookings, plural, =0 {Yes, continue} one {Continue and cancel the booking} other {Continue and cancel the bookings}}",
     "keep": "No, keep"
   }

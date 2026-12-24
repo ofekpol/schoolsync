@@ -30,7 +30,7 @@ test("a teacher filters free rooms, books two periods in the panel, sees them an
   await expect(page).toHaveURL(/periods=3/);
   await expect(page).toHaveURL(/free=1/);
   expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
-  await expect(page.locator("input[type=date]")).toHaveValue(date);
+  await expect(page.locator("input[type=date]:visible")).toHaveValue(date);
 
   await page.getByRole("button", { name: new RegExp(`^${ROOM}, שיעור 3: פנוי`) }).first().click();
   const panel = page.getByRole("dialog");
@@ -61,11 +61,11 @@ test("the date field follows the week strip and Back returns to the previous day
   await page.goto(`/rooms?date=${date}`);
   await page.getByRole("button", { name: "השבוע הבא" }).click();
   await expect(page).toHaveURL(/date=/);
-  const moved = await page.locator("input[type=date]").inputValue();
+  const moved = await page.locator("input[type=date]:visible").inputValue();
   expect(moved).not.toBe(date);
   await expect(page.getByRole("heading", { level: 2 }).first()).not.toHaveText("");
   await page.goBack();
-  await expect(page.locator("input[type=date]")).toHaveValue(date);
+  await expect(page.locator("input[type=date]:visible")).toHaveValue(date);
   await viewer.close();
 });
 
@@ -85,5 +85,21 @@ test("a11y: no serious/critical issues on /rooms", async ({ browser }) => {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
+  await viewer.close();
+});
+
+test("on a phone the rooms start on the first screen and the filters open from one button", async ({ browser }) => {
+  const viewer = await browser.newContext({
+    storageState: "test/e2e/.auth/viewer.json", viewport: { width: 375, height: 812 },
+  });
+  const page = await viewer.newPage();
+  await page.goto(`/rooms?date=${nextSunday()}`);
+  await expect(page.getByRole("searchbox")).toBeHidden();
+  await expect(page.getByRole("button", { name: /^מעבדת מדעים, שיעור 3/ }).first()).toBeInViewport();
+  await page.getByRole("button", { name: "סינון" }).click();
+  await page.getByRole("button", { name: "שיעור 3", exact: true }).click();
+  await expect(page).toHaveURL(/periods=3/);
+  await page.getByRole("button", { name: "סינון, 1 פעילים" }).click();
+  await expect(page.getByRole("searchbox")).toBeHidden();
   await viewer.close();
 });

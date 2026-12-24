@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { RoomAccessLossPrompt } from "@/components/admin/RoomAccessLossPrompt";
 import type { ArchivedCategory, CategoryInput, ProfileCategory } from "@/lib/validations/profile";
 import type { RoomAccessLoss, SaveMode } from "@/lib/validations/room-access";
@@ -160,6 +161,17 @@ function CategoryRow(props: RowProps) {
   const [archiving, setArchiving] = useState(false);
 
   const archiveRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  // The question replaces the button that opened it, and the other way round.
+  useEffect(() => {
+    if (!confirming) return;
+    cancelRef.current?.focus();
+    return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- mounted again only once the question is gone
+      if (document.activeElement === document.body) archiveRef.current?.focus();
+    };
+  }, [confirming]);
 
   async function archive(mode: SaveMode) {
     setArchiving(true);
@@ -172,7 +184,7 @@ function CategoryRow(props: RowProps) {
 
   return (
     <div className="group px-3 py-2">
-      <div className="flex min-h-9 items-center gap-2.5">
+      <div className={cn("flex min-h-9 items-center gap-2.5", confirming && "max-sm:flex-wrap")}>
         {!readOnly && <MoveButtons {...props} />}
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
@@ -194,12 +206,12 @@ function CategoryRow(props: RowProps) {
           </p>
         </div>
         {!readOnly && !loss && (confirming ? (
-          <span className="flex items-center gap-1 text-xs">
+          <span className="flex flex-wrap items-center gap-1 text-xs max-sm:basis-full">
             {t("confirmArchive", { name: row.name })}
             <Button size="xs" variant="destructive" disabled={archiving} onClick={() => archive("save")}>
               {t("archive")}
             </Button>
-            <Button size="xs" variant="ghost" onClick={() => setConfirming(false)}>{t("cancel")}</Button>
+            <Button ref={cancelRef} size="xs" variant="ghost" onClick={() => setConfirming(false)}>{t("cancel")}</Button>
           </span>
         ) : (
           <span className="flex gap-0.5 opacity-60 transition group-hover:opacity-100 group-focus-within:opacity-100">

@@ -23,6 +23,8 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
   // `loadedFor` keeps the grid from showing one room's slots under another room's name.
   const [slots, setSlots] = useState<{ loadedFor: string; list: WeeklySlot[] }>({ loadedFor: "", list: [] });
   const [cell, setCell] = useState<{ day: number; period: number } | null>(null);
+  // On a phone the table shows one day at a time.
+  const [pickedDay, setPickedDay] = useState(week?.days[0]?.day);
   const [error, setError] = useState<string | null>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const ready = slots.loadedFor === roomId;
@@ -53,6 +55,7 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
   const maxPeriods = Math.max(...week.days.map((d) => d.periods.length));
   const slotAt = (day: number, period: number) =>
     ready ? slots.list.find((s) => s.day === day && s.period === period) : undefined;
+  const shownDay = week.days.find((d) => d.day === pickedDay) ?? week.days[0];
   const roomName = rooms.find((r) => r.id === roomId)?.name ?? "";
 
   return (
@@ -63,27 +66,37 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
           {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </label>
+      <div role="group" aria-label={t("manage.pickDay")} className="flex flex-wrap gap-1 md:hidden">
+        {week.days.map((d) => (
+          <button key={d.day} type="button" aria-pressed={d.day === shownDay.day}
+            onClick={() => { setPickedDay(d.day); setCell(null); }}
+            className={cn("h-10 grow rounded-lg border px-2.5 text-sm font-medium",
+              d.day === shownDay.day ? "border-blue-600 bg-blue-600 text-white" : "border-neutral-300 bg-white text-neutral-800")}>
+            {dayName(d.day)}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="min-w-0 overflow-x-auto" aria-busy={!ready}>
-          <table className={cn("border-separate border-spacing-1 text-sm transition-opacity", !ready && "opacity-40")}>
+          <table className={cn("border-separate border-spacing-1 text-sm transition-opacity max-md:w-full", !ready && "opacity-40")}>
             <caption className="sr-only">{t("manage.slotsCaption", { room: roomName })}</caption>
-            <thead>
+            <thead className="max-md:sr-only">
               <tr>
                 <td />
-                {week.days.map((d) => <th key={d.day} scope="col" className="min-w-24 px-1 text-start text-xs font-semibold text-neutral-600">{dayName(d.day)}</th>)}
+                {week.days.map((d) => <th key={d.day} scope="col" className={cn("min-w-24 px-1 text-start text-xs font-semibold text-neutral-600", d !== shownDay && "max-md:hidden")}>{dayName(d.day)}</th>)}
               </tr>
             </thead>
             <tbody>
               {Array.from({ length: maxPeriods }, (_, i) => i + 1).map((period) => (
-                <tr key={period}>
-                  <th scope="row" className="whitespace-nowrap pe-2 text-start text-xs font-medium text-neutral-600">{t("period", { number: period })}</th>
+                <tr key={period} className={cn(period > shownDay.periods.length && "max-md:hidden")}>
+                  <th scope="row" className="w-px whitespace-nowrap pe-2 text-start text-xs font-medium text-neutral-600">{t("period", { number: period })}</th>
                   {week.days.map((d) => {
-                    if (period > d.periods.length) return <td key={d.day} />;
+                    if (period > d.periods.length) return <td key={d.day} className={cn(d !== shownDay && "max-md:hidden")} />;
                     const slot = slotAt(d.day, period);
                     const name = dayName(d.day);
                     const selected = cell?.day === d.day && cell.period === period;
                     return (
-                      <td key={d.day}>
+                      <td key={d.day} className={cn(d !== shownDay && "max-md:hidden")}>
                         <button
                           type="button"
                           disabled={!ready}

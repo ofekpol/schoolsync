@@ -45,7 +45,12 @@ async function getScope(user: StaffUserRecord): Promise<Pick<NonNullable<Profile
   });
 }
 
+/** What the person must answer first, then what they may, then what an admin set for them. */
+const ownRank = (c: ProfileCategory): number => (c.adminAssigned ? 2 : c.required ? 0 : 1);
+
 /** What to show on one's own profile: an admin-assigned category only when something in it is held. */
 export function ownCategories(categories: ProfileCategory[], selected: string[]): ProfileCategory[] {
-  return categories.filter((c) => !c.adminAssigned || c.options.some((option) => selected.includes(option.id)));
+  return categories
+    .filter((c) => !c.adminAssigned || c.options.some((option) => selected.includes(option.id)))
+    .sort((a, b) => ownRank(a) - ownRank(b));
 }

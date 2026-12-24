@@ -209,6 +209,36 @@ describe.skipIf(skipIfNoTestDb)("staff profile labels", () => {
       expect(audits.map((a) => a.payload)).toContainEqual({ optionIds: ids });
     });
 
+    const completedAt = async () => {
+      const [row] = await testDb!
+        .select({ at: schema.staffUsers.profileCompletedAt })
+        .from(schema.staffUsers)
+        .where(eq(schema.staffUsers.id, staff));
+      return row.at;
+    };
+
+    it("an admin save leaves the person's own required answers to them, and their profile open", async () => {
+      await setStaffOptions(testSchoolA, staff, [role.options[0].id], byAdmin());
+      expect(await getStaffOptionIds(testSchoolA, staff)).toEqual([role.options[0].id]);
+      expect(await completedAt()).toBeNull();
+      // Not even when the admin does answer for them.
+      await setStaffOptions(testSchoolA, staff, [role.options[0].id, grade.options[0].id], byAdmin());
+      expect(await completedAt()).toBeNull();
+    });
+
+    it("an admin save does not reopen a profile the person has completed", async () => {
+      await setStaffOptions(testSchoolA, staff, [grade.options[0].id], SELF);
+      const before = await completedAt();
+      await setStaffOptions(testSchoolA, staff, [role.options[0].id], byAdmin());
+      expect(await completedAt()).toEqual(before);
+    });
+
+    it("an admin save still needs the required labels only an admin can set", async () => {
+      await expect(
+        setStaffOptions(testSchoolA, staff, [grade.options[0].id], byAdmin()),
+      ).rejects.toMatchObject({ code: "required_missing" });
+    });
+
     it("a self save writes no audit row", async () => {
       await setStaffOptions(testSchoolA, staff, [grade.options[0].id], SELF);
       const audits = await testDb!

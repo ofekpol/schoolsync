@@ -36,8 +36,11 @@ export function StaffRowItem({
   onEdit,
   onEditLabels,
   onDeactivate,
+  selection,
 }: {
   row: StaffRow;
+  /** A checkbox before the row, for assigning a label to several people. */
+  selection?: { checked: boolean; onToggle: () => void };
   eventTypes: { key: string; labelHe: string }[];
   busyId: string | null;
   readOnly: boolean;
@@ -61,42 +64,51 @@ export function StaffRowItem({
 
   return (
     <li>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={t("details.toggle", { name: row.fullName })}
-        onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center gap-3 p-4 text-start transition-colors hover:bg-neutral-50/70 focus-visible:bg-neutral-50 focus-visible:outline-none md:gap-4"
-      >
-        <StaffAvatar name={row.fullName} email={row.email} role={row.role} muted={deactivated} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={deactivated ? "font-medium text-neutral-500" : "font-medium text-neutral-950"}>
-              {row.fullName}
-            </span>
-            {deactivated && (
-              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
-                {t("deactivated")}
+      <div className={cn("flex", selection?.checked && "bg-blue-50/60")}>
+        {selection && (
+          <label className="flex shrink-0 cursor-pointer items-center ps-4 pe-1">
+            <input type="checkbox" className="size-5" checked={selection.checked} onChange={selection.onToggle}
+              aria-label={t("bulk.select", { name: row.fullName })} />
+          </label>
+        )}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={t("details.toggle", { name: row.fullName })}
+          onClick={() => setOpen((value) => !value)}
+          className="flex w-full min-w-0 items-center gap-3 p-4 text-start transition-colors hover:bg-neutral-50/70 focus-visible:bg-neutral-50 focus-visible:outline-none md:gap-4"
+        >
+          <StaffAvatar name={row.fullName} email={row.email} role={row.role} muted={deactivated} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={deactivated ? "font-medium text-neutral-500" : "font-medium text-neutral-950"}>
+                {row.fullName}
               </span>
-            )}
+              {deactivated && (
+                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600">
+                  {t("deactivated")}
+                </span>
+              )}
+            </div>
+            {/* LTR box so a long address is cut at its end; text-end keeps it on the RTL reading edge. */}
+            <div dir="ltr" className="truncate text-end text-sm text-neutral-600">
+              {row.email}
+            </div>
+            <RowSummary
+              row={row}
+              roomPower={roomPower}
+              labelCount={labels.length}
+              missingLabel={missingLabel}
+              showLabels={showLabels}
+            />
           </div>
-          {/* LTR box so a long address is cut at its end; text-end keeps it on the RTL reading edge. */}
-          <div dir="ltr" className="truncate text-end text-sm text-neutral-500">
-            {row.email}
-          </div>
-          <RowSummary
-            row={row}
-            labelCount={labels.length}
-            missingLabel={missingLabel}
-            showLabels={showLabels}
+          <ChevronDown
+            aria-hidden
+            className={cn("size-4 shrink-0 text-neutral-400 transition-transform", open && "rotate-180")}
           />
-        </div>
-        <ChevronDown
-          aria-hidden
-          className={cn("size-4 shrink-0 text-neutral-400 transition-transform", open && "rotate-180")}
-        />
-      </button>
+        </button>
+      </div>
 
       {open && (
         <div id={panelId} className="space-y-3 border-t border-neutral-100 bg-neutral-50/60 p-4">
@@ -174,22 +186,26 @@ export function StaffRowItem({
 /** Collapsed-row line: role, how many labels, and how much access. */
 function RowSummary({
   row,
+  roomPower,
   labelCount,
   missingLabel,
   showLabels,
 }: {
   row: StaffRow;
+  roomPower: "manage" | "book" | null;
   labelCount: number;
   missingLabel: boolean;
   showLabels: boolean;
 }) {
   const t = useTranslations("admin.staff");
-  const scopeCount = row.gradeScopes.length + row.eventTypeScopes.length;
+  // Managing rooms includes booking them, so it is one permission.
+  const count = row.gradeScopes.length + row.eventTypeScopes.length + (roomPower ? 1 : 0);
+  const rooms = roomPower && t(roomPower === "manage" ? "details.roomsManage" : "details.roomsBook");
   let access: string;
   if (row.role === "admin") access = t("fullAccess");
-  else if (row.role === "viewer") access = t("viewOnly");
-  else if (scopeCount === 0) access = t("details.noScopes");
-  else access = t("details.scopeCount", { count: scopeCount });
+  else if (row.role === "viewer") access = rooms ? `${t("viewOnly")} · ${rooms}` : t("viewOnly");
+  else if (count === 0) access = t("details.noScopes");
+  else access = t("details.scopeCount", { count });
 
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

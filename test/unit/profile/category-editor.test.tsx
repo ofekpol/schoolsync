@@ -26,12 +26,13 @@ describe("CategoryEditor permissions", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "rooms.book" }));
     fireEvent.click(screen.getByRole("button", { name: "save" }));
     // Flipping "admin only" on an existing category asks first.
-    expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByText("flipOnWarning")).toBeInTheDocument();
+    expect(await screen.findByText("flipOnWarning")).toBeInTheDocument();
+    expect(onSave.mock.calls.map(([, mode]) => mode)).toEqual(["preview"]);
     fireEvent.click(screen.getByRole("button", { name: "flipConfirm" }));
 
-    await waitFor(() => expect(onSave).toHaveBeenCalled());
-    expect(onSave.mock.calls[0][0]).toMatchObject({
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave.mock.calls[1][1]).toBe("save");
+    expect(onSave.mock.calls[1][0]).toMatchObject({
       adminAssigned: true,
       options: [{ label: "מורה", permissions: ["rooms.book"] }],
     });
@@ -49,11 +50,11 @@ describe("CategoryEditor permissions", () => {
 
     fireEvent.click(screen.getByRole("checkbox", { name: "adminAssigned" }));
     fireEvent.click(screen.getByRole("button", { name: "save" }));
-    expect(screen.getByText("flipOffWarning")).toBeInTheDocument();
+    expect(await screen.findByText("flipOffWarning")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "flipConfirm" }));
 
-    await waitFor(() => expect(onSave).toHaveBeenCalled());
-    expect(onSave.mock.calls[0][0]).toMatchObject({
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave.mock.calls[1][0]).toMatchObject({
       adminAssigned: false,
       options: [{ label: "מורה", permissions: [] }],
     });

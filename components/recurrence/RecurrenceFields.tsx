@@ -13,6 +13,8 @@ interface RecurrenceFieldsProps {
   /** The rule; its days need not hold the start's weekday, which is always added (and moves with the start). */
   value: WeeklyRule | null;
   onChange: (rule: WeeklyRule | null) => void;
+  /** Dates of the rule that will be left out, so the count matches what is saved. */
+  except?: string[];
 }
 
 /** Sunday to Friday: the school week. */
@@ -22,12 +24,12 @@ const control =
   "min-h-11 rounded-[12px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-3 text-sm outline-none focus:border-sky-400 focus:bg-white";
 
 /** "Repeats weekly" switch with weekdays, every N weeks and an end date. */
-export function RecurrenceFields({ startDate, maxUntil, value, onChange }: RecurrenceFieldsProps) {
+export function RecurrenceFields({ startDate, maxUntil, value, onChange, except = [] }: RecurrenceFieldsProps) {
   const t = useTranslations("recurrence");
   const dayName = useDayName(useLocale());
   const startDay = startDate ? weekdayOf(startDate) : null;
   const rule = value && startDate ? withStartDay(value, startDate) : value;
-  const count = rule && startDate ? expandWeekly(startDate, rule).length : 0;
+  const count = rule && startDate ? expandWeekly(startDate, rule).filter((date) => !except.includes(date)).length : 0;
 
   function toggleDay(day: number) {
     if (!value) return;

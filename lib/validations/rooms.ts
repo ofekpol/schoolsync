@@ -6,6 +6,8 @@ const MAX_ROOM_NAME = 60;
 const MAX_SLOT_LABEL = 60;
 const MAX_BOOKING_NOTE = 200;
 const MAX_ROOMS = 200;
+/** Most booking groups one bulk cancel takes: a full year of daily bookings fits. */
+export const MAX_BULK_CANCEL = 500;
 
 export const RoomIdSchema = z.string().uuid();
 export const DateSchema = z
@@ -30,6 +32,14 @@ export const SlotInputSchema = z.object({
   period: PeriodSchema,
   label: z.string().trim().min(1).max(MAX_SLOT_LABEL),
   staffUserId: z.string().uuid().nullable().optional(),
+  /**
+   * What to do with upcoming bookings a new fixed use would cover, after a 409 `slot_has_bookings` listed
+   * them: cancel them, or keep them and free the fixed use on their dates. A booking not in `groupIds`
+   * (made since) is asked about again.
+   */
+  bookings: z
+    .object({ action: z.enum(["cancel", "keep"]), groupIds: z.array(z.string().uuid()).max(MAX_BULK_CANCEL) })
+    .optional(),
 });
 
 export const WeeklySlotSchema = z.object({
@@ -78,7 +88,11 @@ export const SeriesRuleSchema = z.object({
   days: z.array(z.number().int()),
   intervalWeeks: z.number().int(),
   until: z.string(),
+  canceledDates: z.array(z.string()),
 });
+
+/** DELETE /rooms/bookings/[groupId]?scope=: this date, this date and later ones, or the whole series. */
+export const CancelScopeSchema = z.enum(["one", "following", "series"]);
 
 const MyBookingSchema = z.object({
   groupId: z.string().uuid(),
@@ -91,8 +105,6 @@ const MyBookingSchema = z.object({
 });
 export const MyBookingsResponseSchema = z.object({ bookings: z.array(MyBookingSchema) });
 
-/** Most booking groups one bulk cancel takes: a full year of daily bookings fits. */
-export const MAX_BULK_CANCEL = 500;
 export const BulkCancelSchema = z.object({
   groupIds: z.array(RoomIdSchema).min(1).max(MAX_BULK_CANCEL).refine((ids) => new Set(ids).size === ids.length),
 });

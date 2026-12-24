@@ -31,6 +31,9 @@ vi.mock("@/lib/db/client", () => ({
   withSchool: async (_schoolId: string, fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
 }));
 
+// A school without rooms: the change runs as in withSchool (the check itself is covered by integration tests).
+vi.mock("@/lib/db/schools", () => ({ getSchoolById: async () => ({ services: ["gantt"] }) }));
+
 const updateUserByIdMock = vi.fn();
 vi.mock("@/lib/db/supabase-admin", () => ({
   supabaseAdmin: {

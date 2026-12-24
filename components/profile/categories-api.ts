@@ -1,4 +1,5 @@
 import type { CategoryInput, ProfileCategory } from "@/lib/validations/profile";
+import { parseRoomAccessLoss, withSaveMode, type RoomAccessLoss, type SaveMode } from "@/lib/validations/room-access";
 
 export type CategoryErrorKey =
   | "errorSave"
@@ -6,10 +7,13 @@ export type CategoryErrorKey =
   | "errorLimit"
   | "errorArchive"
   | "errorReorder"
+  | "errorRestore"
   | "errorDemo"
   | "errorPermissions";
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: CategoryErrorKey };
+/** `loss`: the server wants the admin to confirm that staff lose room permissions. */
+export type ApiFailure = { ok: false; error: CategoryErrorKey; loss: RoomAccessLoss | null };
+export type ApiResult<T> = { ok: true; data: T } | ApiFailure;
 
 const BASE = "/api/v1/admin/categories";
 
@@ -36,19 +40,23 @@ async function send<T>(
     return { ok: true, data };
   }
   const payload = (await res?.json().catch(() => null)) as { error?: string } | null;
-  return { ok: false, error: SERVER_ERRORS[payload?.error ?? ""] ?? fallback };
+  return { ok: false, error: SERVER_ERRORS[payload?.error ?? ""] ?? fallback, loss: parseRoomAccessLoss(payload) };
 }
 
 export function createCategory(input: CategoryInput) {
   return send<ProfileCategory>(BASE, "POST", "errorSave", input);
 }
 
-export function replaceCategory(id: string, input: CategoryInput) {
-  return send<ProfileCategory>(`${BASE}/${id}`, "PUT", "errorSave", input);
+export function replaceCategory(id: string, input: CategoryInput, mode: SaveMode) {
+  return send<ProfileCategory>(withSaveMode(`${BASE}/${id}`, mode), "PUT", "errorSave", input);
 }
 
-export function archiveCategory(id: string) {
-  return send<void>(`${BASE}/${id}`, "DELETE", "errorArchive");
+export function archiveCategory(id: string, mode: SaveMode) {
+  return send<void>(withSaveMode(`${BASE}/${id}`, mode), "DELETE", "errorArchive");
+}
+
+export function restoreCategory(id: string) {
+  return send<ProfileCategory>(`${BASE}/${id}/restore`, "POST", "errorRestore");
 }
 
 export function reorderCategories(ids: string[]) {

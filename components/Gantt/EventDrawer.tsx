@@ -485,7 +485,8 @@ export function EventDrawer({
 
         {canEdit && canEditSeries && event.seriesId && !event.isCanceled && (
           <div style={{ padding: "0 14px 12px" }}>
-            <ScopeChoice value={scope} onChange={setScope} />
+            <ScopeChoice value={scope} onChange={setScope}
+              options={[{ value: "one", label: tr("scopeOne") }, { value: "series", label: tr("scopeSeries") }]} />
           </div>
         )}
 

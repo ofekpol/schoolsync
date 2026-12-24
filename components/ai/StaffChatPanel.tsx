@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { MessageCircle, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -67,9 +68,13 @@ function useChat() {
   return { messages, busy, error, send };
 }
 
-/** Floating staff calendar assistant (staff pages only). */
+/**
+ * Staff calendar assistant (staff pages only), rendered inside the header. Its button floats over the page,
+ * except on the rooms pages, where controls fill the width: there it sits in the header and covers nothing.
+ */
 export function StaffChatPanel() {
   const t = useTranslations("aiChat");
+  const inHeader = usePathname()?.startsWith("/rooms") ?? false;
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const { messages, busy, error, send } = useChat();
@@ -101,8 +106,9 @@ export function StaffChatPanel() {
     <>
       {!open && (
         <button ref={openButtonRef} type="button" aria-label={t("open")} onClick={() => setOpen(true)}
-          className="fixed bottom-4 end-4 z-40 grid size-14 place-items-center rounded-full bg-sky-600 text-white shadow-lg hover:bg-sky-700 print:hidden">
-          <MessageCircle className="size-6" aria-hidden="true" />
+          className={cn("grid place-items-center rounded-full bg-sky-600 text-white hover:bg-sky-700 print:hidden",
+            inHeader ? "size-9" : "fixed bottom-4 end-4 z-40 size-14 shadow-lg")}>
+          <MessageCircle className={inHeader ? "size-5" : "size-6"} aria-hidden="true" />
         </button>
       )}
       {open && (

@@ -9,7 +9,7 @@ import { hasService } from "@/lib/services";
 import { listInvitesForSchool } from "@/lib/db/invites";
 import { listPendingRegistrations } from "@/lib/db/pending";
 import { listEventTypes } from "@/lib/admin/event-types";
-import { listCategories } from "@/lib/profile/categories";
+import { listArchivedCategories, listCategories } from "@/lib/profile/categories";
 import { listStaffLabels } from "@/lib/profile/staff-labels";
 import { StaffTable } from "@/components/admin/StaffTable";
 import { PendingRequestsTable } from "@/components/admin/PendingRequestsTable";
@@ -34,7 +34,7 @@ export default async function AdminStaffPage({
   if (!user?.schoolId) redirect("/auth/login");
   if (user.role !== "admin") redirect("/dashboard");
 
-  const [staff, eventTypes, pendingRegs, invites, school, requestHeaders, params, categories, labels] =
+  const [staff, eventTypes, pendingRegs, invites, school, requestHeaders, params, categories, labels, archivedCategories] =
     await Promise.all([
       listStaffUsers(user.schoolId),
       listEventTypes(user.schoolId),
@@ -45,6 +45,7 @@ export default async function AdminStaffPage({
       searchParams,
       listCategories(user.schoolId),
       listStaffLabels(user.schoolId),
+      listArchivedCategories(user.schoolId),
     ]);
   const origin = process.env.NEXT_PUBLIC_APP_URL ?? `${requestHeaders.get("x-forwarded-proto") ?? "https"}://${requestHeaders.get("host")}`;
 
@@ -120,7 +121,7 @@ export default async function AdminStaffPage({
           </p>
         )}
         <div className="max-w-2xl">
-          <CategoryManager initial={categories} readOnly={demo} holders={holders} />
+          <CategoryManager initial={categories} archived={archivedCategories} readOnly={demo} holders={holders} />
         </div>
       </div>
     ),

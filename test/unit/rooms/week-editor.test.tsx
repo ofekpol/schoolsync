@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WeekEditor } from "@/components/rooms/WeekEditor";
 
@@ -25,14 +25,41 @@ describe("WeekEditor", () => {
     expect(screen.getAllByDisplayValue("08:50")).toHaveLength(1);
   });
 
-  it("brings a day's periods back when it is unticked and ticked again", () => {
-    render(<WeekEditor initial={WEEK} />);
-    const day = screen.getByRole("checkbox", { name: /manage.schoolDay Sunday/ });
-    fireEvent.click(day);
-    expect(screen.queryAllByDisplayValue("08:50")).toHaveLength(0);
-    fireEvent.click(day);
-    expect(screen.getAllByDisplayValue("08:50")).toHaveLength(1);
-    expect(screen.getAllByDisplayValue("10:25")).toHaveLength(1);
+  it("takes a day out of the school week and back with the same hours", () => {
+    render(<WeekEditor initial={{ days: [0, 1].map((day) => ({ day, periods: WEEK.days[0].periods })) }} />);
+    const monday = screen.getByRole("button", { name: "Monday" });
+    expect(monday).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(monday);
+    expect(monday).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(monday);
+    expect(screen.getByRole("button", { name: "manage.saveWeek" })).toBeDisabled();
+  });
+
+  it("folds days with other hours into one row, and saves the stored shape", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const friday = { day: 5, periods: [p(1, "08:00", "08:40")] };
+    render(<WeekEditor initial={{ days: [...WEEK.days, { ...WEEK.days[0], day: 1 }, friday] }} />);
+    const row = screen.getByRole("button", { name: /short_5.*manage.periodCount 1/ });
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(row);
+    fireEvent.change(screen.getByDisplayValue("08:40"), { target: { value: "08:50" } });
+    fireEvent.click(screen.getByRole("button", { name: "manage.saveWeek" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).week.days).toEqual([
+      WEEK.days[0], { ...WEEK.days[0], day: 1 }, { day: 5, periods: [p(1, "08:00", "08:50")] },
+    ]);
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps an unsaved new row open while its day is chosen, and offers the suggested week for saving", () => {
+    render(<WeekEditor initial={WEEK} isNew />);
+    expect(screen.getByRole("button", { name: "manage.saveWeek" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "manage.addException" }));
+    fireEvent.click(screen.getByRole("button", { name: "manage.saveWeek" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("manage.chooseDays");
+    fireEvent.click(screen.getAllByRole("button", { name: "Friday" })[1]);
+    expect(screen.getByRole("button", { name: /short_5/ })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("flags a period that starts before the previous one ends", () => {

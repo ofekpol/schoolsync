@@ -211,8 +211,8 @@ export function YearCalendarGrid({
                           onClick={() => onDayClick(day.date)}
                           className="absolute inset-0 z-0 bg-transparent focus:ring-2 focus:ring-blue-300 focus:outline-none focus:ring-inset"
                         >
-                          <span aria-hidden="true" className="sg-day-add absolute end-1 bottom-1 hidden size-6 place-items-center rounded-full bg-[var(--sg-studio-blue)] text-white shadow-sm sm:grid print:hidden">
-                            <Plus className="size-3.5" strokeWidth={2.75} />
+                          <span aria-hidden="true" className="sg-day-add absolute end-1 top-1 hidden size-5 place-items-center rounded-full bg-[var(--sg-studio-blue)] text-white shadow-sm sm:grid print:hidden">
+                            <Plus className="size-3" strokeWidth={3} />
                           </span>
                         </button>
                       )}

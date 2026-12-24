@@ -39,9 +39,31 @@ export function adjacentSchoolDays(date: string, week: Week | null): string[] {
 
 const ARROW = "grid size-9 shrink-0 place-items-center rounded-lg text-neutral-700 transition-colors hover:bg-neutral-100 active:scale-95";
 
+/** A date field to jump anywhere, and a way back to today. */
+export function DateJump({ date, today, onChange, className }: Omit<Props, "week"> & { className?: string }) {
+  const t = useTranslations("rooms");
+  return (
+    <div className={cn("flex items-center gap-1", className)}>
+      <input type="date" value={date} aria-label={t("board.pickDate")} required
+        onChange={(e) => {
+          const value = e.target.value;
+          if (/^(19|20)\d\d-\d\d-\d\d$/.test(value)) onChange(value);
+        }}
+        className="h-9 rounded-lg border border-neutral-300 bg-white px-2 text-sm text-neutral-900" />
+      {date !== today && (
+        <button type="button" onClick={() => onChange(today)}
+          className="h-9 rounded-lg px-2.5 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-50">
+          {t("today")}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * Week strip: the school days of the shown week, one tap each, with arrows to the week before and
- * after and a date field to jump anywhere. RTL: the earlier week is on the right.
+ * after and a date field to jump anywhere (on a phone it sits with the filters). RTL: the earlier
+ * week is on the right.
  */
 export function DayPicker({ date, today, week, onChange }: Props) {
   const t = useTranslations("rooms");
@@ -53,24 +75,24 @@ export function DayPicker({ date, today, week, onChange }: Props) {
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <div className="flex min-w-0 items-center gap-0.5">
+      <div className="flex min-w-0 items-center gap-0.5 max-md:grow">
         <button type="button" onClick={() => onChange(addCalendarDays(date, -7))} aria-label={t("board.prevWeek")} className={ARROW}>
           <ChevronRight aria-hidden="true" className="size-4 ltr:rotate-180" />
         </button>
-        <ol className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]">
+        <ol className="flex min-w-0 grow gap-1 overflow-x-auto [scrollbar-width:none]">
           {days.map((d) => {
             const selected = d === date;
             return (
-              <li key={d}>
+              <li key={d} className="max-md:flex-1">
                 <button type="button" onClick={() => onChange(d)} aria-pressed={selected}
                   aria-label={`${fmt(d, weekday)} ${fmt(d, dayNum)}${d === today ? `, ${t("today")}` : ""}`}
                   className={cn(
-                    "flex w-12 flex-col items-center rounded-lg border px-1 py-1 leading-tight transition-colors active:scale-95",
+                    "flex w-12 flex-col items-center rounded-lg border px-1 py-1 leading-tight max-md:w-full max-md:px-0 transition-colors active:scale-95",
                     selected ? "border-blue-600 bg-blue-600 text-white shadow-[0_4px_12px_rgb(37_99_235/25%)]" : "border-transparent hover:bg-neutral-100",
                     !selected && d === today && "border-blue-300 text-blue-800",
                   )}>
                   <span className={cn("text-[11px]", selected ? "text-white" : "text-neutral-500")}>{fmt(d, weekday)}</span>
-                  <span className="text-sm font-semibold tabular-nums">{fmt(d, dayNum)}</span>
+                  <span className="text-sm font-semibold tabular-nums max-md:text-xs">{fmt(d, dayNum)}</span>
                 </button>
               </li>
             );
@@ -80,20 +102,7 @@ export function DayPicker({ date, today, week, onChange }: Props) {
           <ChevronLeft aria-hidden="true" className="size-4 ltr:rotate-180" />
         </button>
       </div>
-      <div className="flex items-center gap-1">
-        <input type="date" value={date} aria-label={t("board.pickDate")} required
-          onChange={(e) => {
-            const value = e.target.value;
-            if (/^(19|20)\d\d-\d\d-\d\d$/.test(value)) onChange(value);
-          }}
-          className="h-9 rounded-lg border border-neutral-300 bg-white px-2 text-sm text-neutral-900" />
-        {date !== today && (
-          <button type="button" onClick={() => onChange(today)}
-            className="h-9 rounded-lg px-2.5 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-50">
-            {t("today")}
-          </button>
-        )}
-      </div>
+      <DateJump date={date} today={today} onChange={onChange} className="max-md:hidden" />
     </div>
   );
 }

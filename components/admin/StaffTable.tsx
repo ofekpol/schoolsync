@@ -1,23 +1,32 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Search, UserRoundX } from "lucide-react";
 import { formatGradeLabel } from "@/lib/grades";
 import { useRouteProgress } from "@/components/RouteProgress";
 import { ALL_GRADES, EditStaffForm } from "@/components/admin/StaffEditForm";
+import { BulkLabelBar } from "@/components/admin/BulkLabelBar";
 import { StaffRowItem, type StaffRow } from "@/components/admin/StaffRowItem";
 import { StaffDialog } from "@/components/admin/staff-ui";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { labelNames, matchesLabelFilter, missesRequired, roomPower, type LabelFilter } from "@/lib/profile/labels";
+import { RoomAccessLossPrompt } from "@/components/admin/RoomAccessLossPrompt";
 import type { ProfileCategory } from "@/lib/validations/profile";
+import { parseRoomAccessLoss, withConfirmation, type RoomAccessLoss } from "@/lib/validations/room-access";
 
 interface EventTypeRow {
   id: string;
   key: string;
   labelHe: string;
   labelEn: string;
+}
+/** A staff change the server will only save once the admin confirms the room permissions it takes away. */
+interface PendingChange {
+  id: string;
+  body: object;
+  loss: RoomAccessLoss;
 }
 interface Props {
   initialStaff: StaffRow[];
@@ -51,12 +60,17 @@ export function StaffTable({
   const startRouteProgress = useRouteProgress();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingChange | null>(null);
+  /** What the admin pressed before the confirmation took focus. */
+  const pressedRef = useRef<HTMLElement | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<StaffRow["role"] | "all">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "deactivated">("active");
   const [labelFilter, setLabelFilter] = useState<LabelFilter>("all");
   const [labelsEditingId, setLabelsEditingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
   const filteredStaff = initialStaff.filter((staff) => {
     const haystack =
@@ -74,28 +88,50 @@ export function StaffTable({
       matchesQuery && matchesRole && matchesLabel && (statusFilter === "all" || statusFilter === status)
     );
   });
+  const assignable = readOnly ? [] : categories.filter((c) => c.adminAssigned && c.options.length > 0);
+  const selectable = filteredStaff.filter((staff) => !staff.deactivatedAt).map((staff) => staff.id);
+  const allSelected = selectable.length > 0 && selectable.every((id) => selectedIds.has(id));
+  const shownIds = new Set(selectable);
+  // Selecting survives a new search, so whoever it hides is named in the bar.
+  const selectedPeople = initialStaff
+    .filter((staff) => selectedIds.has(staff.id) && !staff.deactivatedAt)
+    .map((staff) => ({ id: staff.id, name: staff.fullName, hidden: !shownIds.has(staff.id) }));
   const editingRow = initialStaff.find((staff) => staff.id === editingId) ?? null;
   const labelsRow = initialStaff.find((staff) => staff.id === labelsEditingId) ?? null;
 
-  async function handleDeactivate(id: string, deactivated: boolean) {
+  /** PATCHes a staff member. Null when saved or when it now waits for the admin's confirmation; else the error text. */
+  async function patchStaff(id: string, body: object, confirmed = false): Promise<string | null> {
+    if (!confirmed) pressedRef.current = document.activeElement as HTMLElement | null;
     setBusyId(id);
-    const res = await fetch(`/api/v1/admin/staff/${id}`, {
+    const res = await fetch(withConfirmation(`/api/v1/admin/staff/${id}`, confirmed), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deactivated }),
+      body: JSON.stringify(body),
     });
     setBusyId(null);
-    if (res.ok) {
-      startRouteProgress(2500);
-      router.refresh();
-      return;
-    }
-    if (res.status === 409) alert(t("lastAdminError"));
+    const loss = res.ok ? null : parseRoomAccessLoss(await res.json().catch(() => null));
+    setPending(loss && { id, body, loss });
+    if (loss) return null;
+    if (!res.ok) return t(res.status === 409 ? "lastAdminError" : "createError");
+    setEditingId(null);
+    startRouteProgress(2500);
+    router.refresh();
+    return null;
+  }
+
+  async function handleDeactivate(id: string, deactivated: boolean) {
+    const failure = await patchStaff(id, { deactivated });
+    if (failure) alert(failure);
+  }
+
+  async function confirmPending({ id, body }: PendingChange) {
+    const failure = await patchStaff(id, body, true);
+    if (failure && editingId) setError(failure);
+    else if (failure) alert(failure);
   }
 
   async function handleSave(row: StaffRow, form: FormData) {
     setError(null);
-    setBusyId(row.id);
     const role = String(form.get("role") ?? row.role) as StaffRow["role"];
     const gradeScopes =
       role === "editor"
@@ -107,30 +143,29 @@ export function StaffTable({
             .filter((et) => form.get(`staff-type-${row.id}-${et.key}`) === "on")
             .map((et) => et.key)
         : [];
-    const res = await fetch(`/api/v1/admin/staff/${row.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    setError(
+      await patchStaff(row.id, {
         fullName: String(form.get("fullName") ?? row.fullName).trim(),
         role,
         gradeScopes,
         eventTypeScopes,
       }),
-    });
-    setBusyId(null);
-    if (res.ok) {
-      setEditingId(null);
-      startRouteProgress(2500);
-      router.refresh();
-      return;
-    }
-    setError(t(res.status === 409 ? "lastAdminError" : "createError"));
+    );
   }
 
   function roleLabel(role: StaffRow["role"]) {
     if (role === "admin") return t("roleAdmin");
     if (role === "viewer") return t("roleViewer");
     return t("roleEditor");
+  }
+
+  function setSelected(ids: string[], on: boolean) {
+    setSelectedIds((current) => new Set(on ? [...current, ...ids] : [...current].filter((id) => !ids.includes(id))));
+  }
+
+  function closeEdit() {
+    setEditingId(null);
+    setPending(null);
   }
 
   /** Plain-text scopes, used only to make permissions searchable. */
@@ -142,6 +177,11 @@ export function StaffTable({
       .map((et) => et.labelHe);
     return [...grades, ...types].join(" ");
   }
+
+  const lossPrompt = pending && (
+    <RoomAccessLossPrompt loss={pending.loss} busy={busyId !== null} returnTo={pressedRef}
+      onConfirm={() => void confirmPending(pending)} onKeep={() => setPending(null)} />
+  );
 
   return (
     <div className="space-y-3">
@@ -204,6 +244,14 @@ export function StaffTable({
         </div>
       </div>
 
+      {assignable.length > 0 && selectable.length > 0 && (
+        <label className="flex min-h-10 w-fit cursor-pointer items-center gap-3 ps-4 text-sm text-neutral-700">
+          <input ref={selectAllRef} type="checkbox" className="size-5" checked={allSelected}
+            onChange={() => setSelected(selectable, !allSelected)} />
+          {t("bulk.selectAll")}
+        </label>
+      )}
+
       {filteredStaff.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-white px-4 py-12 text-center text-sm text-neutral-500">
           <UserRoundX className="size-6 text-neutral-400" aria-hidden />
@@ -231,9 +279,40 @@ export function StaffTable({
                 setEditingId(id);
               }}
               onDeactivate={handleDeactivate}
+              selection={assignable.length > 0 && !s.deactivatedAt
+                ? { checked: selectedIds.has(s.id), onToggle: () => setSelected([s.id], !selectedIds.has(s.id)) }
+                : undefined}
             />
           ))}
         </ul>
+      )}
+
+      {assignable.length > 0 && (
+        <BulkLabelBar
+          people={selectedPeople}
+          categories={assignable}
+          onRemove={(id) => setSelected([id], false)}
+          onClear={() => {
+            setSelectedIds(new Set());
+            selectAllRef.current?.focus({ preventScroll: true });
+          }}
+          onAssigned={() => {
+            setSelectedIds(new Set());
+            router.refresh();
+          }}
+        />
+      )}
+
+      {pending && !editingRow && (
+        <StaffDialog
+          titleId="room-access-loss-title"
+          title={initialStaff.find((staff) => staff.id === pending.id)?.fullName ?? ""}
+          closeLabel={t("cancel")}
+          onClose={() => setPending(null)}
+          size="md"
+        >
+          {lossPrompt}
+        </StaffDialog>
       )}
 
       {editingRow && (
@@ -242,16 +321,18 @@ export function StaffTable({
           title={t("editUserTitle")}
           subtitle={editingRow.email}
           closeLabel={t("cancel")}
-          onClose={() => setEditingId(null)}
+          onClose={closeEdit}
         >
           <EditStaffForm
             row={editingRow}
             eventTypes={eventTypes}
             busy={busyId === editingRow.id}
             error={error}
-            onCancel={() => setEditingId(null)}
+            locked={pending !== null}
+            onCancel={closeEdit}
             onSave={handleSave}
           />
+          {lossPrompt}
         </StaffDialog>
       )}
 

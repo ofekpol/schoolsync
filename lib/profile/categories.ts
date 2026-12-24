@@ -1,13 +1,16 @@
 import "server-only";
-import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
+import { auditLog, staffUsers } from "@/lib/db/schema";
 import {
   profileCategories,
   profileCategoryOptions,
   staffProfileOptions,
 } from "@/lib/db/schema-profile";
+import { withRoomAccessCheck, type ConfirmedBy } from "@/lib/rooms/access-loss";
 import {
   MAX_CATEGORIES,
+  type ArchivedCategory,
   type CategoryInput,
   type ProfileCategory,
   type ProfileOption,
@@ -119,17 +122,22 @@ export function countCategories(schoolId: string, { selfServiceOnly = false } = 
   });
 }
 
+/** The display order for one more active category (last); throws at the limit or when `name` is taken. */
+async function claimPlace(tx: Tx, name: string): Promise<number> {
+  const existing = await tx
+    .select({ sortOrder: profileCategories.sortOrder })
+    .from(profileCategories)
+    .where(activeCategory);
+  if (existing.length >= MAX_CATEGORIES) throw new CategoryError("limit_reached");
+  await assertNameFree(tx, name);
+  return existing.reduce((max, row) => Math.max(max, row.sortOrder), 0) + 1;
+}
+
 /** Adds a category at the end of the school's display order. */
 export function createCategory(schoolId: string, input: CategoryInput): Promise<ProfileCategory> {
   return withSchool(schoolId, async (tx) => {
-    const existing = await tx
-      .select({ sortOrder: profileCategories.sortOrder })
-      .from(profileCategories)
-      .where(activeCategory);
     assertPermissionsAllowed(input);
-    if (existing.length >= MAX_CATEGORIES) throw new CategoryError("limit_reached");
-    await assertNameFree(tx, input.name);
-    const sortOrder = existing.reduce((max, row) => Math.max(max, row.sortOrder), 0) + 1;
+    const sortOrder = await claimPlace(tx, input.name);
     const [row] = await tx
       .insert(profileCategories)
       .values({
@@ -220,13 +228,17 @@ async function dropSelfPickedLabels(tx: Tx, categoryId: string): Promise<void> {
   await tx.delete(staffProfileOptions).where(inArray(staffProfileOptions.optionId, options));
 }
 
-/** Replaces a category's fields and options. Null when it is not this school's active category. */
+/**
+ * Replaces a category's fields and options. Null when it is not this school's active category.
+ * `confirmedBy`: see withRoomAccessCheck.
+ */
 export function replaceCategory(
   schoolId: string,
   id: string,
   input: CategoryInput,
+  confirmedBy?: ConfirmedBy,
 ): Promise<ProfileCategory | null> {
-  return withSchool(schoolId, async (tx) => {
+  return withRoomAccessCheck(schoolId, confirmedBy, async (tx) => {
     const [found] = await tx
       .select({ id: profileCategories.id, adminAssigned: profileCategories.adminAssigned })
       .from(profileCategories)
@@ -249,9 +261,12 @@ export function replaceCategory(
   }).catch(nameClashAsCategoryError);
 }
 
-/** Archives a category (never deletes). False when it is not this school's active category. */
-export function archiveCategory(schoolId: string, id: string): Promise<boolean> {
-  return withSchool(schoolId, async (tx) => {
+/**
+ * Archives a category (never deletes). False when it is not this school's active category.
+ * `confirmedBy`: see withRoomAccessCheck.
+ */
+export function archiveCategory(schoolId: string, id: string, confirmedBy?: ConfirmedBy): Promise<boolean> {
+  return withRoomAccessCheck(schoolId, confirmedBy, async (tx) => {
     const rows = await tx
       .update(profileCategories)
       .set({ archivedAt: new Date() })
@@ -259,6 +274,70 @@ export function archiveCategory(schoolId: string, id: string): Promise<boolean> 
       .returning({ id: profileCategories.id });
     return rows.length > 0;
   });
+}
+
+/** categoryId -> active staff holding one of its active options: whoever gets labels back on restore. */
+async function loadHolders(tx: Tx, categoryIds: string[]): Promise<Map<string, string[]>> {
+  if (categoryIds.length === 0) return new Map();
+  const rows = await tx
+    .selectDistinct({ categoryId: profileCategoryOptions.categoryId, staffUserId: staffProfileOptions.staffUserId })
+    .from(staffProfileOptions)
+    .innerJoin(profileCategoryOptions, eq(profileCategoryOptions.id, staffProfileOptions.optionId))
+    .innerJoin(staffUsers, eq(staffUsers.id, staffProfileOptions.staffUserId))
+    .where(and(inArray(profileCategoryOptions.categoryId, categoryIds), activeOption, eq(staffUsers.status, "active")));
+  return new Map(
+    categoryIds.map((id) => [id, rows.filter((row) => row.categoryId === id).map((row) => row.staffUserId)]),
+  );
+}
+
+/** The school's archived categories, latest first, with how many staff a restore gives labels back to. */
+export function listArchivedCategories(schoolId: string): Promise<ArchivedCategory[]> {
+  return withSchool(schoolId, async (tx) => {
+    const rows = await tx
+      .select({ id: profileCategories.id, name: profileCategories.name })
+      .from(profileCategories)
+      .where(isNotNull(profileCategories.archivedAt))
+      .orderBy(desc(profileCategories.archivedAt));
+    const ids = rows.map((row) => row.id);
+    const options = await loadOptions(tx, ids);
+    const holders = await loadHolders(tx, ids);
+    return rows.map((row) => ({
+      ...row,
+      options: options.get(row.id) ?? [],
+      holderCount: holders.get(row.id)?.length ?? 0,
+    }));
+  });
+}
+
+/**
+ * Brings an archived category back, last in the order, together with the labels (and so the permissions)
+ * staff held in it. Bookings canceled meanwhile stay canceled. Null when it is not archived in this school.
+ */
+export function restoreCategory(
+  schoolId: string,
+  id: string,
+  by: { actorStaffId: string; actorAuthId?: string },
+): Promise<ProfileCategory | null> {
+  return withSchool(schoolId, async (tx) => {
+    const [found] = await tx
+      .select({ name: profileCategories.name })
+      .from(profileCategories)
+      .where(and(eq(profileCategories.id, id), isNotNull(profileCategories.archivedAt)))
+      .for("update");
+    if (!found) return null;
+    const sortOrder = await claimPlace(tx, found.name);
+    await tx.update(profileCategories).set({ archivedAt: null, sortOrder }).where(eq(profileCategories.id, id));
+    const holderIds = (await loadHolders(tx, [id])).get(id) ?? [];
+    await tx.insert(auditLog).values({
+      schoolId,
+      actorStaffId: by.actorStaffId,
+      action: "profile_category.restored",
+      targetTable: "profile_categories",
+      targetId: id,
+      payload: { name: found.name, holderIds, ...(by.actorAuthId ? { actorAuthId: by.actorAuthId } : {}) },
+    });
+    return (await loadCategories(tx, id))[0];
+  }).catch(nameClashAsCategoryError);
 }
 
 /** Sets the display order to `ids` (first = 1). Ids that are not this school's are ignored. */

@@ -26,7 +26,7 @@ export function LogoutButton({ label }: { label: string }) {
       onClick={handleLogout}
       type="button"
       disabled={loading}
-      className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      className="text-sm text-neutral-600 underline underline-offset-4 hover:text-foreground"
     >
       {label}
     </button>

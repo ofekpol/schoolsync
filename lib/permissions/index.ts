@@ -12,7 +12,16 @@ import { PERMISSIONS, type Permission } from "./catalog";
 
 export { type Permission } from "./catalog";
 
+type Tx = Parameters<Parameters<typeof withSchool>[1]>[0];
+
 const NONE: ReadonlySet<Permission> = new Set();
+
+/** Only active options of active, admin-assigned categories grant anything. */
+const grantingOption = and(
+  eq(profileCategories.adminAssigned, true),
+  isNull(profileCategories.archivedAt),
+  isNull(profileCategoryOptions.archivedAt),
+);
 
 /**
  * A staff member's powers: the union of the permissions on the active options they hold in
@@ -33,15 +42,35 @@ export async function getPermissions(user: StaffUserRecord): Promise<ReadonlySet
         and(
           eq(staffProfileOptions.staffUserId, user.id),
           eq(staffUsers.status, "active"),
-          eq(profileCategories.adminAssigned, true),
-          isNull(profileCategories.archivedAt),
-          isNull(profileCategoryOptions.archivedAt),
+          grantingOption,
         ),
       ),
   );
-  const held = new Set(rows.flatMap((row) => row.permissions));
-  if (held.has("rooms.manage")) held.add("rooms.book");
-  return held;
+  return withImplied(rows.flatMap((row) => row.permissions));
+}
+
+/** Managing rooms includes booking them. */
+function withImplied(permissions: Permission[]): ReadonlySet<Permission> {
+  return new Set(permissions.includes("rooms.manage") ? [...permissions, "rooms.book" as const] : permissions);
+}
+
+/** `getPermissions` for every active staff member of the school in `tx`. */
+export async function loadStaffPermissions(tx: Tx): Promise<Map<string, ReadonlySet<Permission>>> {
+  const staff = await tx
+    .select({ id: staffUsers.id, role: staffUsers.role })
+    .from(staffUsers)
+    .where(eq(staffUsers.status, "active"));
+  const rows = await tx
+    .select({ staffUserId: staffProfileOptions.staffUserId, permissions: profileCategoryOptions.permissions })
+    .from(staffProfileOptions)
+    .innerJoin(profileCategoryOptions, eq(profileCategoryOptions.id, staffProfileOptions.optionId))
+    .innerJoin(profileCategories, eq(profileCategories.id, profileCategoryOptions.categoryId))
+    .where(grantingOption);
+  const byStaff = new Map<string, Permission[]>();
+  for (const row of rows) byStaff.set(row.staffUserId, [...(byStaff.get(row.staffUserId) ?? []), ...row.permissions]);
+  return new Map(
+    staff.map(({ id, role }) => [id, role === "admin" ? new Set(PERMISSIONS) : withImplied(byStaff.get(id) ?? [])]),
+  );
 }
 
 export async function hasPermission(user: StaffUserRecord | null, permission: Permission): Promise<boolean> {

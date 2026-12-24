@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page, type Response } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 /**
@@ -17,6 +17,10 @@ function nextSunday(): string {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + ahead)).toISOString().slice(0, 10);
 }
 
+/** A dev server compiles the route on its first call, which can outlast the 5 s an assertion waits. */
+const answered = (page: Page, method: string): Promise<Response> =>
+  page.waitForResponse((res) => res.request().method() === method && res.url().includes("/api/v1/rooms/bookings"));
+
 test("a teacher filters free rooms, books two periods in the panel, sees them and cancels", async ({ browser }) => {
   const viewer = await browser.newContext({ storageState: "test/e2e/.auth/viewer.json" });
   const page = await viewer.newPage();
@@ -30,16 +34,19 @@ test("a teacher filters free rooms, books two periods in the panel, sees them an
   await expect(page).toHaveURL(/periods=3/);
   await expect(page).toHaveURL(/free=1/);
   expect(await page.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload)).toBe(true);
-  await expect(page.locator("input[type=date]")).toHaveValue(date);
+  await expect(page.locator("input[type=date]:visible")).toHaveValue(date);
 
   await page.getByRole("button", { name: new RegExp(`^${ROOM}, שיעור 3: פנוי`) }).first().click();
   const panel = page.getByRole("dialog");
   await expect(panel.getByRole("heading", { name: ROOM })).toBeVisible();
   await expect(panel.getByRole("checkbox", { name: /שיעור 3/ })).toBeChecked();
   await panel.getByRole("checkbox", { name: /שיעור 4/ }).check();
+  const booked = answered(page, "POST");
   await panel.getByRole("button", { name: "הזמנה" }).click();
-  await expect(panel.getByRole("status").filter({ hasText: "ההזמנה נשמרה." })).toBeVisible();
-  await page.keyboard.press("Escape");
+  expect((await booked).status()).toBe(201);
+  // The panel closes and the board says what was booked.
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: "ההזמנה נשמרה." })).toBeFocused();
 
   await page.getByRole("radio", { name: "שהזמנתי" }).check();
   await expect(page.getByRole("table")).toContainText("שלי");
@@ -47,7 +54,9 @@ test("a teacher filters free rooms, books two periods in the panel, sees them an
   // Periods 3 and 4 are one booking group: one cancel frees both.
   await page.getByRole("button", { name: `${ROOM}: כל השיעורים ביום הזה` }).first().click();
   await panel.getByRole("button", { name: /ביטול ההזמנה שלי/ }).click();
+  const canceled = answered(page, "DELETE");
   await panel.getByRole("button", { name: "כן, לבטל" }).click();
+  expect((await canceled).ok()).toBe(true);
   await expect(panel.getByRole("status").filter({ hasText: "ההזמנה בוטלה." })).toBeVisible();
   await expect(panel.getByRole("button", { name: /ביטול ההזמנה שלי/ })).toHaveCount(0);
   await viewer.close();
@@ -60,11 +69,11 @@ test("the date field follows the week strip and Back returns to the previous day
   await page.goto(`/rooms?date=${date}`);
   await page.getByRole("button", { name: "השבוע הבא" }).click();
   await expect(page).toHaveURL(/date=/);
-  const moved = await page.locator("input[type=date]").inputValue();
+  const moved = await page.locator("input[type=date]:visible").inputValue();
   expect(moved).not.toBe(date);
   await expect(page.getByRole("heading", { level: 2 }).first()).not.toHaveText("");
   await page.goBack();
-  await expect(page.locator("input[type=date]")).toHaveValue(date);
+  await expect(page.locator("input[type=date]:visible")).toHaveValue(date);
   await viewer.close();
 });
 
@@ -84,5 +93,21 @@ test("a11y: no serious/critical issues on /rooms", async ({ browser }) => {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
+  await viewer.close();
+});
+
+test("on a phone the rooms start on the first screen and the filters open from one button", async ({ browser }) => {
+  const viewer = await browser.newContext({
+    storageState: "test/e2e/.auth/viewer.json", viewport: { width: 375, height: 812 },
+  });
+  const page = await viewer.newPage();
+  await page.goto(`/rooms?date=${nextSunday()}`);
+  await expect(page.getByRole("searchbox")).toBeHidden();
+  await expect(page.getByRole("button", { name: /^מעבדת מדעים, שיעור 3/ }).first()).toBeInViewport();
+  await page.getByRole("button", { name: "סינון" }).click();
+  await page.getByRole("button", { name: "שיעור 3", exact: true }).click();
+  await expect(page).toHaveURL(/periods=3/);
+  await page.getByRole("button", { name: "סינון, 1 פעילים" }).click();
+  await expect(page.getByRole("searchbox")).toBeHidden();
   await viewer.close();
 });

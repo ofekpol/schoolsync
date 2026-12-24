@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { filterDay, type DayView } from "@/lib/rooms/day";
 import { currentPeriod } from "@/lib/rooms/spans";
 import { firstOpenSchoolDate } from "@/lib/rooms/week-schema";
 import { formatCalendarDate, jerusalemTimeString } from "@/lib/datetime";
+import { BookingNotice, type BookingOutcome } from "../BookingNotice";
 import { MyBookings } from "../MyBookings";
 import { BoardFilters } from "./BoardFilters";
 import { BookingSheet } from "./BookingSheet";
@@ -49,6 +50,10 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
   const mine = useMyBookings(initialBookings);
   const refreshMine = mine.refresh;
   const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  const [notice, setNotice] = useState<BookingOutcome | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  // Only a panel closed by a booking hands focus to the notice.
+  const justBooked = useRef(false);
   const nowTime = useNowTime(ctx.nowTime);
   const { prefetch, reload, forget } = days;
 
@@ -63,7 +68,25 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
   }, [days.loading, filters.date, ctx.week, prefetch]);
 
   const goTo = useCallback((date: string) => update({ date }), [update]);
-  const open = useCallback((roomId: string, period?: number) => setSheet({ roomId, date: filters.date, period }), [filters.date]);
+  const openSheet = useCallback((target: SheetTarget) => {
+    justBooked.current = false;
+    // Skipped dates of a weekly repeat stay until dismissed; a plain confirmation has done its job.
+    setNotice((current) => (current?.series?.skipped.length ? current : null));
+    setSheet(target);
+  }, []);
+  const open = useCallback(
+    (roomId: string, period?: number) => openSheet({ roomId, date: filters.date, period }),
+    [openSheet, filters.date],
+  );
+  const openTarget = useRef(sheet);
+  openTarget.current = sheet;
+  const booked = (outcome: BookingOutcome, from: SheetTarget | null) => {
+    setNotice(outcome);
+    // The panel may have been closed, and another opened, while the request was on its way.
+    if (openTarget.current !== from) return;
+    justBooked.current = true;
+    setSheet(null);
+  };
   const changed = useCallback(async () => {
     await Promise.all([reload(), mine.refresh()]);
   }, [reload, mine]);
@@ -74,7 +97,7 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
   }, [forget, reload, refreshMine, filters.date]);
   const openBooking = (b: MyBooking) => {
     goTo(b.date);
-    setSheet({ roomId: b.roomId, date: b.date });
+    openSheet({ roomId: b.roomId, date: b.date });
   };
 
   const isToday = filters.date === ctx.today;
@@ -88,7 +111,7 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
       <div className="sg-card space-y-3 rounded-2xl p-3 md:p-4">
         <DayPicker date={filters.date} today={ctx.today} week={ctx.week} onChange={goTo} />
         <div className="border-t border-neutral-200 pt-3">
-          <BoardFilters filters={filters} periods={days.day.periods} onChange={update} />
+          <BoardFilters filters={filters} today={ctx.today} periods={days.day.periods} onChange={update} />
         </div>
       </div>
 
@@ -100,6 +123,7 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
           </h2>
           <Legend />
         </div>
+        {notice && <BookingNotice ref={noticeRef} outcome={notice} onDismiss={() => setNotice(null)} />}
         {dayOver && (
           <p className="flex flex-wrap items-center gap-x-2 rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-900">
             {t("board.dayOver")}
@@ -132,7 +156,8 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
       </section>
 
       <BookingSheet target={sheet} day={sheet?.date === days.day.date ? days.day : null} canManage={ctx.canManage}
-        readOnly={ctx.readOnly} yearEnd={ctx.yearEnd} onClose={() => setSheet(null)} onChanged={changed} />
+        readOnly={ctx.readOnly} yearEnd={ctx.yearEnd} onClose={() => setSheet(null)} onChanged={changed}
+        onBooked={(outcome) => booked(outcome, sheet)} returnFocus={() => (justBooked.current ? noticeRef.current : null)} />
     </>
   );
 }

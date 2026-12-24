@@ -6,10 +6,12 @@ import { X } from "lucide-react";
 import type { z } from "zod";
 import { addCalendarDays, jerusalemDateString } from "@/lib/datetime";
 import { dayOfDate } from "@/lib/rooms/week-schema";
+import type { SlotConflict } from "@/lib/rooms/errors";
 import type { WeeklySlotSchema } from "@/lib/validations/rooms";
 import { ConfirmButton } from "./ConfirmButton";
 import { roomsFetch } from "./rooms-api";
 import { useRoomsErrorText, useShortDate } from "./error-text";
+import { SlotConflicts } from "./SlotConflicts";
 
 export type WeeklySlot = z.infer<typeof WeeklySlotSchema>;
 export interface StaffOption {
@@ -48,6 +50,8 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
   const [label, setLabel] = useState(slot?.label ?? "");
   const [staffUserId, setStaffUserId] = useState(slot?.staffUserId ?? "");
   const [releaseDate, setReleaseDate] = useState("");
+  /** Bookings a new fixed use would cover, waiting for the manager's choice. */
+  const [conflicts, setConflicts] = useState<SlotConflict[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
 
@@ -56,15 +60,18 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
     setStatus(null);
     const result = await roomsFetch(url, method, body);
     setBusy(false);
+    setConflicts(!result.ok && result.details && "conflicts" in result.details ? result.details.conflicts : null);
+    if (!result.ok && result.error === "slot_has_bookings") return;
     if (!result.ok) return setStatus({ error: true, text: errorText(result.error, result.details) });
     setStatus({ error: false, text: okText });
     onChanged();
     if (close) onClose();
   }
 
-  function save(event: FormEvent) {
-    event.preventDefault();
-    void run(`/api/v1/rooms/${roomId}/slots`, "PUT", { day, period, label, staffUserId: staffUserId || null }, t("manage.saved"));
+  function save(action?: "cancel" | "keep") {
+    const bookings = action && conflicts ? { action, groupIds: conflicts.map((c) => c.groupId) } : undefined;
+    const body = { day, period, label, staffUserId: staffUserId || null, bookings };
+    void run(`/api/v1/rooms/${roomId}/slots`, "PUT", body, t("manage.saved"));
   }
 
   function release(date: string) {
@@ -83,7 +90,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           <X aria-hidden="true" className="size-4" />
         </button>
       </div>
-      <form onSubmit={save} className="space-y-2">
+      <form onSubmit={(event: FormEvent) => { event.preventDefault(); save(); }} className="space-y-2">
         <label className="flex flex-col gap-1 text-xs text-neutral-600">
           {t("manage.slotLabel")}
           <input value={label} onChange={(e) => setLabel(e.target.value)} required maxLength={60} autoFocus className={INPUT} />
@@ -105,10 +112,10 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           )}
         </div>
       </form>
+      {conflicts && <SlotConflicts conflicts={conflicts} busy={busy} onChoose={save} />}
       {slot && (
         <div className="space-y-2 border-t border-neutral-200 pt-3">
           <h4 className="text-sm font-semibold">{t("manage.releaseTitle")}</h4>
-          <p className="text-xs text-neutral-600">{t("manage.releaseHint", { day: dayName })}</p>
           <div className="flex flex-wrap gap-1.5">
             {upcoming.map((date) => (
               <button key={date} type="button" disabled={busy} onClick={() => release(date)}

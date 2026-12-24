@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { roomBookings, roomWeeklySlots } from "@/lib/db/schema-rooms";
-import { listRooms } from "@/lib/rooms/rooms";
+import { listArchivedRooms, listRooms } from "@/lib/rooms/rooms";
 import { RoomsFixture, jsonRequest } from "./rooms-helpers";
 import { shouldSkip, skipIfNoTestDb, testDb, testSchoolA, testSchoolB } from "./setup";
 
@@ -12,6 +12,7 @@ vi.mock("@/lib/auth/session", () => ({
 
 import { POST } from "@/app/api/v1/rooms/route";
 import { DELETE, PATCH } from "@/app/api/v1/rooms/[id]/route";
+import { POST as RESTORE } from "@/app/api/v1/rooms/[id]/restore/route";
 import { PUT as ORDER } from "@/app/api/v1/rooms/order/route";
 
 const fx = new RoomsFixture(testSchoolA);
@@ -105,6 +106,44 @@ describe.skipIf(skipIfNoTestDb)("rooms CRUD", () => {
     expect((await DELETE(jsonRequest(`/api/v1/rooms/${room.id}`, "DELETE"), ctx(room.id))).status).toBe(204);
     expect((await listRooms(testSchoolA)).map((r) => r.id)).not.toContain(room.id);
     expect((await create("מחסן")).status).toBe(201);
+  });
+
+  describe("restoring an archived room", () => {
+    async function archived(name: string): Promise<string> {
+      const { id } = (await (await create(name)).json()) as { id: string };
+      await DELETE(jsonRequest(`/api/v1/rooms/${id}`, "DELETE"), ctx(id));
+      return id;
+    }
+    const restore = (id: string) => RESTORE(jsonRequest(`/api/v1/rooms/${id}/restore`, "POST"), ctx(id));
+
+    it("lists it as archived, and brings it back at the end of the list", async () => {
+      const id = await archived("ישן");
+      await create("חדש");
+      expect((await listArchivedRooms(testSchoolA)).map((r) => r.name)).toEqual(["ישן"]);
+      expect((await restore(id)).status).toBe(200);
+      expect((await listRooms(testSchoolA)).map((r) => r.name)).toEqual(["חדש", "ישן"]);
+      expect(await listArchivedRooms(testSchoolA)).toEqual([]);
+    });
+
+    it("is 409 duplicate_name while an active room has its name", async () => {
+      const id = await archived("מעבדה");
+      await create("מעבדה");
+      const res = await restore(id);
+      expect({ status: res.status, body: await res.json() }).toEqual({ status: 409, body: { error: "duplicate_name" } });
+      expect(await listArchivedRooms(testSchoolA)).toHaveLength(1);
+    });
+
+    it("needs rooms.manage, and is 404 for an active room or another school's", async () => {
+      const id = await archived("א");
+      const { id: active } = (await (await create("ב")).json()) as { id: string };
+      expect((await restore(active)).status).toBe(404);
+      getStaffUserMock.mockResolvedValue(await fx.staff("viewer", ["rooms.book"]));
+      expect((await restore(id)).status).toBe(403);
+      await fxB.enableRooms();
+      getStaffUserMock.mockResolvedValue(await fxB.staff("admin"));
+      expect((await restore(id)).status).toBe(404);
+      expect(await listArchivedRooms(testSchoolB)).toEqual([]);
+    });
   });
 
   it("404 for an unknown id or another school's room", async () => {

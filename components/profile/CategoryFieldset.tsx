@@ -29,34 +29,35 @@ interface Props {
   className?: string;
   /** Shown but not editable (an admin-assigned category on the staff member's own profile). */
   locked?: boolean;
+  /** Whoever is saving has to answer this one. */
+  owed: boolean;
 }
 
 /** One category: its name, whether it is required, and its options as selectable pills. */
-export function CategoryFieldset({ category, picked, onToggle, className, locked = false }: Props) {
+export function CategoryFieldset({ category, picked, onToggle, className, locked = false, owed }: Props) {
   const t = useTranslations("profile");
   const name = useId();
   const type = category.multiSelect ? "checkbox" : "radio";
   const count = category.options.filter((o) => picked.has(o.id)).length;
-  const missing = !locked && category.required && category.options.length > 0 && count === 0;
+  const missing = owed && category.options.length > 0 && count === 0;
   return (
     <fieldset className={cn(className, locked && "[&_label]:cursor-default")} disabled={locked}>
       <legend className="float-start w-full">
         <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <span className="font-[family-name:var(--sg-font-display)] text-lg font-semibold text-[var(--sg-ink)]">
+          <span className="text-lg font-semibold text-[var(--sg-ink)]">
             {category.name}
           </span>
           {locked && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--sg-hairline-2)] px-2 py-0.5 text-xs font-medium text-[var(--sg-ink-mute)]">
-              <Lock aria-hidden className="size-3" />
-              {t("adminAssignedNote")}
-            </span>
+            <Lock role="img" aria-label={t("adminAssignedNote")} className="size-4 self-center text-[var(--sg-ink-soft)]" />
           )}
           {category.required && !locked && (
             <span className={cn(
               "rounded-full px-2 py-0.5 text-xs font-medium",
               missing
                 ? "bg-rose-50 text-rose-700"
-                : "bg-[var(--sg-studio-mint-soft)] text-emerald-800",
+                : count > 0
+                  ? "bg-[var(--sg-studio-mint-soft)] text-emerald-800"
+                  : "bg-[var(--sg-hairline-2)] text-[var(--sg-ink-mute)]",
             )}>
               {t("required")}
             </span>
@@ -84,7 +85,7 @@ export function CategoryFieldset({ category, picked, onToggle, className, locked
               <Grants permissions={option.permissions} />
             </label>
           ))}
-          {!category.multiSelect && !category.required && (
+          {!category.multiSelect && !owed && (
             <label className={cn(CHIP, "text-[var(--sg-ink-mute)]")}>
               <input type="radio" name={name} checked={count === 0}
                 onChange={() => onToggle(null)} className="sr-only" />
@@ -107,9 +108,7 @@ function Grants({ permissions }: { permissions: ProfileCategory["options"][numbe
 
 /** An admin-assigned category on one's own profile: what is assigned, as plain read-only tags. */
 function LockedOptions({ category, picked }: { category: ProfileCategory; picked: Set<string> }) {
-  const t = useTranslations("profile");
   const held = category.options.filter((o) => picked.has(o.id));
-  if (held.length === 0) return <p className="clear-both pt-3 text-sm text-[var(--sg-ink-soft)]">{t("noneAssigned")}</p>;
   return (
     <ul className="clear-both flex flex-wrap gap-2 pt-4">
       {held.map((option) => (

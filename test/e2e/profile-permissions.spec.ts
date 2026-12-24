@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type Browser } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { Pool } from "pg";
 
 /**
@@ -36,7 +37,8 @@ async function testCategories(request: APIRequestContext): Promise<Category[]> {
 
 async function archiveTestCategories(request: APIRequestContext): Promise<void> {
   for (const category of await testCategories(request)) {
-    await request.delete(`${BASE}/${category.id}`);
+    // The viewer may hold its booking label, so the archive needs the admin's confirmation.
+    await request.delete(`${BASE}/${category.id}?confirmRoomAccessLoss=true`);
   }
 }
 
@@ -76,7 +78,7 @@ test("admin creates an admin-assigned category whose option books rooms", async 
   await form.getByLabel("שם הקטגוריה").fill(CATEGORY);
   await form.getByLabel("שיוך על ידי מנהל/ת בלבד").check();
   await form.getByRole("button", { name: "הוספת אפשרות" }).click();
-  await form.getByLabel("אפשרות 1").fill("מורה");
+  await form.getByRole("textbox", { name: "אפשרות 1" }).fill("מורה");
   await form.getByRole("group", { name: "הרשאות של מורה" }).getByLabel("הזמנת חדרים").check();
   await form.getByRole("button", { name: "שמירה" }).click();
 
@@ -100,16 +102,48 @@ test("the viewer sees the assigned label read-only, and a self save keeps it", a
   const page = await viewer.newPage();
   await page.goto("/profile");
   const group = page.getByRole("group", { name: new RegExp(CATEGORY) });
-  await expect(group.getByLabel("מורה")).toBeChecked();
-  await expect(group.getByLabel("מורה")).toBeDisabled();
-  await expect(group).toContainText("משויך על ידי ההנהלה");
+  await expect(group.getByRole("listitem")).toContainText("מורה");
+  await expect(group.getByRole("img", { name: "משויך על ידי ההנהלה" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "מה אפשר לעשות" })).toContainText("לוח אירועים · צפייה");
 
   const refused = await viewer.request.put("/api/v1/profile", { data: { optionIds: [teacher] } });
   expect(refused.status()).toBe(400);
   expect(await refused.json()).toEqual({ error: "admin_assigned" });
 
-  await page.getByRole("button", { name: /שמירה/ }).click();
+  const saved = await viewer.request.put("/api/v1/profile", { data: { optionIds: [] } });
+  expect(saved.status()).toBe(204);
   await page.goto("/profile");
-  await expect(page.getByRole("group", { name: new RegExp(CATEGORY) }).getByLabel("מורה")).toBeChecked();
+  await expect(page.getByRole("group", { name: new RegExp(CATEGORY) }).getByRole("listitem")).toContainText("מורה");
   await viewer.close();
+});
+
+test("on a phone, the admin assigns the label to several people with the keyboard", async ({ browser }) => {
+  const admin = await browser.newContext({
+    storageState: "test/e2e/.auth/admin.json",
+    viewport: { width: 375, height: 812 },
+  });
+  const page = await admin.newPage();
+  await page.goto("/admin/staff");
+  const search = page.getByRole("textbox", { name: /חיפוש לפי שם/ });
+  const bar = page.getByRole("region", { name: "שיוך תיוג לכמה אנשים" });
+  const rows = page.getByRole("list", { name: "רשימת אנשי הצוות" }).getByRole("checkbox");
+
+  await search.fill("admin@demo-school.test");
+  await expect(rows).toHaveCount(1);
+  await rows.first().press("Space");
+  await search.fill(VIEWER_EMAIL);
+  await expect(rows).toHaveCount(1);
+  // Whoever the search hides stays selected, by name.
+  await expect(bar.getByRole("button", { name: /^הסרת / })).toBeVisible();
+  await page.getByRole("checkbox", { name: "בחירת כל המוצגים" }).press("Space");
+  await expect(bar).toContainText("נבחרו 2");
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+
+  await bar.getByRole("combobox").selectOption({ label: "מורה" });
+  await bar.getByRole("button", { name: "שיוך", exact: true }).press("Enter");
+  await expect(bar.getByRole("status")).toBeFocused();
+  await expect(bar.getByRole("status")).toHaveText("התיוג שויך ל־2 אנשים");
+  await admin.close();
 });

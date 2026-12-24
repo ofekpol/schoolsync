@@ -33,7 +33,7 @@ describe("ProfileForm", () => {
   });
 
   it("renders radios for single-select and checkboxes for multi-select", () => {
-    render(<ProfileForm categories={[GRADE, SUBJECT]} selected={[]} submitUrl="/api/v1/profile" />);
+    render(<ProfileForm categories={[GRADE, SUBJECT]} selected={[]} submitUrl="/api/v1/profile" lockAdminAssigned />);
     const grade = screen.getByRole("group", { name: /שכבה/ });
     expect(within(grade).getAllByRole("radio")).toHaveLength(2);
     expect(within(grade).queryAllByRole("checkbox")).toHaveLength(0);
@@ -48,7 +48,7 @@ describe("ProfileForm", () => {
   });
 
   it("disables Save while a required category has no choice", () => {
-    render(<ProfileForm categories={[GRADE, SUBJECT]} selected={[]} submitUrl="/api/v1/profile" />);
+    render(<ProfileForm categories={[GRADE, SUBJECT]} selected={[]} submitUrl="/api/v1/profile" lockAdminAssigned />);
     const save = screen.getByRole("button", { name: "save" });
     expect(save).toBeDisabled();
     fireEvent.click(screen.getByRole("radio", { name: "ז" }));
@@ -90,7 +90,7 @@ describe("ProfileForm", () => {
   });
 
   it("explains why Save is disabled and offers a back link", () => {
-    render(<ProfileForm categories={[GRADE]} selected={[]} submitUrl="/x" backHref="/dashboard"
+    render(<ProfileForm categories={[GRADE]} selected={[]} submitUrl="/x" backHref="/dashboard" lockAdminAssigned
       saveLabel="saveContinue" />);
     expect(screen.getByRole("button", { name: "saveContinue" })).toBeDisabled();
     expect(screen.getByText("errorRequiredMissing")).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe("ProfileForm", () => {
         lockAdminAssigned onSaved={onSaved} />);
       expect(screen.queryByRole("radio", { name: /מורה/ })).toBeNull();
       expect(screen.getByRole("listitem")).toHaveTextContent("מורה· grantsBook");
-      expect(screen.getByText("adminAssignedNote")).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "adminAssignedNote" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("checkbox", { name: "אנגלית" }));
       fireEvent.click(screen.getByRole("button", { name: "save" }));
       await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -134,25 +134,37 @@ describe("ProfileForm", () => {
     });
   });
 
+  it("lets an admin save, and undo, without answering the person's own required questions", () => {
+    render(<ProfileForm categories={[GRADE]} selected={[]} submitUrl="/x" />);
+    expect(screen.getByRole("button", { name: "save" })).toBeEnabled();
+    expect(screen.queryByText("errorRequiredMissing")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "ז" }));
+    fireEvent.click(screen.getByRole("radio", { name: "none" }));
+    expect(screen.getByRole("radio", { name: "ז" })).not.toBeChecked();
+  });
+
   it("has nothing to save when every category is admin-assigned", () => {
     const ROLE_ONLY: ProfileCategory = {
       id: "c9", name: "תפקיד", multiSelect: true, required: false, adminAssigned: true, sortOrder: 3,
       options: [{ id: "teacher", label: "מורה", sortOrder: 0, permissions: ["rooms.book"] }],
     };
-    render(<ProfileForm categories={[ROLE_ONLY]} selected={["teacher"]} submitUrl="/x" lockAdminAssigned />);
+    render(<ProfileForm categories={[ROLE_ONLY]} selected={["teacher"]} submitUrl="/x" lockAdminAssigned
+      variant="page" backHref="/dashboard" />);
     expect(screen.queryByRole("button", { name: "save" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "back" })).toBeNull();
   });
 
-  it("asks before cancelling the future bookings of someone losing their booking label", async () => {
+  it("asks before taking room permissions away, then sends the confirmed save", async () => {
     const onSaved = vi.fn();
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: "future_bookings", count: 2 }), { status: 409 }));
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: "room_access_loss", staffCount: 1, bookingCount: 2 }), { status: 409 }));
     render(<ProfileForm categories={[SUBJECT]} selected={[]} submitUrl="/api/v1/admin/staff/x/labels" onSaved={onSaved} />);
     fireEvent.click(screen.getByRole("button", { name: "save" }));
-    await waitFor(() => expect(screen.getByText("futureBookingsWarning")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("warning")).toBeInTheDocument());
     expect(onSaved).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "futureBookingsConfirm" }));
+    fireEvent.click(screen.getByRole("button", { name: "confirm" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ optionIds: [], cancelFutureBookings: true });
+    expect(fetchMock.mock.calls[1][0]).toBe("/api/v1/admin/staff/x/labels?confirmRoomAccessLoss=true");
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ optionIds: [] });
   });
 });

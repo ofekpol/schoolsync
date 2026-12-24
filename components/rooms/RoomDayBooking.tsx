@@ -176,8 +176,8 @@ export function RoomDayBooking({
         room: roomName,
         date: whenText(),
         periods: range({ first: sorted[0], last: sorted.at(-1)! }),
-        // Isolated so the time range reads left to right inside the Hebrew sentence.
-        times: `⁦${timesOf(sorted[0]).start}–${timesOf(sorted.at(-1)!).end}⁩`,
+        // Isolated so the time range reads left to right inside the Hebrew sentence; the word joiner keeps it on one line.
+        times: `⁦${timesOf(sorted[0]).start}–\u2060${timesOf(sorted.at(-1)!).end}⁩`,
       })
     : null;
 

@@ -7,6 +7,7 @@ import { Search, UserRoundX } from "lucide-react";
 import { formatGradeLabel } from "@/lib/grades";
 import { useRouteProgress } from "@/components/RouteProgress";
 import { ALL_GRADES, EditStaffForm } from "@/components/admin/StaffEditForm";
+import { BulkLabelBar } from "@/components/admin/BulkLabelBar";
 import { StaffRowItem, type StaffRow } from "@/components/admin/StaffRowItem";
 import { StaffDialog } from "@/components/admin/staff-ui";
 import { ProfileForm } from "@/components/profile/ProfileForm";
@@ -68,6 +69,8 @@ export function StaffTable({
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "deactivated">("active");
   const [labelFilter, setLabelFilter] = useState<LabelFilter>("all");
   const [labelsEditingId, setLabelsEditingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
   const filteredStaff = initialStaff.filter((staff) => {
     const haystack =
@@ -85,6 +88,14 @@ export function StaffTable({
       matchesQuery && matchesRole && matchesLabel && (statusFilter === "all" || statusFilter === status)
     );
   });
+  const assignable = readOnly ? [] : categories.filter((c) => c.adminAssigned && c.options.length > 0);
+  const selectable = filteredStaff.filter((staff) => !staff.deactivatedAt).map((staff) => staff.id);
+  const allSelected = selectable.length > 0 && selectable.every((id) => selectedIds.has(id));
+  const shownIds = new Set(selectable);
+  // Selecting survives a new search, so whoever it hides is named in the bar.
+  const selectedPeople = initialStaff
+    .filter((staff) => selectedIds.has(staff.id) && !staff.deactivatedAt)
+    .map((staff) => ({ id: staff.id, name: staff.fullName, hidden: !shownIds.has(staff.id) }));
   const editingRow = initialStaff.find((staff) => staff.id === editingId) ?? null;
   const labelsRow = initialStaff.find((staff) => staff.id === labelsEditingId) ?? null;
 
@@ -146,6 +157,10 @@ export function StaffTable({
     if (role === "admin") return t("roleAdmin");
     if (role === "viewer") return t("roleViewer");
     return t("roleEditor");
+  }
+
+  function setSelected(ids: string[], on: boolean) {
+    setSelectedIds((current) => new Set(on ? [...current, ...ids] : [...current].filter((id) => !ids.includes(id))));
   }
 
   function closeEdit() {
@@ -229,6 +244,14 @@ export function StaffTable({
         </div>
       </div>
 
+      {assignable.length > 0 && selectable.length > 0 && (
+        <label className="flex min-h-10 w-fit cursor-pointer items-center gap-3 ps-4 text-sm text-neutral-700">
+          <input ref={selectAllRef} type="checkbox" className="size-5" checked={allSelected}
+            onChange={() => setSelected(selectable, !allSelected)} />
+          {t("bulk.selectAll")}
+        </label>
+      )}
+
       {filteredStaff.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-white px-4 py-12 text-center text-sm text-neutral-500">
           <UserRoundX className="size-6 text-neutral-400" aria-hidden />
@@ -256,9 +279,28 @@ export function StaffTable({
                 setEditingId(id);
               }}
               onDeactivate={handleDeactivate}
+              selection={assignable.length > 0 && !s.deactivatedAt
+                ? { checked: selectedIds.has(s.id), onToggle: () => setSelected([s.id], !selectedIds.has(s.id)) }
+                : undefined}
             />
           ))}
         </ul>
+      )}
+
+      {assignable.length > 0 && (
+        <BulkLabelBar
+          people={selectedPeople}
+          categories={assignable}
+          onRemove={(id) => setSelected([id], false)}
+          onClear={() => {
+            setSelectedIds(new Set());
+            selectAllRef.current?.focus({ preventScroll: true });
+          }}
+          onAssigned={() => {
+            setSelectedIds(new Set());
+            router.refresh();
+          }}
+        />
       )}
 
       {pending && !editingRow && (

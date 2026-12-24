@@ -14,7 +14,7 @@ type Tx = Parameters<Parameters<typeof withSchool>[1]>[0];
 /** A selection the user has to fix (400 at the API). */
 export class ProfileValidationError extends Error {
   constructor(
-    readonly code: "unknown_option" | "too_many" | "required_missing" | "admin_assigned",
+    readonly code: "unknown_option" | "too_many" | "required_missing" | "admin_assigned" | "unknown_staff",
   ) {
     super(code);
     this.name = "ProfileValidationError";
@@ -26,6 +26,9 @@ const activeOption = and(
   isNull(profileCategories.archivedAt),
 );
 
+/** Support rows (migration 0031) are never relabelled by the school. */
+const assignableStaff = and(eq(staffUsers.status, "active"), eq(staffUsers.isPlatformSupport, false));
+
 interface ActiveOption {
   id: string;
   categoryId: string;
@@ -35,10 +38,14 @@ interface ActiveOption {
 }
 
 /** Who is saving: the staff member themself, or an admin of their school. */
-export type LabelsSavedBy =
-  | { kind: "self" }
-  /** `actorAuthId`: the platform admin behind a support row (lib/auth/session.ts). `confirmed`: see withRoomAccessCheck. */
-  | { kind: "admin"; actorStaffId: string; actorAuthId?: string; confirmed?: boolean };
+export type LabelsSavedBy = { kind: "self" } | ({ kind: "admin" } & LabelAdmin);
+
+/** `actorAuthId`: the platform admin behind a support row (lib/auth/session.ts). `confirmed`: see withRoomAccessCheck. */
+interface LabelAdmin {
+  actorStaffId: string;
+  actorAuthId?: string;
+  confirmed?: boolean;
+}
 
 /** Every active option of every active category of the school in `tx`. */
 function loadActiveOptions(tx: Tx): Promise<ActiveOption[]> {
@@ -149,6 +156,54 @@ export function setStaffOptions(
   return withRoomAccessCheck(schoolId, by.confirmed ? by.actorStaffId : undefined, save);
 }
 
+/**
+ * Adds one admin-assigned label to several active staff, all or nothing. Their other labels stay, except
+ * the one it replaces in a single-choice category. Whoever already holds it is left alone, unaudited.
+ */
+export function addLabelToStaff(schoolId: string, optionId: string, staffIds: string[], by: LabelAdmin): Promise<void> {
+  const wanted = [...new Set(staffIds)];
+  return withRoomAccessCheck(schoolId, by.confirmed ? by.actorStaffId : undefined, async (tx) => {
+    const options = await loadActiveOptions(tx);
+    const option = options.find((o) => o.id === optionId);
+    if (!option?.adminAssigned) throw new ProfileValidationError("unknown_option");
+    const staff = await tx
+      .select({ id: staffUsers.id })
+      .from(staffUsers)
+      .where(and(inArray(staffUsers.id, wanted), assignableStaff));
+    if (staff.length !== wanted.length) throw new ProfileValidationError("unknown_staff");
+
+    const added = await tx
+      .insert(staffProfileOptions)
+      .values(wanted.map((staffUserId) => ({ staffUserId, optionId, schoolId })))
+      .onConflictDoNothing()
+      .returning({ id: staffProfileOptions.staffUserId });
+    if (added.length === 0) return;
+    const changed = added.map((row) => row.id);
+    const others = options.filter((o) => o.categoryId === option.categoryId && o.id !== optionId).map((o) => o.id);
+    const replaced =
+      option.multiSelect || others.length === 0
+        ? []
+        : await tx
+            .delete(staffProfileOptions)
+            .where(and(inArray(staffProfileOptions.staffUserId, changed), inArray(staffProfileOptions.optionId, others)))
+            .returning({ staffUserId: staffProfileOptions.staffUserId, optionId: staffProfileOptions.optionId });
+    await tx.insert(auditLog).values(
+      changed.map((id) => ({
+        schoolId,
+        actorStaffId: by.actorStaffId,
+        action: "staff.label_added",
+        targetTable: "staff_users",
+        targetId: id,
+        payload: {
+          optionId,
+          replaced: replaced.filter((row) => row.staffUserId === id).map((row) => row.optionId),
+          ...(by.actorAuthId && { actorAuthId: by.actorAuthId }),
+        },
+      })),
+    );
+  });
+}
+
 /** staffUserId -> active option ids, for the school's active staff only. */
 export function listStaffLabels(schoolId: string): Promise<Record<string, string[]>> {
   return withSchool(schoolId, async (tx) => {
@@ -171,8 +226,7 @@ export function isActiveStaffOfSchool(schoolId: string, staffUserId: string): Pr
     const rows = await tx
       .select({ id: staffUsers.id })
       .from(staffUsers)
-      // Support rows (migration 0031) are never relabelled by the school.
-      .where(and(eq(staffUsers.id, staffUserId), eq(staffUsers.status, "active"), eq(staffUsers.isPlatformSupport, false)))
+      .where(and(eq(staffUsers.id, staffUserId), assignableStaff))
       .limit(1);
     return rows.length > 0;
   });

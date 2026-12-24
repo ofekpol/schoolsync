@@ -216,6 +216,21 @@
         "noLabels": "אין תיוגים",
         "roomsBook": "חדרים: הזמנה",
         "roomsManage": "חדרים: ניהול"
+      },
+      "bulk": {
+        "label": "שיוך תיוג לכמה אנשים",
+        "select": "בחירת {name}",
+        "selectAll": "בחירת כל המוצגים",
+        "count": "{count, plural, one {נבחר אחד} other {נבחרו #}}",
+        "hidden": "לא מוצגים כרגע:",
+        "remove": "הסרת {name} מהבחירה",
+        "pick": "בחירת תיוג",
+        "assign": "שיוך",
+        "clear": "ניקוי הבחירה",
+        "close": "ביטול",
+        "done": "{count, plural, one {התיוג שויך לאדם אחד} other {התיוג שויך ל־# אנשים}}",
+        "error": "השיוך נכשל. נסו שוב.",
+        "errorChanged": "הרשימה השתנתה. רעננו את הדף ונסו שוב."
       }
     },
     "eventTypes": {

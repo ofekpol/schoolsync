@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page, type Response } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 /**
@@ -16,6 +16,10 @@ function nextSunday(): string {
   const ahead = 7 - now.getUTCDay();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + ahead)).toISOString().slice(0, 10);
 }
+
+/** A dev server compiles the route on its first call, which can outlast the 5 s an assertion waits. */
+const answered = (page: Page, method: string): Promise<Response> =>
+  page.waitForResponse((res) => res.request().method() === method && res.url().includes("/api/v1/rooms/bookings"));
 
 test("a teacher filters free rooms, books two periods in the panel, sees them and cancels", async ({ browser }) => {
   const viewer = await browser.newContext({ storageState: "test/e2e/.auth/viewer.json" });
@@ -37,7 +41,9 @@ test("a teacher filters free rooms, books two periods in the panel, sees them an
   await expect(panel.getByRole("heading", { name: ROOM })).toBeVisible();
   await expect(panel.getByRole("checkbox", { name: /שיעור 3/ })).toBeChecked();
   await panel.getByRole("checkbox", { name: /שיעור 4/ }).check();
+  const booked = answered(page, "POST");
   await panel.getByRole("button", { name: "הזמנה" }).click();
+  expect((await booked).status()).toBe(201);
   // The panel closes and the board says what was booked.
   await expect(panel).toBeHidden();
   await expect(page.getByRole("status").filter({ hasText: "ההזמנה נשמרה." })).toBeFocused();
@@ -48,7 +54,9 @@ test("a teacher filters free rooms, books two periods in the panel, sees them an
   // Periods 3 and 4 are one booking group: one cancel frees both.
   await page.getByRole("button", { name: `${ROOM}: כל השיעורים ביום הזה` }).first().click();
   await panel.getByRole("button", { name: /ביטול ההזמנה שלי/ }).click();
+  const canceled = answered(page, "DELETE");
   await panel.getByRole("button", { name: "כן, לבטל" }).click();
+  expect((await canceled).ok()).toBe(true);
   await expect(panel.getByRole("status").filter({ hasText: "ההזמנה בוטלה." })).toBeVisible();
   await expect(panel.getByRole("button", { name: /ביטול ההזמנה שלי/ })).toHaveCount(0);
   await viewer.close();

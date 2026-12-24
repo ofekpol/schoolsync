@@ -28,6 +28,22 @@ export function LegalSection({ title, children }: LegalSectionProps) {
   );
 }
 
+/** Addresses people can tap to write to us, kept left-to-right inside Hebrew text. */
+export function EmailLinks({ emails }: { emails: readonly string[] }) {
+  return (
+    <>
+      {emails.map((email, index) => (
+        <span key={email}>
+          {index > 0 && ", "}
+          <a href={`mailto:${email}`} dir="ltr" className="font-medium text-primary underline underline-offset-4">
+            {email}
+          </a>
+        </span>
+      ))}
+    </>
+  );
+}
+
 /** Shape of each entry in the `legal.*.sections` message arrays. */
 export interface LegalSectionText {
   title: string;

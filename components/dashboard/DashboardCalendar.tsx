@@ -6,6 +6,7 @@ import { GanttWeekly } from "@/components/Gantt/GanttWeekly";
 import { EventDrawer } from "@/components/Gantt/EventDrawer";
 import { ExportToGoogleCalendarButton } from "@/components/ExportToGoogleCalendarButton";
 import { YearCalendarGrid } from "@/components/YearCalendarGrid";
+import { DayViewDialog } from "@/components/DayViewDialog";
 import { DashboardToolbar } from "./DashboardToolbar";
 import { QuickEventDialog } from "./QuickEventDialog";
 import { buildWeeklyModel, type WeeklyModel } from "@/lib/views/gantt-weekly";
@@ -104,6 +105,7 @@ export function DashboardCalendar({
   const [selectedGradeState, setSelectedGradeState] = useState(selectedGrades);
   const deferredSelectedGrades = useDeferredValue(selectedGradeState);
   const [pendingDate, setPendingDate] = useState<string | null>(null);
+  const [openDay, setOpenDay] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(initialEventId ?? null);
   const [printMonthKey, setPrintMonthKey] = useState<string | null>(null);
   const allowedGradeOptions = useMemo(
@@ -358,6 +360,7 @@ export function DashboardCalendar({
             gradeColors={gradeColors}
             selectedGrades={deferredSelectedGrades}
             onDayClick={canCreateEvents ? openNewEvent : undefined}
+            onDayOpen={setOpenDay}
             onEventClick={setSelectedEventId}
             onMonthChange={updatePrintMonth}
           />
@@ -365,6 +368,18 @@ export function DashboardCalendar({
         </>
       )}
 
+      {/* Steps aside for the event dialogs it opens; closing them returns to the day. */}
+      {openDay && !selectedEvent && pendingDate === null && (
+        <DayViewDialog
+          date={openDay}
+          events={hydratedEvents}
+          gradeColors={gradeColors}
+          selectedGrades={deferredSelectedGrades}
+          onEventClick={setSelectedEventId}
+          onNewEvent={canCreateEvents ? () => openNewEvent(openDay) : undefined}
+          onClose={() => setOpenDay(null)}
+        />
+      )}
       {canCreateEvents && (
         <QuickEventDialog
           open={pendingDate !== null}

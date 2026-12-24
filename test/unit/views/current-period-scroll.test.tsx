@@ -121,6 +121,40 @@ describe("current period scrolling", () => {
     expect(onDayClick).not.toHaveBeenCalled();
   });
 
+  it("opens the day view from a day with events and from its hidden-events line", () => {
+    const onDayClick = vi.fn();
+    const onDayOpen = vi.fn();
+    const events = [1, 2, 3, 4, 5].map((n) => ({ ...calendarChip(), id: `event-${n}` }));
+    render(
+      <YearCalendarGrid
+        months={[calendarMonthWithDay(events)]}
+        yearLabel="2026"
+        schoolName="Demo"
+        onDayClick={onDayClick}
+        onDayOpen={onDayOpen}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "showDay" }));
+    fireEvent.click(screen.getByRole("button", { name: "more:1" }));
+
+    expect(onDayOpen.mock.calls).toEqual([["2026-10-15"], ["2026-10-15"]]);
+    expect(onDayClick).not.toHaveBeenCalled();
+  });
+
+  it("still starts a new event from an empty day, and offers guests nothing to click there", () => {
+    const onDayClick = vi.fn();
+    const props = { months: [calendarMonthWithDay()], yearLabel: "2026", schoolName: "Demo", onDayOpen: vi.fn() };
+    const { rerender } = render(<YearCalendarGrid {...props} onDayClick={onDayClick} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "newEventOnDate" }));
+    expect(onDayClick).toHaveBeenCalledWith("2026-10-15");
+
+    rerender(<YearCalendarGrid {...props} />);
+    expect(screen.queryByRole("button", { name: "newEventOnDate" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "showDay" })).toBeNull();
+  });
+
   it("renders a multi-day segment across its projected calendar columns", () => {
     const onEventClick = vi.fn();
     render(

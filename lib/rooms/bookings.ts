@@ -7,6 +7,7 @@ import { academicYears } from "@/lib/db/schema";
 import { roomBookings, roomSlotReleases, roomWeeklySlots, rooms } from "@/lib/db/schema-rooms";
 import { jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import type { SchoolUser } from "./guard";
+import { assertCanBook } from "./access-loss";
 import { RoomsError, isUniqueViolation } from "./errors";
 import { lockRoom } from "./rooms";
 import { dayOfDate, periodOf, readWeek, type Tx, type Week } from "./week";
@@ -91,6 +92,7 @@ export async function bookRoom(user: SchoolUser, input: BookingInput): Promise<{
   if (!yearId) throw new RoomsError("no_active_year");
   try {
     return await withSchool(user.schoolId, async (tx) => {
+      await assertCanBook(tx, user.schoolId, user.id);
       if (!(await lockRoom(tx, input.roomId))) return null;
       const year = await yearRange(tx, yearId);
       if (input.date < jerusalemDateString(now) || input.date < year.start || input.date > year.end) {
@@ -177,25 +179,4 @@ export async function listMyBookings(user: SchoolUser, fromDate: string): Promis
     else groups.set(row.groupId, { ...row, periods: [period] });
   }
   return [...groups.values()];
-}
-
-/** How many of the staff member's bookings (groups) are still ahead, from `fromDate` on. */
-export async function countFutureBookings(schoolId: string, staffUserId: string, fromDate: string): Promise<number> {
-  const rows = await withSchool(schoolId, (tx) =>
-    tx
-      .selectDistinct({ groupId: roomBookings.groupId })
-      .from(roomBookings)
-      .where(and(eq(roomBookings.staffUserId, staffUserId), gte(roomBookings.date, fromDate), isNull(roomBookings.canceledAt))),
-  );
-  return rows.length;
-}
-
-/** Cancels every booking of the staff member from `fromDate` on (they lost the right to book). */
-export function cancelFutureBookings(schoolId: string, staffUserId: string, fromDate: string, by: string): Promise<void> {
-  return withSchool(schoolId, async (tx) => {
-    await tx
-      .update(roomBookings)
-      .set({ canceledAt: new Date(), canceledBy: by })
-      .where(and(eq(roomBookings.staffUserId, staffUserId), gte(roomBookings.date, fromDate), isNull(roomBookings.canceledAt)));
-  });
 }

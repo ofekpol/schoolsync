@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq, gte, inArray, isNull, ne, notInArray, or } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
 import { academicYears } from "@/lib/db/schema";
@@ -8,9 +8,10 @@ import { roomBookingSeries, roomBookings, roomSlotReleases, roomWeeklySlots } fr
 import { jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import { expandWeekly, weekdayOf, type WeeklyRule } from "@/lib/recurrence";
 import type { SchoolUser } from "./guard";
+import { assertCanBook } from "./access-loss";
 import { RoomsError, isUniqueViolation } from "./errors";
 import { lockRoom } from "./rooms";
-import { dayOfDate, periodOf, readWeek, type Tx, type Week } from "./week";
+import { dayOfDate, periodOf, readWeek, upcomingBookings, type Tx, type Week } from "./week";
 
 export type SkipReason = "not_in_week" | "period_over" | "slot_taken" | "booked";
 
@@ -132,6 +133,7 @@ async function inSchoolYear<T>(user: SchoolUser, fn: (tx: Tx, yearId: string) =>
 export function bookSeries(user: SchoolUser, roomId: string, input: SeriesBookingInput): Promise<BookSeriesResult | null> {
   const now = new Date();
   return inSchoolYear(user, async (tx, yearId) => {
+    await assertCanBook(tx, user.schoolId, user.id);
     if (!(await lockRoom(tx, roomId))) return null;
     const seriesId = randomUUID();
     await tx.insert(roomBookingSeries).values({ id: seriesId, schoolId: user.schoolId, roomId, staffUserId: user.id, ...ruleColumns(input) });
@@ -144,29 +146,12 @@ function ruleColumns(input: SeriesBookingInput) {
   return { days, intervalWeeks, until, startDate: input.date, periods: input.periods, note: input.note?.trim() || null };
 }
 
-const MAX_PERIOD = 12;
-
-/** Today's periods that have already ended. */
-async function overPeriodsToday(tx: Tx, schoolId: string, now: Date): Promise<number[]> {
-  const week = await readWeek(tx, schoolId);
-  if (!week) return [];
-  const today = jerusalemDateString(now);
-  const time = jerusalemTimeString(now);
-  return Array.from({ length: MAX_PERIOD }, (_, i) => i + 1).filter((period) => {
-    const times = periodOf(week, today, period);
-    return times !== null && time >= times.end;
-  });
-}
-
 /** Cancels the series' bookings from `from` on, keeping the ones today that already happened. */
 async function cancelUpcoming(tx: Tx, seriesId: string, user: SchoolUser, from: string, now: Date) {
-  const today = jerusalemDateString(now);
-  const over = await overPeriodsToday(tx, user.schoolId, now);
-  const notPast = over.length === 0 ? undefined : or(ne(roomBookings.date, today), notInArray(roomBookings.period, over));
   return tx
     .update(roomBookings)
     .set({ canceledAt: now, canceledBy: user.id })
-    .where(and(eq(roomBookings.seriesId, seriesId), gte(roomBookings.date, from), isNull(roomBookings.canceledAt), notPast));
+    .where(and(eq(roomBookings.seriesId, seriesId), gte(roomBookings.date, from), await upcomingBookings(tx, user.schoolId, now)));
 }
 
 async function ownSeries(tx: Tx, seriesId: string, user: SchoolUser, canManage: boolean) {
@@ -203,7 +188,9 @@ export function updateSeries(
   const now = new Date();
   return inSchoolYear(user, async (tx, yearId) => {
     const series = await ownSeries(tx, seriesId, user, canManage);
-    if (!series || !(await lockRoom(tx, series.roomId))) return null;
+    if (!series) return null;
+    await assertCanBook(tx, user.schoolId, series.staffUserId);
+    if (!(await lockRoom(tx, series.roomId))) return null;
     // Only the dates from the edited one on change; earlier ones keep the old rule.
     const today = jerusalemDateString(now);
     await cancelUpcoming(tx, seriesId, user, input.date > today ? input.date : today, now);

@@ -42,7 +42,7 @@ export function CategoryFieldset({ category, picked, onToggle, className, locked
     <fieldset className={cn(className, locked && "[&_label]:cursor-default")} disabled={locked}>
       <legend className="float-start w-full">
         <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <span className="font-[family-name:var(--sg-font-display)] text-lg font-semibold text-[var(--sg-ink)]">
+          <span className="text-lg font-semibold text-[var(--sg-ink)]">
             {category.name}
           </span>
           {locked && (

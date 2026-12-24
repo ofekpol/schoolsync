@@ -16,11 +16,11 @@ export async function ProfileIdentity({ user, schoolName }: { user: StaffUserRec
   return (
     <header className="flex items-center gap-4 sm:gap-6">
       <span aria-hidden
-        className="grid size-16 shrink-0 place-items-center rounded-full bg-[var(--sg-studio-blue-soft)] font-[family-name:var(--sg-font-display)] text-2xl font-bold text-[var(--sg-accent-ink)] ring-4 ring-[var(--sg-surface)] shadow-[0_6px_16px_rgb(37_99_235_/_14%)] sm:size-20 sm:text-3xl">
+        className="grid size-16 shrink-0 place-items-center rounded-full bg-[var(--sg-studio-blue-soft)] text-2xl font-bold text-[var(--sg-accent-ink)] ring-4 ring-[var(--sg-surface)] shadow-[0_6px_16px_rgb(37_99_235_/_14%)] sm:size-20 sm:text-3xl">
         {initials(user.fullName, user.email)}
       </span>
       <div className="min-w-0">
-        <h1 className="truncate font-[family-name:var(--sg-font-display)] text-2xl font-bold leading-tight text-[var(--sg-ink)] text-balance sm:text-4xl">
+        <h1 className="truncate text-2xl font-bold leading-tight text-[var(--sg-ink)] text-balance sm:text-4xl">
           {user.fullName || user.email}
         </h1>
         <p className="mt-1 truncate text-sm text-[var(--sg-ink-mute)]">

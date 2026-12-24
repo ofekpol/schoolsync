@@ -1,11 +1,11 @@
 import "server-only";
-import { and, asc, eq, gte, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, ne, notInArray, or, type SQL } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
 import { roomBookings, roomWeeklySlots, rooms, roomsWeek } from "@/lib/db/schema-rooms";
-import { jerusalemDateString } from "@/lib/datetime";
+import { jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import { RoomsError, type PeriodBlocker } from "./errors";
-import { dayOfDate, type Week } from "./week-schema";
+import { MAX_PERIODS_PER_DAY, dayOfDate, periodOf, type Week } from "./week-schema";
 
 export { WeekSchema, dayOfDate, periodOf, type Week } from "./week-schema";
 
@@ -23,6 +23,26 @@ export async function readWeek(tx: Tx, schoolId: string, lock = false): Promise<
   const query = tx.select({ week: roomsWeek.week }).from(roomsWeek).where(eq(roomsWeek.schoolId, schoolId));
   const [row] = lock ? await query.for("share") : await query;
   return row?.week ?? null;
+}
+
+/** Today's periods that have already ended. */
+async function overPeriodsToday(tx: Tx, schoolId: string, now: Date): Promise<number[]> {
+  const week = await readWeek(tx, schoolId);
+  if (!week) return [];
+  const today = jerusalemDateString(now);
+  const time = jerusalemTimeString(now);
+  return Array.from({ length: MAX_PERIODS_PER_DAY }, (_, i) => i + 1).filter((period) => {
+    const times = periodOf(week, today, period);
+    return times !== null && time >= times.end;
+  });
+}
+
+/** Matches active bookings that have not happened yet: from today on, minus today's ended periods. */
+export async function upcomingBookings(tx: Tx, schoolId: string, now: Date): Promise<SQL | undefined> {
+  const today = jerusalemDateString(now);
+  const over = await overPeriodsToday(tx, schoolId, now);
+  const notOver = over.length === 0 ? undefined : or(ne(roomBookings.date, today), notInArray(roomBookings.period, over));
+  return and(isNull(roomBookings.canceledAt), gte(roomBookings.date, today), notOver);
 }
 
 /** Replaces the week; refuses (`period_in_use`) to drop a period a weekly slot or a future booking uses. */

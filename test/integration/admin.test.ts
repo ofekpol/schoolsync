@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import {
   createEventType,
@@ -92,6 +92,23 @@ describe.skipIf(skipIfNoTestDb)(
         .from(schema.staffUsers)
         .where(eq(schema.staffUsers.id, staffId));
       expect(row.role).toBe("admin");
+    });
+
+    it("listStaffUsers keeps its order when a row is updated: creation date, then id", async () => {
+      const ids = [randomUUID(), randomUUID(), randomUUID()].sort();
+      const dates = ["2020-01-02T00:00:00Z", "2020-01-02T00:00:00Z", "2020-01-01T00:00:00Z"];
+      await testDb!.insert(schema.staffUsers).values(
+        [1, 0, 2].map((i) => ({
+          id: ids[i], schoolId: testSchoolA, email: `order-${ids[i]}@test`, fullName: `order ${i}`,
+          role: "viewer" as const, status: "active" as const, createdAt: new Date(dates[i]),
+        })),
+      );
+      const listed = async () => (await listStaffUsers(testSchoolA)).map((u) => u.id).filter((id) => (ids as string[]).includes(id));
+      const expected = [ids[2], ids[0], ids[1]];
+      expect(await listed()).toEqual(expected);
+      await updateStaffUser(testSchoolA, ids[2], { fullName: "moved" });
+      expect(await listed()).toEqual(expected);
+      await testDb!.delete(schema.staffUsers).where(inArray(schema.staffUsers.id, ids));
     });
 
     it("listStaffUsers does not include staff from another school", async () => {

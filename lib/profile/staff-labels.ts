@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { auditLog, staffUsers } from "@/lib/db/schema";
+import { withRoomAccessCheck } from "@/lib/rooms/access-loss";
 import {
   profileCategories,
   profileCategoryOptions,
@@ -36,8 +37,8 @@ interface ActiveOption {
 /** Who is saving: the staff member themself, or an admin of their school. */
 export type LabelsSavedBy =
   | { kind: "self" }
-  /** `actorAuthId`: the platform admin behind a support row (lib/auth/session.ts). */
-  | { kind: "admin"; actorStaffId: string; actorAuthId?: string };
+  /** `actorAuthId`: the platform admin behind a support row (lib/auth/session.ts). `confirmed`: see withRoomAccessCheck. */
+  | { kind: "admin"; actorStaffId: string; actorAuthId?: string; confirmed?: boolean };
 
 /** Every active option of every active category of the school in `tx`. */
 function loadActiveOptions(tx: Tx): Promise<ActiveOption[]> {
@@ -104,7 +105,7 @@ export function setStaffOptions(
   by: LabelsSavedBy,
 ): Promise<void> {
   const wanted = [...new Set(optionIds)];
-  return withSchool(schoolId, async (tx) => {
+  const save = async (tx: Tx): Promise<void> => {
     const options = editableOptions(await loadActiveOptions(tx), wanted, by);
     validateSelection(options, wanted);
     const editableIds = options.map((option) => option.id);
@@ -137,7 +138,10 @@ export function setStaffOptions(
         payload: by.actorAuthId ? { optionIds: wanted, actorAuthId: by.actorAuthId } : { optionIds: wanted },
       });
     }
-  });
+  };
+  // A self save cannot touch the admin-assigned labels, the only ones that carry permissions.
+  if (by.kind === "self") return withSchool(schoolId, save);
+  return withRoomAccessCheck(schoolId, by.confirmed ? by.actorStaffId : undefined, save);
 }
 
 /** staffUserId -> active option ids, for the school's active staff only. */
@@ -166,17 +170,5 @@ export function isActiveStaffOfSchool(schoolId: string, staffUserId: string): Pr
       .where(and(eq(staffUsers.id, staffUserId), eq(staffUsers.status, "active"), eq(staffUsers.isPlatformSupport, false)))
       .limit(1);
     return rows.length > 0;
-  });
-}
-
-/** The role of an active staff member of this school, or null (RLS hides every other school's). */
-export function getActiveStaffRole(schoolId: string, staffUserId: string): Promise<"editor" | "admin" | "viewer" | null> {
-  return withSchool(schoolId, async (tx) => {
-    const [row] = await tx
-      .select({ role: staffUsers.role })
-      .from(staffUsers)
-      .where(and(eq(staffUsers.id, staffUserId), eq(staffUsers.status, "active")))
-      .limit(1);
-    return row?.role ?? null;
   });
 }

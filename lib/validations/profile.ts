@@ -57,6 +57,9 @@ export const ProfileCategorySchema = z.object({
 });
 export type ProfileCategory = z.infer<typeof ProfileCategorySchema>;
 
+/** An archived category an admin may restore; `holderCount` staff get their labels back with it. */
+export type ArchivedCategory = Pick<ProfileCategory, "id" | "name" | "options"> & { holderCount: number };
+
 export const CategoriesResponseSchema = z.object({ categories: z.array(ProfileCategorySchema) });
 
 /** Body of PUT /api/v1/profile and PUT /api/v1/admin/staff/[id]/labels. */

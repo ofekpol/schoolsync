@@ -42,7 +42,7 @@ export default async function ProfilePage() {
       <ProfileIdentity user={user} schoolName={school?.name} />
       <section aria-labelledby="profile-labels" className="mt-10 sm:mt-12">
         <h2 id="profile-labels"
-          className="font-[family-name:var(--sg-font-display)] text-xl font-semibold text-[var(--sg-ink)] sm:text-2xl">
+          className="text-xl font-semibold text-[var(--sg-ink)] sm:text-2xl">
           {t(firstRun ? "firstRunTitle" : readOnlyOnly ? "myLabelsTitle" : "labelsTitle")}
         </h2>
         <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-[var(--sg-ink-mute)]">{t(readOnlyOnly ? "introReadOnly" : "intro")}</p>

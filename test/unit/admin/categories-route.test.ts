@@ -13,6 +13,7 @@ const domain = {
   replaceCategory: vi.fn(),
   archiveCategory: vi.fn(),
   reorderCategories: vi.fn(),
+  restoreCategory: vi.fn(),
 };
 vi.mock("@/lib/profile/categories", () => {
   class CategoryError extends Error {
@@ -27,13 +28,16 @@ vi.mock("@/lib/profile/categories", () => {
     replaceCategory: (...a: unknown[]) => domain.replaceCategory(...a),
     archiveCategory: (...a: unknown[]) => domain.archiveCategory(...a),
     reorderCategories: (...a: unknown[]) => domain.reorderCategories(...a),
+    restoreCategory: (...a: unknown[]) => domain.restoreCategory(...a),
   };
 });
 
 import { GET, POST } from "@/app/api/v1/admin/categories/route";
 import { PUT, DELETE } from "@/app/api/v1/admin/categories/[id]/route";
+import { POST as RESTORE } from "@/app/api/v1/admin/categories/[id]/restore/route";
 import { PUT as PUT_ORDER } from "@/app/api/v1/admin/categories/order/route";
 import { CategoryError } from "@/lib/profile/categories";
+import { RoomAccessLossError } from "@/lib/rooms/access-loss";
 
 const SCHOOL = "00000000-0000-0000-0000-00000000000a";
 const ID = "00000000-0000-0000-0000-0000000000c1";
@@ -97,6 +101,7 @@ describe("/api/v1/admin/categories", () => {
       await PUT(request("PUT", BODY, `/${ID}`), ctx),
       await DELETE(request("DELETE", undefined, `/${ID}`), ctx),
       await PUT_ORDER(request("PUT", { ids: [ID] }, "/order")),
+      await RESTORE(request("POST", undefined, `/${ID}/restore`), ctx),
     ];
     for (const res of responses) {
       expect(res.status).toBe(403);
@@ -104,6 +109,7 @@ describe("/api/v1/admin/categories", () => {
     }
     expect(domain.createCategory).not.toHaveBeenCalled();
     expect(domain.archiveCategory).not.toHaveBeenCalled();
+    expect(domain.restoreCategory).not.toHaveBeenCalled();
   });
 
   it("400 for a 61-character name", async () => {
@@ -161,6 +167,38 @@ describe("/api/v1/admin/categories", () => {
     expect((await DELETE(request("DELETE", undefined, `/${ID}`), ctx)).status).toBe(204);
     domain.archiveCategory.mockResolvedValueOnce(false);
     expect((await DELETE(request("DELETE", undefined, `/${ID}`), ctx)).status).toBe(404);
+  });
+
+  it("passes the admin's id as the confirmation only for ?confirmRoomAccessLoss=true", async () => {
+    getStaffUserMock.mockResolvedValue(ADMIN);
+    domain.archiveCategory.mockResolvedValue(true);
+    await DELETE(request("DELETE", undefined, `/${ID}`), ctx);
+    expect(domain.archiveCategory).toHaveBeenLastCalledWith(SCHOOL, ID, undefined);
+    await DELETE(request("DELETE", undefined, `/${ID}?confirmRoomAccessLoss=1`), ctx);
+    expect(domain.archiveCategory).toHaveBeenLastCalledWith(SCHOOL, ID, undefined);
+    await DELETE(request("DELETE", undefined, `/${ID}?confirmRoomAccessLoss=true`), ctx);
+    expect(domain.archiveCategory).toHaveBeenLastCalledWith(SCHOOL, ID, ADMIN.id);
+  });
+
+  it("409 with the counts when staff would lose room permissions", async () => {
+    getStaffUserMock.mockResolvedValue(ADMIN);
+    const error = new RoomAccessLossError({ staffCount: 2, bookingCount: 5 });
+    domain.replaceCategory.mockRejectedValueOnce(error);
+    domain.archiveCategory.mockRejectedValueOnce(error);
+    for (const res of [await PUT(request("PUT", BODY, `/${ID}`), ctx), await DELETE(request("DELETE", undefined, `/${ID}`), ctx)]) {
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: "room_access_loss", staffCount: 2, bookingCount: 5 });
+    }
+  });
+
+  it("POST restore: 200, 404, and 400 for a bad id", async () => {
+    getStaffUserMock.mockResolvedValue(ADMIN);
+    domain.restoreCategory.mockResolvedValueOnce(CATEGORY);
+    expect((await RESTORE(request("POST"), ctx)).status).toBe(200);
+    expect(domain.restoreCategory).toHaveBeenCalledWith(SCHOOL, ID, { actorStaffId: ADMIN.id, actorAuthId: undefined });
+    domain.restoreCategory.mockResolvedValueOnce(null);
+    expect((await RESTORE(request("POST"), ctx)).status).toBe(404);
+    expect((await RESTORE(request("POST"), { params: Promise.resolve({ id: "nope" }) })).status).toBe(400);
   });
 
   it("PUT order: 204, and 400 for a bad body", async () => {

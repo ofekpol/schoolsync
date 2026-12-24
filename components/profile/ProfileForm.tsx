@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +9,9 @@ import { CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryFieldset } from "@/components/profile/CategoryFieldset";
 import { cn } from "@/lib/utils";
+import { RoomAccessLossPrompt } from "@/components/admin/RoomAccessLossPrompt";
 import type { ProfileCategory } from "@/lib/validations/profile";
+import { parseRoomAccessLoss, withConfirmation, type RoomAccessLoss } from "@/lib/validations/room-access";
 
 interface Props {
   categories: ProfileCategory[];
@@ -47,17 +49,18 @@ const SERVER_ERRORS: Record<string, ErrorKey> = {
   demo_disabled: "errorDemo",
 };
 
-type SaveResult = { error: ErrorKey } | { futureBookings: number } | null;
+type SaveResult = { error: ErrorKey } | { loss: RoomAccessLoss } | null;
 
-async function save(url: string, optionIds: string[], cancelFutureBookings: boolean): Promise<SaveResult> {
-  const res = await fetch(url, {
+async function save(url: string, optionIds: string[], confirmed: boolean): Promise<SaveResult> {
+  const res = await fetch(withConfirmation(url, confirmed), {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(cancelFutureBookings ? { optionIds, cancelFutureBookings } : { optionIds }),
+    body: JSON.stringify({ optionIds }),
   }).catch(() => null);
   if (res?.ok) return null;
-  const payload = (await res?.json().catch(() => null)) as { error?: string; count?: number } | null;
-  if (payload?.error === "future_bookings") return { futureBookings: payload.count ?? 0 };
+  const payload = (await res?.json().catch(() => null)) as { error?: string } | null;
+  const loss = parseRoomAccessLoss(payload);
+  if (loss) return { loss };
   return { error: SERVER_ERRORS[payload?.error ?? ""] ?? "errorSave" };
 }
 
@@ -81,8 +84,9 @@ export function ProfileForm({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
-  // The admin removed someone's last booking label while they hold future bookings: ask first.
-  const [futureBookings, setFutureBookings] = useState<number | null>(null);
+  // The admin is taking room permissions away from this person: ask first.
+  const [loss, setLoss] = useState<RoomAccessLoss | null>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
 
   const isLocked = (c: ProfileCategory) => lockAdminAssigned && c.adminAssigned;
   const missing = categories.some(
@@ -93,17 +97,17 @@ export function ProfileForm({
 
   function toggle(category: ProfileCategory, optionId: string | null) {
     setSaved(false);
+    setLoss(null);
     setPicked((current) => nextPicked(current, category, optionId));
   }
 
-  async function submit(e: React.FormEvent, cancelFutureBookings = false) {
-    e.preventDefault();
+  async function submit(confirmed: boolean) {
     setSaving(true);
     setError(null);
-    setFutureBookings(null);
-    const failure = await save(submitUrl, [...picked].filter((id) => !lockedIds.has(id)), cancelFutureBookings);
+    const failure = await save(submitUrl, [...picked].filter((id) => !lockedIds.has(id)), confirmed);
     setSaving(false);
-    if (failure && "futureBookings" in failure) return setFutureBookings(failure.futureBookings);
+    setLoss(failure && "loss" in failure ? failure.loss : null);
+    if (failure && "loss" in failure) return;
     if (failure) return setError(failure.error);
     onSaved?.();
     if (savedHref) router.push(savedHref as Route);
@@ -114,7 +118,7 @@ export function ProfileForm({
   const page = variant === "page";
   const nothingToSave = categories.every(isLocked);
   return (
-    <form onSubmit={submit} className={page ? "" : "space-y-5"}>
+    <form onSubmit={(e) => { e.preventDefault(); void submit(false); }} className={page ? "" : "space-y-5"}>
       <div className={page ? "divide-y divide-[var(--sg-hairline-2)]" : "space-y-5"}>
         {categories.map((category) => (
           <CategoryFieldset key={category.id} category={category} picked={picked}
@@ -128,7 +132,7 @@ export function ProfileForm({
         page && "sticky bottom-0 rounded-b-2xl border-t border-[var(--sg-hairline)] bg-[var(--sg-surface-raised)]/95 px-5 py-4 shadow-[0_-10px_18px_-14px_rgb(37_99_235_/_22%)] backdrop-blur-sm sm:px-7",
       )}>
         {!nothingToSave && (
-          <Button type="submit" disabled={saving || missing}
+          <Button ref={saveRef} type="submit" disabled={saving || missing}
             className="sg-button-primary h-10 rounded-full px-6 text-sm font-semibold">
             {saving ? t("saving") : t(saveLabel)}
           </Button>
@@ -147,20 +151,9 @@ export function ProfileForm({
         )}
         <FormStatus error={error} saved={saved} missing={missing} />
       </div>
-      {futureBookings !== null && (
-        <div role="alert" className="mt-4 space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
-          <p>{t("futureBookingsWarning", { count: futureBookings })}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" autoFocus onClick={(e) => void submit(e, true)}
-              className="rounded-full bg-red-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-red-800">
-              {t("futureBookingsConfirm", { count: futureBookings })}
-            </button>
-            <button type="button" onClick={() => setFutureBookings(null)}
-              className="rounded-full px-3 py-1.5 text-sm hover:bg-white">
-              {t("futureBookingsKeep")}
-            </button>
-          </div>
-        </div>
+      {loss && (
+        <RoomAccessLossPrompt loss={loss} busy={saving} returnTo={saveRef}
+          onConfirm={() => void submit(true)} onKeep={() => setLoss(null)} />
       )}
     </form>
   );

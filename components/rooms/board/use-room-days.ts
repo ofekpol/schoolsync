@@ -23,7 +23,7 @@ export interface RoomDays {
   day: DayView;
   loading: boolean;
   failed: boolean;
-  /** Fetch `date` again, ignoring the cache (after booking or cancelling). */
+  /** Fetch `date` again and drop every other cached day (a weekly booking or cancel changes those too). */
   reload: (date?: string) => Promise<void>;
   /** Drop cached dates (e.g. after cancelling bookings on them), so the next visit fetches them. */
   forget: (dates: string[]) => void;
@@ -47,11 +47,16 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
   const load = useCallback(async (target: string, force = false): Promise<DayView> => {
     const pending = inflight.current.get(target);
     if (pending && !force) return pending;
-    const request = fetchDay(target).finally(() => inflight.current.delete(target));
+    const request = fetchDay(target);
     inflight.current.set(target, request);
-    const day = await request;
-    cache.current.set(target, { day, at: Date.now() });
-    return day;
+    try {
+      const day = await request;
+      // Superseded by a newer request, or dropped by a booking since: too old to keep.
+      if (inflight.current.get(target) === request) cache.current.set(target, { day, at: Date.now() });
+      return day;
+    } finally {
+      if (inflight.current.get(target) === request) inflight.current.delete(target);
+    }
   }, []);
 
   const show = useCallback(
@@ -62,9 +67,11 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
       if (hit && !force && Date.now() - hit.at < FRESH_MS) return setLoading(false);
       if (current) setLoading(!hit);
       try {
-        const day = await load(target, force);
-        if (wanted.current === target) {
-          setShown(day);
+        await load(target, force);
+        // The cache, not the response: a slower, older response must not replace a newer one.
+        const latest = cache.current.get(target);
+        if (wanted.current === target && latest) {
+          setShown(latest.day);
           setFailed(false);
         }
       } catch {
@@ -88,7 +95,14 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [show]);
 
-  const reload = useCallback((target = wanted.current) => show(target, true), [show]);
+  const reload = useCallback(
+    (target = wanted.current) => {
+      for (const d of [...cache.current.keys()]) if (d !== target) cache.current.delete(d);
+      inflight.current.clear();
+      return show(target, true);
+    },
+    [show],
+  );
   const prefetch = useCallback(
     (dates: string[]) => {
       for (const d of dates) if (!cache.current.has(d)) load(d).catch(() => cache.current.delete(d));
@@ -97,7 +111,10 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
   );
 
   const forget = useCallback((dates: string[]) => {
-    for (const d of dates) cache.current.delete(d);
+    for (const d of dates) {
+      cache.current.delete(d);
+      inflight.current.delete(d);
+    }
   }, []);
 
   return { day: shown, loading: loading || shown.date !== date, failed, reload, prefetch, forget };

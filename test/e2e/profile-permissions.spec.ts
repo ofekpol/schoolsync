@@ -77,7 +77,7 @@ test("admin creates an admin-assigned category whose option books rooms", async 
   await form.getByLabel("שם הקטגוריה").fill(CATEGORY);
   await form.getByLabel("שיוך על ידי מנהל/ת בלבד").check();
   await form.getByRole("button", { name: "הוספת אפשרות" }).click();
-  await form.getByLabel("אפשרות 1").fill("מורה");
+  await form.getByRole("textbox", { name: "אפשרות 1" }).fill("מורה");
   await form.getByRole("group", { name: "הרשאות של מורה" }).getByLabel("הזמנת חדרים").check();
   await form.getByRole("button", { name: "שמירה" }).click();
 
@@ -101,16 +101,17 @@ test("the viewer sees the assigned label read-only, and a self save keeps it", a
   const page = await viewer.newPage();
   await page.goto("/profile");
   const group = page.getByRole("group", { name: new RegExp(CATEGORY) });
-  await expect(group.getByLabel("מורה")).toBeChecked();
-  await expect(group.getByLabel("מורה")).toBeDisabled();
-  await expect(group).toContainText("משויך על ידי ההנהלה");
+  await expect(group.getByRole("listitem")).toContainText("מורה");
+  await expect(group.getByRole("img", { name: "משויך על ידי ההנהלה" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "מה אפשר לעשות" })).toContainText("לוח אירועים · צפייה");
 
   const refused = await viewer.request.put("/api/v1/profile", { data: { optionIds: [teacher] } });
   expect(refused.status()).toBe(400);
   expect(await refused.json()).toEqual({ error: "admin_assigned" });
 
-  await page.getByRole("button", { name: /שמירה/ }).click();
+  const saved = await viewer.request.put("/api/v1/profile", { data: { optionIds: [] } });
+  expect(saved.status()).toBe(204);
   await page.goto("/profile");
-  await expect(page.getByRole("group", { name: new RegExp(CATEGORY) }).getByLabel("מורה")).toBeChecked();
+  await expect(page.getByRole("group", { name: new RegExp(CATEGORY) }).getByRole("listitem")).toContainText("מורה");
   await viewer.close();
 });

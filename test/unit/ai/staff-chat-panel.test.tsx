@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeT } from "./adder-fixtures";
 
 vi.mock("next-intl", () => ({ useTranslations: () => fakeT }));
+const pathname = vi.hoisted(() => ({ value: "/dashboard" }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.value }));
 
 import { StaffChatPanel } from "@/components/ai/StaffChatPanel";
 
@@ -43,6 +45,16 @@ describe("StaffChatPanel", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "open" }));
     expect(screen.getByRole("dialog", { name: "title" })).toBeInTheDocument();
     expect(screen.getByLabelText("placeholder")).toHaveFocus();
+  });
+
+  it("floats over other pages but sits in the header on the rooms pages, so it covers no control", () => {
+    render(<StaffChatPanel />);
+    expect(screen.getByRole("button", { name: "open" })).toHaveClass("fixed");
+    cleanup();
+    pathname.value = "/rooms/manage";
+    render(<StaffChatPanel />);
+    expect(screen.getByRole("button", { name: "open" })).not.toHaveClass("fixed");
+    pathname.value = "/dashboard";
   });
 
   it("streams the assistant reply into the list", async () => {

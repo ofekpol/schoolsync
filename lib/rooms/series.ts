@@ -1,11 +1,11 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
 import { academicYears } from "@/lib/db/schema";
 import { roomBookingSeries, roomBookings, roomSlotReleases, roomWeeklySlots } from "@/lib/db/schema-rooms";
-import { jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
+import { addCalendarDays, jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import { expandWeekly, weekdayOf, type WeeklyRule } from "@/lib/recurrence";
 import type { SchoolUser } from "./guard";
 import { assertCanBook } from "./access-loss";
@@ -37,7 +37,12 @@ export interface SeriesRule {
   days: number[];
   intervalWeeks: number;
   until: string;
+  /** Dates canceled on their own: an edit of the series does not book them again. */
+  canceledDates: string[];
 }
+
+/** What a cancel from one of a series' dates applies to beside that date itself. */
+export type SeriesCancelScope = "following" | "series";
 
 /** The series' dates, after the same range checks as a single booking. */
 async function planDates(tx: Tx, input: SeriesBookingInput, yearId: string, today: string): Promise<string[]> {
@@ -96,13 +101,40 @@ async function classify(
   return reasons;
 }
 
-/** Books every free date of the rule into `seriesId`; throws `nothing_free` when none is. */
+/** Older edits stamped the two sides by different clocks, milliseconds apart. */
+const EDIT_WINDOW_MS = 1000;
+
+/**
+ * The series' dates that someone canceled on their own, as opposed to dates an edit replaced or a cancel
+ * "from here on" cut off (those are after `until`).
+ * An edit stamps the rows it replaces (canceled_at) and the ones it books instead (created_at) together,
+ * so a cancel with no booking made at that moment was deliberate.
+ * shortcut: a date cut by "from here on" that a later extension could not book again also counts as
+ * canceled; record the reason in a column if that ever matters.
+ */
+async function canceledDates(tx: Tx, seriesId: string, until: string): Promise<string[]> {
+  const rows = await tx
+    .select({ date: roomBookings.date, createdAt: roomBookings.createdAt, canceledAt: roomBookings.canceledAt })
+    .from(roomBookings)
+    .where(eq(roomBookings.seriesId, seriesId));
+  const isEdit = (at: Date) => rows.some((row) => Math.abs(row.createdAt.getTime() - at.getTime()) < EDIT_WINDOW_MS);
+  const active = new Set(rows.filter((row) => !row.canceledAt).map((row) => row.date));
+  const canceled = rows.filter(
+    (row) => row.date <= until && row.canceledAt && !active.has(row.date) && !isEdit(row.canceledAt),
+  );
+  return [...new Set(canceled.map((row) => row.date))].sort();
+}
+
+/** Books every free date of the rule into `seriesId`, minus `except`; throws `nothing_free` when none is. */
 async function bookDates(
   tx: Tx, user: SchoolUser, roomId: string, yearId: string, input: SeriesBookingInput, seriesId: string, now: Date,
+  except: string[] = [],
 ): Promise<Omit<BookSeriesResult, "seriesId">> {
   const week = await readWeek(tx, user.schoolId, true);
   if (!week) throw new RoomsError("no_week");
-  const dates = await planDates(tx, input, yearId, jerusalemDateString(now));
+  const planned = await planDates(tx, input, yearId, jerusalemDateString(now));
+  const dates = planned.filter((date) => !except.includes(date));
+  if (dates.length === 0) throw new RoomsError("nothing_free");
   const reasons = await classify(tx, roomId, yearId, week, input, dates, now);
   const free = dates.filter((date) => !reasons.has(date));
   if (free.length === 0) throw new RoomsError("nothing_free");
@@ -111,7 +143,7 @@ async function bookDates(
     free.flatMap((date) => {
       const groupId = randomUUID();
       return input.periods.map((period) => ({
-        schoolId: user.schoolId, roomId, groupId, date, period, staffUserId: user.id, note, seriesId,
+        schoolId: user.schoolId, roomId, groupId, date, period, staffUserId: user.id, note, seriesId, createdAt: now,
       }));
     }),
   );
@@ -164,21 +196,51 @@ async function ownSeries(tx: Tx, seriesId: string, user: SchoolUser, canManage: 
   return series;
 }
 
-/** Cancels the whole series a booking group belongs to (owner or room manager); false when there is none. */
-export function cancelSeries(user: SchoolUser, groupId: string, canManage: boolean): Promise<boolean> {
+/**
+ * Cancels upcoming dates of the series a booking group belongs to (its owner, or a room manager): all of
+ * them, or those from the group's date on, which leaves the earlier ones as a series ending before it.
+ * False when there is no such series.
+ */
+export function cancelSeries(
+  user: SchoolUser, groupId: string, canManage: boolean, scope: SeriesCancelScope,
+): Promise<boolean> {
   return withSchool(user.schoolId, async (tx) => {
     const [row] = await tx
-      .select({ seriesId: roomBookings.seriesId })
+      .select({ seriesId: roomBookings.seriesId, roomId: roomBookings.roomId, date: roomBookings.date })
       .from(roomBookings)
       .where(eq(roomBookings.groupId, groupId))
       .limit(1);
-    const series = row?.seriesId ? await ownSeries(tx, row.seriesId, user, canManage) : null;
+    if (!row?.seriesId) return false;
+    // An edit of the series under way holds this lock; its new dates must be seen here.
+    await lockRoom(tx, row.roomId);
+    const series = await ownSeries(tx, row.seriesId, user, canManage);
     if (!series) return false;
     const now = new Date();
-    await cancelUpcoming(tx, series.id, user, jerusalemDateString(now), now);
-    await tx.update(roomBookingSeries).set({ canceledAt: new Date() }).where(eq(roomBookingSeries.id, series.id));
+    const today = jerusalemDateString(now);
+    const from = scope === "following" && row.date > today ? row.date : today;
+    await cancelUpcoming(tx, series.id, user, from, now);
+    const kept = scope === "following" ? await firstActiveDate(tx, series.id, today) : null;
+    await tx
+      .update(roomBookingSeries)
+      .set(
+        kept
+          ? { until: addCalendarDays(from, -1), startDate: kept < series.startDate ? kept : series.startDate }
+          : { canceledAt: now },
+      )
+      .where(eq(roomBookingSeries.id, series.id));
     return true;
   });
+}
+
+/** The series' first still-booked date from `from` on, or null when none is left. */
+async function firstActiveDate(tx: Tx, seriesId: string, from: string): Promise<string | null> {
+  const [row] = await tx
+    .select({ date: roomBookings.date })
+    .from(roomBookings)
+    .where(and(eq(roomBookings.seriesId, seriesId), gte(roomBookings.date, from), isNull(roomBookings.canceledAt)))
+    .orderBy(asc(roomBookings.date))
+    .limit(1);
+  return row?.date ?? null;
 }
 
 /** Rebooks the series by a new rule: its upcoming bookings are canceled, then every free date booked. */
@@ -187,16 +249,20 @@ export function updateSeries(
 ): Promise<BookSeriesResult | null> {
   const now = new Date();
   return inSchoolYear(user, async (tx, yearId) => {
+    const found = await ownSeries(tx, seriesId, user, canManage);
+    if (!found) return null;
+    await assertCanBook(tx, user.schoolId, found.staffUserId);
+    if (!(await lockRoom(tx, found.roomId))) return null;
+    // It may have been canceled or edited while this waited for the room.
     const series = await ownSeries(tx, seriesId, user, canManage);
     if (!series) return null;
-    await assertCanBook(tx, user.schoolId, series.staffUserId);
-    if (!(await lockRoom(tx, series.roomId))) return null;
     // Only the dates from the edited one on change; earlier ones keep the old rule.
     const today = jerusalemDateString(now);
+    const canceled = await canceledDates(tx, seriesId, series.until);
     await cancelUpcoming(tx, seriesId, user, input.date > today ? input.date : today, now);
     // The bookings stay the original owner's even when a manager edits the series.
     const owner = { ...user, id: series.staffUserId };
-    const result = await bookDates(tx, owner, series.roomId, yearId, input, seriesId, now);
+    const result = await bookDates(tx, owner, series.roomId, yearId, input, seriesId, now, canceled);
     await tx.update(roomBookingSeries).set(ruleColumns(input)).where(eq(roomBookingSeries.id, seriesId));
     return { seriesId, ...result };
   });
@@ -204,13 +270,13 @@ export function updateSeries(
 
 /** A live series' rule, for pre-filling the edit form. */
 export async function getSeries(user: SchoolUser, seriesId: string): Promise<SeriesRule | null> {
-  const [series] = await withSchool(user.schoolId, (tx) =>
-    tx
+  return withSchool(user.schoolId, async (tx) => {
+    const [series] = await tx
       .select()
       .from(roomBookingSeries)
-      .where(and(eq(roomBookingSeries.id, seriesId), isNull(roomBookingSeries.canceledAt))),
-  );
-  if (!series) return null;
-  const { id, roomId, startDate, periods, note, days, intervalWeeks, until } = series;
-  return { id, roomId, startDate, periods, note, days, intervalWeeks, until };
+      .where(and(eq(roomBookingSeries.id, seriesId), isNull(roomBookingSeries.canceledAt)));
+    if (!series) return null;
+    const { id, roomId, startDate, periods, note, days, intervalWeeks, until } = series;
+    return { id, roomId, startDate, periods, note, days, intervalWeeks, until, canceledDates: await canceledDates(tx, id, until) };
+  });
 }

@@ -46,10 +46,7 @@ export function CategoryFieldset({ category, picked, onToggle, className, locked
             {category.name}
           </span>
           {locked && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--sg-hairline-2)] px-2 py-0.5 text-xs font-medium text-[var(--sg-ink-mute)]">
-              <Lock aria-hidden className="size-3" />
-              {t("adminAssignedNote")}
-            </span>
+            <Lock role="img" aria-label={t("adminAssignedNote")} className="size-4 self-center text-[var(--sg-ink-soft)]" />
           )}
           {category.required && !locked && (
             <span className={cn(
@@ -107,9 +104,7 @@ function Grants({ permissions }: { permissions: ProfileCategory["options"][numbe
 
 /** An admin-assigned category on one's own profile: what is assigned, as plain read-only tags. */
 function LockedOptions({ category, picked }: { category: ProfileCategory; picked: Set<string> }) {
-  const t = useTranslations("profile");
   const held = category.options.filter((o) => picked.has(o.id));
-  if (held.length === 0) return <p className="clear-both pt-3 text-sm text-[var(--sg-ink-soft)]">{t("noneAssigned")}</p>;
   return (
     <ul className="clear-both flex flex-wrap gap-2 pt-4">
       {held.map((option) => (

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { isNull } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { roomBookings } from "@/lib/db/schema-rooms";
+import { bookRoom } from "@/lib/rooms/bookings";
 import { RoomsError } from "@/lib/rooms/errors";
 import { listSlots, releaseSlot, setSlot, unreleaseSlot } from "@/lib/rooms/slots";
 import { RoomsFixture, jsonRequest } from "./rooms-helpers";
@@ -128,6 +130,76 @@ describe.skipIf(skipIfNoTestDb)("weekly room slots and releases", () => {
       params: Promise.resolve({ slotId: again.id }),
     });
     expect(foreign.status).toBe(404);
+  });
+
+  describe("a new fixed use over existing bookings", () => {
+    const NEXT_TUESDAY = "2026-12-08";
+    const put = (body: Record<string, unknown>) =>
+      PUT(jsonRequest(`/api/v1/rooms/${roomId}/slots`, "PUT", body), { params: Promise.resolve({ id: roomId }) });
+    async function booking(date: string, periods: number[]) {
+      const teacher = await fx.staff("viewer", ["rooms.book"]);
+      const { groupId } = (await bookRoom(teacher, { roomId, date, periods }))!;
+      return { groupId, name: teacher.fullName };
+    }
+    const active = async () =>
+      (await testDb!.select({ groupId: roomBookings.groupId }).from(roomBookings).where(isNull(roomBookings.canceledAt))).map((r) => r.groupId);
+
+    it("is refused, naming each whole booking, and saves nothing", async () => {
+      const one = await booking(TUESDAY, [3, 4]);
+      await booking(TUESDAY, [5]);
+      const res = await put(slot());
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({
+        error: "slot_has_bookings",
+        details: { conflicts: [{ groupId: one.groupId, date: TUESDAY, first: 3, last: 4, name: one.name }] },
+      });
+      expect(await listSlots(testSchoolA, roomId)).toEqual([]);
+    });
+
+    it("cancels the whole bookings when the manager chooses to", async () => {
+      const one = await booking(TUESDAY, [3, 4]);
+      const other = await booking(TUESDAY, [5]);
+      const res = await put({ ...slot(), bookings: { action: "cancel", groupIds: [one.groupId] } });
+      expect(res.status).toBe(200);
+      expect(await active()).toEqual([other.groupId]);
+      expect((await listSlots(testSchoolA, roomId))[0].releasedDates).toEqual([]);
+    });
+
+    it("keeps the bookings and frees the fixed use on their dates", async () => {
+      const one = await booking(NEXT_TUESDAY, [3]);
+      expect((await put({ ...slot(), bookings: { action: "keep", groupIds: [one.groupId] } })).status).toBe(200);
+      expect(await active()).toEqual([one.groupId]);
+      expect((await listSlots(testSchoolA, roomId))[0].releasedDates).toEqual([NEXT_TUESDAY]);
+      // Renaming it later does not ask about the kept booking.
+      expect((await put({ ...slot(), label: "ח2" })).status).toBe(200);
+    });
+
+    it("asks again when a booking the manager has not seen came in between", async () => {
+      const one = await booking(TUESDAY, [3]);
+      const late = await booking(NEXT_TUESDAY, [3]);
+      const res = await put({ ...slot(), bookings: { action: "cancel", groupIds: [one.groupId] } });
+      expect(res.status).toBe(409);
+      expect((await res.json()).details.conflicts.map((c: { groupId: string }) => c.groupId)).toEqual([one.groupId, late.groupId]);
+      expect(await active()).toHaveLength(2);
+    });
+
+    it("ignores past bookings, other weekdays and another room, and rejects an unknown choice", async () => {
+      vi.setSystemTime(new Date("2026-11-20T08:00:00Z"));
+      await booking("2026-11-24", [3]);
+      vi.setSystemTime(NOW);
+      await booking("2026-12-06", [3]);
+      expect((await put({ ...slot(), bookings: { action: "ignore", groupIds: [] } })).status).toBe(400);
+      expect((await put(slot())).status).toBe(200);
+    });
+
+    it("cannot slip past a booking made at the same moment", async () => {
+      const teacher = await fx.staff("viewer", ["rooms.book"]);
+      const [booked, set] = await Promise.allSettled([
+        bookRoom(teacher, { roomId, date: TUESDAY, periods: [3] }),
+        setSlot(testSchoolA, roomId, slot(), managerId),
+      ]);
+      expect([booked.status, set.status].sort()).toEqual(["fulfilled", "rejected"]);
+    });
   });
 
   it("needs rooms.manage", async () => {

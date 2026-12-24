@@ -111,7 +111,7 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
           </table>
         </div>
         <div ref={editorRef} className="w-full lg:sticky lg:top-4 lg:w-80 lg:shrink-0">
-          {cell && ready ? (
+          {cell && ready && (
             <SlotEditor
               key={`${roomId}-${cell.day}-${cell.period}`}
               roomId={roomId}
@@ -124,8 +124,6 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
               onChanged={() => void load()}
               onClose={() => setCell(null)}
             />
-          ) : (
-            <p className="hidden rounded-xl border border-dashed border-neutral-300 p-4 text-sm text-neutral-600 lg:block">{t("manage.pickCell")}</p>
           )}
         </div>
       </div>

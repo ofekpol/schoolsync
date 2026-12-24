@@ -17,7 +17,7 @@ export interface StaffTab {
 }
 
 /**
- * Accessible tab strip for the staff page. Every panel stays mounted (just
+ * Accessible tab strip for the staff page (also used by /rooms/manage). Every panel stays mounted (just
  * hidden) so filters and form drafts survive switching tabs. The chosen tab
  * is mirrored to `?tab=` so a refresh or shared link lands on it.
  */
@@ -26,11 +26,14 @@ export function StaffTabs({
   initialTab,
   pendingCount = 0,
   requestsTabId = "requests",
+  label,
 }: {
   tabs: StaffTab[];
   initialTab?: string;
   pendingCount?: number;
   requestsTabId?: string;
+  /** Accessible name of the strip; the staff page's by default. */
+  label?: string;
 }) {
   const t = useTranslations("admin.staff");
   const first = tabs[0]?.id ?? "";
@@ -69,7 +72,7 @@ export function StaffTabs({
     <div className="space-y-5">
       <div
         role="tablist"
-        aria-label={t("tabsLabel")}
+        aria-label={label ?? t("tabsLabel")}
         onKeyDown={onKeyDown}
         className="-mx-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-neutral-200 px-4 [scrollbar-width:none] md:mx-0 md:px-0"
       >
@@ -92,7 +95,7 @@ export function StaffTabs({
                 "-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors",
                 selected
                   ? "border-blue-600 font-semibold text-neutral-950"
-                  : "border-transparent text-neutral-500 hover:text-neutral-800",
+                  : "border-transparent text-neutral-600 hover:text-neutral-900",
               )}
             >
               {tab.label}

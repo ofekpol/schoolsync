@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import type { DayView } from "@/lib/rooms/day";
 import { formatCalendarDate } from "@/lib/datetime";
+import type { BookingOutcome } from "../BookingNotice";
 import { RoomDayBooking } from "../RoomDayBooking";
 import type { SheetTarget } from "./types";
 
@@ -18,6 +19,10 @@ interface Props {
   yearEnd: string | null;
   onClose: () => void;
   onChanged: () => Promise<void>;
+  /** A booking was saved: the board closes the panel and shows it. */
+  onBooked: (outcome: BookingOutcome) => void;
+  /** Where focus goes when the panel closes; null = back to what opened it. */
+  returnFocus: () => HTMLElement | null;
 }
 
 /** Spring-like ease-out for the panel; it leaves faster than it arrives. */
@@ -31,7 +36,7 @@ const POPUP =
   "motion-reduce:transition-none";
 
 /** One room's day in a side panel (bottom sheet on phones): book free periods, cancel bookings. */
-export function BookingSheet({ target: openTarget, day, canManage, readOnly, yearEnd, onClose, onChanged }: Props) {
+export function BookingSheet({ target: openTarget, day, canManage, readOnly, yearEnd, onClose, onChanged, onBooked, returnFocus }: Props) {
   const t = useTranslations("rooms");
   const locale = useLocale();
   // Keep drawing the last room while the panel slides out after closing.
@@ -41,10 +46,12 @@ export function BookingSheet({ target: openTarget, day, canManage, readOnly, yea
   const dateLabel = target ? formatCalendarDate(target.date, locale) : "";
 
   return (
-    <Dialog.Root open={openTarget !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
+    // The dialog itself would focus a button inside the element and not scroll to it.
+    <Dialog.Root open={openTarget !== null} onOpenChange={(open) => { if (!open) onClose(); }}
+      onOpenChangeComplete={(open) => { if (!open) returnFocus()?.focus(); }}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-neutral-950/25 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none" />
-        <Dialog.Popup className={POPUP}>
+        <Dialog.Popup className={POPUP} finalFocus={() => returnFocus() === null}>
           <header className="flex items-start justify-between gap-3 border-b border-neutral-200 px-4 pb-3 pt-4">
             <div className="min-w-0">
               <Dialog.Title className="truncate text-lg font-bold text-neutral-900">{room?.name ?? t("loading")}</Dialog.Title>
@@ -55,14 +62,14 @@ export function BookingSheet({ target: openTarget, day, canManage, readOnly, yea
               <X aria-hidden="true" className="size-5" />
             </Dialog.Close>
           </header>
-          <div className="min-h-0 grow overflow-y-auto overscroll-contain px-4 pb-4 pt-3">
+          <div className="min-h-0 grow overflow-y-auto overscroll-contain px-4 pt-3">
             {room && day && target ? (
               day.periods.length === 0 ? (
                 <p className="text-sm text-neutral-600">{t("noSchoolDay")}</p>
               ) : (
                 <RoomDayBooking key={`${room.id}-${target.date}-${target.period ?? ""}`} roomId={room.id} roomName={room.name}
                   date={target.date} dateLabel={dateLabel} periods={day.periods} cells={room.cells}
-                  initialPeriod={target.period} canManage={canManage} readOnly={readOnly} onChanged={onChanged}
+                  initialPeriod={target.period} canManage={canManage} readOnly={readOnly} onChanged={onChanged} onBooked={onBooked}
                   maxRepeatUntil={yearEnd} />
               )
             ) : (

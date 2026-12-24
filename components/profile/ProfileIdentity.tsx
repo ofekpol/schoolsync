@@ -1,7 +1,4 @@
-import { getTranslations } from "next-intl/server";
 import type { StaffUserRecord } from "@/lib/auth/session";
-
-const ROLE_KEY = { admin: "roleAdmin", editor: "roleEditor", viewer: "roleViewer" } as const;
 
 /** Up to two initials from the full name (Hebrew or Latin), else the email's first letter. */
 function initials(fullName: string, email: string): string {
@@ -10,9 +7,8 @@ function initials(fullName: string, email: string): string {
   return letters || Array.from(email)[0]?.toUpperCase() || "?";
 }
 
-/** Who this profile belongs to: monogram, name, email, role and school. */
-export async function ProfileIdentity({ user, schoolName }: { user: StaffUserRecord; schoolName?: string }) {
-  const t = await getTranslations("admin.staff");
+/** Who this profile belongs to: monogram, name, email and school. */
+export function ProfileIdentity({ user, schoolName }: { user: StaffUserRecord; schoolName?: string }) {
   return (
     <header className="flex items-center gap-4 sm:gap-6">
       <span aria-hidden
@@ -26,12 +22,7 @@ export async function ProfileIdentity({ user, schoolName }: { user: StaffUserRec
         <p className="mt-1 truncate text-sm text-[var(--sg-ink-mute)]">
           <bdi>{user.email}</bdi>
         </p>
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--sg-ink-mute)]">
-          <span className="rounded-full bg-[var(--sg-studio-blue-soft)] px-2.5 py-0.5 text-xs font-semibold text-blue-800">
-            {t(ROLE_KEY[user.role])}
-          </span>
-          {schoolName && <span className="truncate">{schoolName}</span>}
-        </p>
+        {schoolName && <p className="mt-0.5 truncate text-sm text-[var(--sg-ink-mute)]">{schoolName}</p>}
       </div>
     </header>
   );

@@ -115,7 +115,7 @@ describe("ProfileForm", () => {
         lockAdminAssigned onSaved={onSaved} />);
       expect(screen.queryByRole("radio", { name: /מורה/ })).toBeNull();
       expect(screen.getByRole("listitem")).toHaveTextContent("מורה· grantsBook");
-      expect(screen.getByText("adminAssignedNote")).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "adminAssignedNote" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("checkbox", { name: "אנגלית" }));
       fireEvent.click(screen.getByRole("button", { name: "save" }));
       await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -139,8 +139,10 @@ describe("ProfileForm", () => {
       id: "c9", name: "תפקיד", multiSelect: true, required: false, adminAssigned: true, sortOrder: 3,
       options: [{ id: "teacher", label: "מורה", sortOrder: 0, permissions: ["rooms.book"] }],
     };
-    render(<ProfileForm categories={[ROLE_ONLY]} selected={["teacher"]} submitUrl="/x" lockAdminAssigned />);
+    render(<ProfileForm categories={[ROLE_ONLY]} selected={["teacher"]} submitUrl="/x" lockAdminAssigned
+      variant="page" backHref="/dashboard" />);
     expect(screen.queryByRole("button", { name: "save" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "back" })).toBeNull();
   });
 
   it("asks before taking room permissions away, then sends the confirmed save", async () => {

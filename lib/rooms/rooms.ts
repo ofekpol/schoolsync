@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
 import { staffUsers } from "@/lib/db/schema";
@@ -18,6 +18,13 @@ const ROOM_COLUMNS = { id: rooms.id, name: rooms.name, sortOrder: rooms.sortOrde
 export function listRooms(schoolId: string): Promise<Room[]> {
   return withSchool(schoolId, (tx) =>
     tx.select(ROOM_COLUMNS).from(rooms).where(isNull(rooms.archivedAt)).orderBy(asc(rooms.sortOrder), asc(rooms.name)),
+  );
+}
+
+/** Archived rooms, the latest archived first. */
+export function listArchivedRooms(schoolId: string): Promise<Room[]> {
+  return withSchool(schoolId, (tx) =>
+    tx.select(ROOM_COLUMNS).from(rooms).where(isNotNull(rooms.archivedAt)).orderBy(desc(rooms.archivedAt)),
   );
 }
 
@@ -43,12 +50,30 @@ async function mapDuplicate<T>(fn: () => Promise<T>): Promise<T> {
 export function createRoom(schoolId: string, name: string): Promise<Room> {
   return mapDuplicate(() =>
     withSchool(schoolId, async (tx) => {
-      const [{ next }] = await tx
-        .select({ next: sql<number>`coalesce(max(${rooms.sortOrder}), 0)::int + 1` })
-        .from(rooms)
-        .where(isNull(rooms.archivedAt));
-      const [room] = await tx.insert(rooms).values({ schoolId, name, sortOrder: next }).returning(ROOM_COLUMNS);
+      const [room] = await tx.insert(rooms).values({ schoolId, name, sortOrder: await nextOrder(tx) }).returning(ROOM_COLUMNS);
       return room;
+    }),
+  );
+}
+
+async function nextOrder(tx: Tx): Promise<number> {
+  const [{ next }] = await tx
+    .select({ next: sql<number>`coalesce(max(${rooms.sortOrder}), 0)::int + 1` })
+    .from(rooms)
+    .where(isNull(rooms.archivedAt));
+  return next;
+}
+
+/** Brings an archived room back, last in the list; `duplicate_name` while an active room has its name. */
+export function restoreRoom(schoolId: string, id: string): Promise<Room | null> {
+  return mapDuplicate(() =>
+    withSchool(schoolId, async (tx) => {
+      const [room] = await tx
+        .update(rooms)
+        .set({ archivedAt: null, sortOrder: await nextOrder(tx) })
+        .where(and(eq(rooms.id, id), isNotNull(rooms.archivedAt)))
+        .returning(ROOM_COLUMNS);
+      return room ?? null;
     }),
   );
 }

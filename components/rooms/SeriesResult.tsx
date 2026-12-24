@@ -14,8 +14,8 @@ export function SeriesResult({ booked, skipped }: SeriesResultProps) {
   const t = useTranslations("rooms");
   const shortDate = useShortDate();
   return (
-    <div className="space-y-1 rounded-lg bg-emerald-50 p-2.5 text-sm text-emerald-900" role="status">
-      <p className="font-medium">{t("seriesBooked", { count: booked.length })}</p>
+    <div className="space-y-1">
+      <p>{t("seriesBooked", { count: booked.length })}</p>
       {skipped.length > 0 && (
         <>
           <p className="text-amber-900">{t("seriesSkipped", { count: skipped.length })}</p>

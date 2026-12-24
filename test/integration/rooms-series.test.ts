@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, isNull } from "drizzle-orm";
 import { roomBookingSeries, roomBookings } from "@/lib/db/schema-rooms";
 import type { StaffUserRecord } from "@/lib/db/staff";
+import { cancelBooking } from "@/lib/rooms/bookings";
+import { cancelSeries, updateSeries } from "@/lib/rooms/series";
 import { releaseSlot, setSlot } from "@/lib/rooms/slots";
 import { RoomsFixture, jsonRequest } from "./rooms-helpers";
 import { shouldSkip, skipIfNoTestDb, testDb, testSchoolA } from "./setup";
@@ -157,5 +160,121 @@ describe.skipIf(skipIfNoTestDb)("room booking series", () => {
     expect(await activeDates(3)).toEqual(["2026-12-01", "2026-12-08", "2026-12-15", "2026-12-22"]);
     const rule = await (await GET_SERIES(jsonRequest(`/api/v1/rooms/series/${body.seriesId}`, "GET"), ctx)).json();
     expect(rule).toMatchObject({ periods: [3], note: "חדש", days: [2], until: "2026-12-22" });
+  });
+
+  const groupOn = async (date: string) =>
+    (await testDb!.select().from(roomBookings).where(and(eq(roomBookings.roomId, roomId), eq(roomBookings.date, date), isNull(roomBookings.canceledAt))))[0].groupId;
+  /** Real requests never share a millisecond; the frozen test clock would. */
+  const tick = () => vi.setSystemTime(Date.now() + 5000);
+  async function cancel(groupId: string, scope?: string) {
+    tick();
+    const url = `/api/v1/rooms/bookings/${groupId}${scope ? `?scope=${scope}` : ""}`;
+    return DELETE(jsonRequest(url, "DELETE"), { params: Promise.resolve({ groupId }) });
+  }
+  async function edit(seriesId: string, update: Record<string, unknown>) {
+    tick();
+    const res = await PUT(jsonRequest(`/api/v1/rooms/series/${seriesId}`, "PUT", update), { params: Promise.resolve({ seriesId }) });
+    return { status: res.status, body: (await res.json()) as SeriesBody };
+  }
+  const ruleOf = async (seriesId: string) =>
+    GET_SERIES(jsonRequest(`/api/v1/rooms/series/${seriesId}`, "GET"), { params: Promise.resolve({ seriesId }) });
+
+  describe("a date canceled on its own", () => {
+    it("stays canceled through later edits, and the rule lists it", async () => {
+      const { body } = await bookSeries([2]);
+      await cancel(await groupOn("2026-12-15"));
+      const edited = await edit(body.seriesId, { date: "2026-12-08", periods: [2, 3], recurrence: TUESDAYS });
+      expect(edited.body).toMatchObject({ booked: ["2026-12-08", "2026-12-22"], skipped: [] });
+      expect(await activeDates(3)).toEqual(["2026-12-08", "2026-12-22"]);
+      expect((await (await ruleOf(body.seriesId)).json()).canceledDates).toEqual(["2026-12-15"]);
+      await edit(body.seriesId, { date: "2026-12-08", periods: [4], recurrence: TUESDAYS });
+      expect(await activeDates(4)).toEqual(["2026-12-08", "2026-12-22"]);
+    });
+
+    it("is not confused with dates an edit moved away from", async () => {
+      const { body } = await bookSeries([2], { ...TUESDAYS, until: "2026-12-15" });
+      const sundays = { days: [0], intervalWeeks: 1, until: "2026-12-15" };
+      await edit(body.seriesId, { date: "2026-12-06", periods: [2], recurrence: sundays });
+      expect(await activeDates(2)).toEqual(["2026-12-01", "2026-12-06", "2026-12-13"]);
+      const back = await edit(body.seriesId, { date: "2026-12-08", periods: [2], recurrence: { ...TUESDAYS, until: "2026-12-15" } });
+      expect(back.body.booked).toEqual(["2026-12-08", "2026-12-15"]);
+    });
+  });
+
+  it("treats dates an older edit moved away from as moved, not canceled", async () => {
+    const { body } = await bookSeries([2]);
+    // Before edits stamped both sides alike, the new rows got the database clock, milliseconds earlier.
+    const editedAt = new Date(Date.now() + 60_000);
+    await testDb!.update(roomBookings).set({ canceledAt: editedAt }).where(eq(roomBookings.date, "2026-12-08"));
+    await testDb!.insert(roomBookings).values({
+      schoolId: testSchoolA, roomId, groupId: randomUUID(), date: "2026-12-09", period: 2, staffUserId: teacher.id,
+      seriesId: body.seriesId, createdAt: new Date(editedAt.getTime() - 300),
+    });
+    const edited = await edit(body.seriesId, { date: "2026-12-08", periods: [2], recurrence: TUESDAYS });
+    expect(edited.body.booked).toContain("2026-12-08");
+  });
+
+  describe("an edit and a cancel at the same moment", () => {
+    const input = () => ({ roomId, date: "2026-12-08", periods: [2], recurrence: { ...TUESDAYS, days: [2, 3] } });
+
+    it("never brings back the canceled date, nor reports a cancel that did nothing", async () => {
+      const { body } = await bookSeries([2]);
+      const groupId = await groupOn("2026-12-08");
+      tick();
+      const [, canceled] = await Promise.all([
+        updateSeries({ ...teacher, schoolId: testSchoolA }, body.seriesId, input(), false),
+        cancelBooking({ ...teacher, schoolId: testSchoolA }, groupId, false),
+      ]);
+      expect((await activeDates(2)).includes("2026-12-08")).toBe(!canceled);
+    });
+
+    it("books nothing under a series that was canceled meanwhile", async () => {
+      const { body } = await bookSeries([2]);
+      const groupId = await groupOn("2026-12-08");
+      await Promise.all([
+        cancelSeries({ ...teacher, schoolId: testSchoolA }, groupId, false, "series"),
+        updateSeries({ ...teacher, schoolId: testSchoolA }, body.seriesId, input(), false),
+      ]);
+      expect(await activeDates(2)).toEqual([]);
+    });
+  });
+
+  describe("cancel from here on", () => {
+    it("keeps the earlier dates as a live series that ends before the opened date", async () => {
+      const { body } = await bookSeries([2]);
+      expect((await cancel(await groupOn("2026-12-15"), "following")).status).toBe(204);
+      expect(await activeDates(2)).toEqual(["2026-12-01", "2026-12-08"]);
+      const rule = (await (await ruleOf(body.seriesId)).json()) as { until: string };
+      expect(rule.until).toBe("2026-12-14");
+      const edited = await edit(body.seriesId, { date: "2026-12-08", periods: [3], recurrence: { ...TUESDAYS, until: rule.until } });
+      expect(edited.status).toBe(200);
+      expect(await activeDates(3)).toEqual(["2026-12-08"]);
+    });
+
+    it("lets a later edit extend the series over the dates it cut", async () => {
+      const { body } = await bookSeries([2]);
+      await cancel(await groupOn("2026-12-15"), "following");
+      const edited = await edit(body.seriesId, { date: "2026-12-08", periods: [2], recurrence: TUESDAYS });
+      expect(edited.body.booked).toEqual(["2026-12-08", "2026-12-15", "2026-12-22"]);
+    });
+
+    it("closes the series when no earlier date is left", async () => {
+      const { body } = await bookSeries([2]);
+      expect((await cancel(await groupOn("2026-12-01"), "following")).status).toBe(204);
+      expect(await activeDates(2)).toEqual([]);
+      expect((await ruleOf(body.seriesId)).status).toBe(404);
+    });
+
+    it("is refused to another user, allowed to a room manager, and unknown scopes are rejected", async () => {
+      await bookSeries([2]);
+      const groupId = await groupOn("2026-12-15");
+      expect((await cancel(groupId, "everything")).status).toBe(400);
+      getStaffUserMock.mockResolvedValue(await fx.staff("viewer", ["rooms.book"]));
+      expect((await cancel(groupId, "following")).status).toBe(403);
+      expect(await activeDates(2)).toHaveLength(4);
+      getStaffUserMock.mockResolvedValue(await fx.staff("viewer", ["rooms.manage"]));
+      expect((await cancel(groupId, "following")).status).toBe(204);
+      expect(await activeDates(2)).toEqual(["2026-12-01", "2026-12-08"]);
+    });
   });
 });

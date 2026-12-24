@@ -31,10 +31,15 @@ interface Props {
   onSelect: (groupIds: string[], on: boolean) => void;
   onOpen: (booking: MyBooking) => void;
   onCancel: (bookings: MyBooking[], scope: "one" | "series") => Promise<void>;
+  /** There is nothing to select in bulk: this is the only booking. */
+  only: boolean;
 }
 
-/** One series (or one room's one-off bookings): a header to select, cancel or open all of it, and its dates. */
-export function MyBookingGroup({ group, week, selected, expanded, onToggleExpanded, onSelect, onOpen, onCancel }: Props) {
+/**
+ * One series (or one room's one-off bookings): a header to select, cancel or open all of it, and its dates.
+ * A group with a single date is just that date's row, with the room in it.
+ */
+export function MyBookingGroup({ group, week, selected, expanded, onToggleExpanded, onSelect, onOpen, onCancel, only }: Props) {
   const t = useTranslations("rooms");
   const locale = useLocale();
   const ids = group.bookings.map((b) => b.groupId);
@@ -45,6 +50,12 @@ export function MyBookingGroup({ group, week, selected, expanded, onToggleExpand
     : t("mineList.range", { from: formatShortCalendarDate(first.date, locale, false), to: formatShortCalendarDate(last.date, locale, false) });
   const listId = `my-bookings-${group.key}`;
 
+  if (group.bookings.length === 1) {
+    return (
+      <BookingRow booking={first} week={week} checked={selected.has(first.groupId)} room selectable={!only}
+        onCheck={(on) => onSelect(ids, on)} onOpen={() => onOpen(first)} onCancel={() => onCancel([first], "one")} />
+    );
+  }
   return (
     <li className="sg-card rounded-xl text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3">
@@ -92,10 +103,13 @@ interface RowProps {
   onCheck: (on: boolean) => void;
   onOpen: () => void;
   onCancel: () => Promise<void>;
+  /** Standing alone, not under a group's header: a card that names its room. */
+  room?: boolean;
+  selectable?: boolean;
 }
 
 /** One date of the group: select it, open it on the board, or cancel just it. */
-function BookingRow({ booking: b, week, checked, onCheck, onOpen, onCancel }: RowProps) {
+function BookingRow({ booking: b, week, checked, onCheck, onOpen, onCancel, room = false, selectable = true }: RowProps) {
   const t = useTranslations("rooms");
   const locale = useLocale();
   const first = Math.min(...b.periods);
@@ -104,11 +118,20 @@ function BookingRow({ booking: b, week, checked, onCheck, onOpen, onCancel }: Ro
   const date = formatShortCalendarDate(b.date, locale);
   const times = periodRangeTimes(week, b.date, first, last);
   return (
-    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2", checked && "bg-blue-50/60")}>
-      <input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)}
-        aria-label={t("mineList.selectBooking", { room: b.roomName, date, periods })}
-        className="size-4 shrink-0 cursor-pointer accent-blue-700" />
+    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3", room ? "sg-card rounded-xl py-3 text-sm" : "py-2", checked && "bg-blue-50/60")}>
+      {selectable && (
+        <input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)}
+          aria-label={t("mineList.selectBooking", { room: b.roomName, date, periods })}
+          className="size-4 shrink-0 cursor-pointer accent-blue-700" />
+      )}
       <button type="button" onClick={onOpen} className="min-w-0 grow rounded-md text-start hover:underline">
+        {room && (
+          <span className="font-semibold text-neutral-900">
+            {b.seriesId && <Repeat aria-label={t("seriesTag")} className="me-1 inline size-3.5" />}
+            {b.roomName}
+            {" · "}
+          </span>
+        )}
         <span className="font-medium text-neutral-900">{date}</span>
         <span className="text-neutral-600">
           {" · "}{periods}

@@ -5,6 +5,7 @@ const STATUS = {
   room_in_use: 409,
   period_in_use: 409,
   slot_taken: 409,
+  slot_has_bookings: 409,
   not_in_week: 400,
   invalid_staff: 400,
   period_over: 422,
@@ -28,7 +29,16 @@ export interface PeriodBlocker {
   label?: string;
   date?: string;
 }
+/** An upcoming booking a new fixed weekly use would cover: the whole booking, not only the shared period. */
+export interface SlotConflict {
+  groupId: string;
+  date: string;
+  first: number;
+  last: number;
+  name: string;
+}
 export type RoomsErrorDetails =
+  | { conflicts: SlotConflict[] }
   | { blockers: PeriodBlocker[] }
   | {
       weekly: { day: number; period: number; label: string }[];

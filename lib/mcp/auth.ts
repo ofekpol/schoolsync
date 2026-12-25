@@ -21,7 +21,7 @@ function readClaims(token: string) {
 
 /** Whether an agent may prepare events for this staff member. */
 export async function toAgentUser(staff: Awaited<ReturnType<typeof getStaffUserByAuthId>>): Promise<AgentUser | null> {
-  if (!staff?.schoolId || staff.demoExpiresAt || !canEditEvents(staff)) return null;
+  if (!staff?.schoolId || staff.demoExpiresAt || staff.isPlatformSupport || !canEditEvents(staff)) return null;
   const school = await getSchoolById(staff.schoolId);
   return school && hasService(school, "gantt") ? { ...staff, schoolId: staff.schoolId } : null;
 }

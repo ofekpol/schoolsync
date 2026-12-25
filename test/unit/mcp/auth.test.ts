@@ -47,6 +47,7 @@ describe("verifyAgentToken", () => {
     ["a deactivated teacher", { ...teacher, status: "deactivated" }],
     ["a teacher who must change password", { ...teacher, mustChangePassword: true }],
     ["a demo user", { ...teacher, demoExpiresAt: new Date() }],
+    ["a platform admin's support row", { ...teacher, isPlatformSupport: true }],
     ["a user without a school", { ...teacher, schoolId: null }],
   ])("refuses %s", async (_name, row) => {
     getStaffUserByAuthId.mockResolvedValue(row);

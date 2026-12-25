@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { Bot, ChevronDown } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getStaffUser } from "@/lib/auth/session";
@@ -70,6 +70,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
   const t = await getTranslations("dashboard");
   const tc = await getTranslations("common");
+  const tAgents = await getTranslations("agents");
 
   const editableEventIds = new Set(myEvents.map((event) => event.id));
   const serializedEvents = agendaItems.map((e) => ({
@@ -125,13 +126,21 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             ) : undefined
           }
           exportActions={
-            user.role === "admin" ? (
-              <CalendarImportButton
-                template={importTemplateCsv()}
-                typeLabels={Object.fromEntries(eventTypeList.map((type) => [type.id, type.labelHe]))}
-                buttonClassName={TOOLBAR_BUTTON_CLASS}
-              />
-            ) : undefined
+            <>
+              {user.role === "admin" && (
+                <CalendarImportButton
+                  template={importTemplateCsv()}
+                  typeLabels={Object.fromEntries(eventTypeList.map((type) => [type.id, type.labelHe]))}
+                  buttonClassName={TOOLBAR_BUTTON_CLASS}
+                />
+              )}
+              {user.role !== "viewer" && !isDemoUser(user) && !user.isPlatformSupport && (
+                <Link href="/profile/agents" className={TOOLBAR_BUTTON_CLASS}>
+                  <Bot className="size-4" aria-hidden="true" />
+                  {tAgents("title")}
+                </Link>
+              )}
+            </>
           }
         />
       )}

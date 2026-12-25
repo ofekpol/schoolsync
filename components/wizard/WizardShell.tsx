@@ -456,7 +456,7 @@ export function WizardShell({
             </div>
           </Field>
 
-          <details className="rounded-[18px] border border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 py-3">
+          <details open={Boolean(resumeDraft?.location)} className="rounded-[18px] border border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-4 py-3">
             <summary className="cursor-pointer text-sm font-semibold text-[var(--sg-ink-mute)]">
               {te("moreOptions")}
             </summary>

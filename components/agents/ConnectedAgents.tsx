@@ -1,0 +1,70 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import type { OAuthGrant } from "@supabase/supabase-js";
+import { formatShortCalendarDate, jerusalemDateString } from "@/lib/datetime";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+
+/** The AI agents connected to the signed-in account, each with a disconnect button. */
+export function ConnectedAgents() {
+  const t = useTranslations("agents");
+  const tc = useTranslations("common");
+  const locale = useLocale();
+  const [grants, setGrants] = useState<OAuthGrant[] | null>(null);
+  const [error, setError] = useState<"errorList" | "errorDisconnect" | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    createSupabaseBrowserClient()
+      .auth.oauth.listGrants()
+      .then(({ data }) => {
+        if (!current) return;
+        if (data) setGrants(data);
+        else setError("errorList");
+      })
+      .catch(() => current && setError("errorList"));
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  async function disconnect(clientId: string) {
+    setBusyId(clientId);
+    setError(null);
+    const { error: failed } = await createSupabaseBrowserClient()
+      .auth.oauth.revokeGrant({ clientId })
+      .catch((reason: unknown) => ({ error: reason }));
+    setBusyId(null);
+    if (failed) setError("errorDisconnect");
+    else setGrants((list) => list?.filter((grant) => grant.client.id !== clientId) ?? null);
+  }
+
+  return (
+    <>
+      {error && <p role="alert" className="px-5 py-4 text-sm text-rose-700">{t(error)}</p>}
+      {!grants && !error && <p role="status" className="px-5 py-4 text-sm text-[var(--sg-ink-mute)]">{tc("loading")}</p>}
+      {grants?.length === 0 && <p className="px-5 py-4 text-sm text-[var(--sg-ink-mute)]">{t("none")}</p>}
+      {grants && grants.length > 0 && (
+        <ul className="divide-y divide-[var(--sg-hairline-2)]">
+          {grants.map(({ client, granted_at }) => (
+            <li key={client.id} className="flex items-center justify-between gap-3 px-5 py-3">
+              <div className="min-w-0">
+                <p className="font-semibold break-words">{client.name}</p>
+                <p className="text-sm text-[var(--sg-ink-mute)]">
+                  {t("connectedOn", { date: formatShortCalendarDate(jerusalemDateString(new Date(granted_at)), locale, false) })}
+                </p>
+              </div>
+              <button type="button" disabled={busyId !== null} onClick={() => void disconnect(client.id)}
+                aria-label={t("disconnectNamed", { name: client.name })}
+                className="min-h-11 shrink-0 rounded-full border border-[var(--sg-hairline)] px-4 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60">
+                {t("disconnect")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

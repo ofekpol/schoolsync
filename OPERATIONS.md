@@ -33,6 +33,23 @@ Never commit `.env.local`. The `.env.example` file is the canonical list of expe
    - Prefer **Project Settings → Database → Connection pooling → URI** for local development and IPv4-only hosts. Supabase direct DB hosts are often IPv6-only.
    - Direct URLs from **Connection String → URI** are fine only when the runtime has IPv6 connectivity.
 
+### AI agents (OAuth server)
+
+Teachers connect their own AI agent to `/api/mcp`; Supabase signs them in. Per environment, in the Supabase dashboard:
+
+1. Authentication → URL Configuration: **Site URL** is the app's public address. Supabase sends teachers to Site URL + the path below.
+2. Authentication → OAuth Server: turn it on, set **Authorization Path** to `/oauth/consent`, and turn on **Dynamic Client Registration** (agents register themselves, so anyone can register one under any name; the consent page therefore shows the address that receives the access).
+3. The app must be reachable without a Vercel login, otherwise agents cannot connect.
+
+| Environment | OAuth server |
+|---|---|
+| Staging | on since 2026-12-25; staging is behind the Vercel login, so agents cannot reach it unless that is lifted |
+| Production | off |
+
+- **Turn it off:** switch OAuth Server off in the same screen. New connections stop. Check with a connected agent that its next call fails, because a token can live up to an hour.
+- **Disconnect one agent:** the teacher does it at `/profile/agents`. Deactivating a teacher also blocks their agents.
+- **Limit:** 50 prepared drafts per teacher per day (`lib/ai/quota.ts`).
+
 ## 3. Migrations
 
 Schema lives in `lib/db/schema.ts`. To apply schema changes:

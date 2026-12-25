@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import type { EventType } from "@/lib/events/event-type";
 import { buildEventTimeRange } from "@/lib/events/date-range";
-import { TIME_OF_DAY_RE } from "@/lib/datetime";
+import { jerusalemDateString, TIME_OF_DAY_RE } from "@/lib/datetime";
 
 interface Props {
   open: boolean;
@@ -93,7 +93,7 @@ export function QuickEventDialog({
     if (!open) return;
     setData({
       ...EMPTY_DATA,
-      date: dateIso ?? new Date().toISOString().slice(0, 10),
+      date: dateIso ?? jerusalemDateString(new Date()),
     });
     setError("");
     setPublishing(false);

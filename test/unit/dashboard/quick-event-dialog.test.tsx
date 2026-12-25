@@ -1,13 +1,34 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { QuickEventDialog } from "@/components/dashboard/QuickEventDialog";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
 }));
 
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
 describe("QuickEventDialog", () => {
+  it("defaults to today in Jerusalem just after midnight, when UTC is still on the day before", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-07-14T22:30:00Z") });
+    const { container } = render(
+      <QuickEventDialog
+        open
+        dateIso={null}
+        eventTypes={[]}
+        allowedGrades={[]}
+        onClose={() => undefined}
+        onPublished={() => undefined}
+      />,
+    );
+
+    expect(container.querySelector('input[type="date"]')).toHaveValue("2026-07-15");
+  });
+
   it("reveals the end date and locks all-day mode for a multi-day event", async () => {
     const user = userEvent.setup();
     render(

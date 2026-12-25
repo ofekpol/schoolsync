@@ -1,6 +1,6 @@
 # MCP server: a teacher's AI agent prepares events
 
-Status: approach chosen by Ofek on 2026-12-25. This document awaits approval.
+Status: approved by Ofek, 2026-12-25.
 
 ## Intent
 

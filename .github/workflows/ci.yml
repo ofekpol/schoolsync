@@ -101,8 +101,11 @@ jobs:
 
       - name: Build
         # SKIP_MIGRATIONS=1: the database step already applied migrations; prebuild would replay them and fail.
+        # The Supabase address is baked in at build time: the stub that "E2E: agent draft link" starts.
         env:
           SKIP_MIGRATIONS: "1"
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54999
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-only-stub-key
         run: pnpm build
 
       - name: Cache Playwright browser
@@ -125,6 +128,22 @@ jobs:
         env:
           CI: "true"
           DEMO_SESSION_SECRET: ci-only-demo-session-secret-not-used-anywhere-else
+          PLAYWRIGHT_WEB_COMMAND: pnpm start
+
+      - name: "E2E: agent draft link (Playwright)"
+        # Real login needs Supabase Auth, so a local stub stands in for it (test/e2e/support/auth-stub.mjs).
+        run: |
+          node test/e2e/support/auth-stub.mjs &
+          curl --silent --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:54999/health
+          pnpm seed
+          pnpm playwright test/e2e/agent-draft.spec.ts
+        env:
+          CI: "true"
+          ADMIN_E2E: "1"
+          TEST_LOGIN_ENABLED: "1"
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54999
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-only-stub-key
+          SUPABASE_SERVICE_ROLE_KEY: ci-only-stub-key
           PLAYWRIGHT_WEB_COMMAND: pnpm start
 
       - name: E2E tests (Playwright)

@@ -54,6 +54,8 @@ app/
   (platform)/platform/schools — Platform admins: provision schools, set each school's services (`lib/services.ts`), list links, "enter school" as the support admin (migration 0031, audited)
   api/health/                — Uptime probe (app + `select 1`), hit by `.github/workflows/uptime.yml`
   api/v1/                    — REST route handlers (public/, events/, admin/ incl. import/, ai/, auth/, ical-subscriptions/, export/ics, platform/, rooms/, profile/, support/, demo/)
+  api/mcp/                   — MCP endpoint for teachers' own AI agents (prepares drafts, never publishes); sign-in document at /.well-known/oauth-protected-resource
+  oauth/consent/             — Approve an AI agent; /profile/agents lists and disconnects them
   ical/[token]/route.ts      — text/calendar feed (unauthenticated, token-gated)
   auth/                      — /login, /register, /confirm, /callback, /pending, /deactivated, /change-password
   invite/[token]/            — Invite redemption page
@@ -64,6 +66,7 @@ lib/
   permissions/               — getPermissions/hasPermission: powers from admin-assigned profile labels
   rooms/                     — Rooms service: guard, week, rooms, weekly slots, bookings, day view (day.ts is client-safe)
   ai/                        — chat/ (staff chat tools), adder/ (smart adder: parse + conflict check), model.ts, quota.ts
+  mcp/                       — AI agent access: token check, tools, event checks, draft saving
   ical/                      — VEVENT serializer + subscriptions
   views/                     — Event → weekly Gantt / calendar / agenda projections; public-viewer data + polling hook
   datetime.ts                — Timezone helpers (Asia/Jerusalem)
@@ -129,6 +132,8 @@ Google OAuth requires the Google provider enabled in the Supabase dashboard (Cli
 **Profile permissions** (migration 0029): options of admin-assigned profile categories carry `permissions` (`rooms.book`, `rooms.manage`; manage implies book). `lib/permissions` resolves them; admins hold all, only active staff hold any. They sit beside roles and never widen what roles control. Staff cannot set admin-assigned labels on themselves (`admin_assigned`); admin label changes are audited.
 
 **Rooms** (service `rooms`, migration 0030): every `/api/v1/rooms` route goes through `requireRoomsPermission` (`lib/rooms/guard.ts`). Viewing and booking need `rooms.book`; setting up the week, rooms and weekly slots needs `rooms.manage`. Writes lock the room row; one active booking per room/date/period is a unique index. Design: `docs/superpowers/specs/2026-11-26-rooms-design.md`.
+
+**AI agents** (`/api/mcp`): agents sign in through Supabase's OAuth server. Their tokens carry `client_id` and work only on `/api/mcp` (`lib/mcp/auth.ts`); `getSession()` refuses them, so an agent can never publish, edit or cancel. Do not accept bearer tokens in other routes. Setup: `OPERATIONS.md` §2. Design: `docs/superpowers/specs/2026-12-25-mcp-event-drafts-design.md`.
 
 **Roles:** `editor` | `admin` | `viewer` (stored in `staff_users.role`). **Platform admins** are rows in `platform_admins` (auth user ids), separate from school roles; they reach `/platform/schools`.
 

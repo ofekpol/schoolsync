@@ -4,12 +4,13 @@ import { withSchool } from "@/lib/db/client";
 import { auditLog } from "@/lib/db/schema";
 import { jerusalemDateString, jerusalemWallClockToIso } from "@/lib/datetime";
 
-export type AiAction = "ai_chat" | "ai_parse_events";
+export type AiAction = "ai_chat" | "ai_parse_events" | "mcp_prepare_event";
 
 /** Per-user requests allowed per Asia/Jerusalem calendar day. */
 export const AI_DAILY_LIMITS: Record<AiAction, number> = {
   ai_chat: 50,
   ai_parse_events: 20,
+  mcp_prepare_event: 50,
 };
 
 export type QuotaResult = { ok: true; remaining: number } | { ok: false; limit: number };

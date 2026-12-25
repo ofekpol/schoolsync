@@ -46,6 +46,16 @@ export function addCalendarDays(date: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
+/** Whole calendar days from `from` to `to` (both "YYYY-MM-DD"); negative when `to` is earlier. */
+export function calendarDaysBetween(from: string, to: string): number {
+  return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
+}
+
+/** "YYYY-MM-DD" of a date whose days start at UTC midnight (calendar grid and week columns). */
+export function utcDateString(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
 /**
  * `instant` shifted so its UTC fields read as Jerusalem wall-clock time.
  * Use it to place instants on an axis whose days start at UTC midnight
@@ -67,7 +77,9 @@ const dateFormatter = new Intl.DateTimeFormat("en-CA", {
 
 /** "YYYY-MM-DD" of `instant` on the Jerusalem calendar. */
 export function jerusalemDateString(instant: Date): string {
-  return dateFormatter.format(instant);
+  // From parts, so the result does not depend on the runtime's en-CA date pattern.
+  const parts = Object.fromEntries(dateFormatter.formatToParts(instant).map((part) => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 const timeFormatter = new Intl.DateTimeFormat("en-GB", {

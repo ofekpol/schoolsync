@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   addCalendarDays,
+  calendarDaysBetween,
   jerusalemDateString,
   jerusalemOffset,
   jerusalemTimeString,
   jerusalemWallClockMs,
   jerusalemWallClockToIso,
+  utcDateString,
 } from "@/lib/datetime";
 
 describe("jerusalemWallClockToIso", () => {
@@ -38,6 +40,20 @@ describe("addCalendarDays", () => {
   });
 });
 
+describe("calendarDaysBetween", () => {
+  it("counts across DST switches and year ends, and is negative backwards", () => {
+    expect(calendarDaysBetween("2026-10-24", "2026-10-26")).toBe(2);
+    expect(calendarDaysBetween("2026-12-31", "2027-01-01")).toBe(1);
+    expect(calendarDaysBetween("2026-09-02", "2026-09-01")).toBe(-1);
+  });
+});
+
+describe("utcDateString", () => {
+  it("reads the UTC day, zero-padded", () => {
+    expect(utcDateString(new Date("2026-09-01T23:30:00Z"))).toBe("2026-09-01");
+  });
+});
+
 describe("jerusalemWallClockMs", () => {
   it("maps local midnight in summer (IDT) to UTC midnight of the same date", () => {
     const ms = jerusalemWallClockMs(new Date("2026-10-22T00:00:00+03:00"));
@@ -59,6 +75,7 @@ describe("jerusalemDateString", () => {
   it("uses the Jerusalem calendar day, not UTC", () => {
     expect(jerusalemDateString(new Date("2026-10-26T22:30:00Z"))).toBe("2026-10-27");
     expect(jerusalemDateString(new Date("2026-10-26T20:30:00Z"))).toBe("2026-10-26");
+    expect(jerusalemDateString(new Date("2026-09-14T21:30:00Z"))).toBe("2026-09-15");
   });
 });
 

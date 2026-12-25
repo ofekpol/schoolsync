@@ -39,6 +39,17 @@ describe("EventDrawer editing", () => {
     expect(screen.getByLabelText("end time")).toHaveValue("00:10");
     expect(screen.getByLabelText("start time").closest("[dir='ltr']")).not.toBeNull();
   });
+
+  it("fills the date with the Jerusalem day when UTC is still on the day before", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <EventDrawer event={eventItem()} canEdit eventTypes={[eventType()]} allowedGrades={[7]} onSave={vi.fn()} onClose={vi.fn()} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "edit" }));
+
+    expect(container.querySelector('input[type="date"]')).toHaveValue("2026-05-26");
+  });
 });
 
 describe("EventDrawer series occurrence", () => {

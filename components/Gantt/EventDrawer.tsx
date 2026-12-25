@@ -6,7 +6,7 @@ import { ConfirmBar } from "./ConfirmBar";
 import type { AgendaItem } from "@/lib/views/agenda-model";
 import { formatGradeLabel } from "@/lib/grades";
 import { buildGoogleCalendarUrl } from "@/lib/google-calendar-url";
-import { jerusalemWallClockToIso } from "@/lib/datetime";
+import { jerusalemDateString, jerusalemTimeString, jerusalemWallClockToIso } from "@/lib/datetime";
 import type { EventType } from "@/lib/events/event-type";
 import { TIME_OF_DAY_RE } from "@/lib/datetime";
 import { Repeat } from "lucide-react";
@@ -688,35 +688,11 @@ function buildEditData(event: AgendaItem): EventEditData {
     location: event.location ?? "",
     eventTypeId: event.eventTypeId ?? "",
     grades: event.grades,
-    date: jerusalemDate(event.startAt),
-    startTime: jerusalemTime(event.startAt),
-    endTime: jerusalemTime(event.endAt),
+    date: jerusalemDateString(event.startAt),
+    startTime: jerusalemTimeString(event.startAt),
+    endTime: jerusalemTimeString(event.endAt),
     allDay: event.allDay,
   };
-}
-
-function jerusalemDate(date: Date): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Jerusalem",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(date).map((part) => [part.type, part.value]),
-  );
-  return `${parts.year}-${parts.month}-${parts.day}`;
-}
-
-function jerusalemTime(date: Date): string {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Jerusalem",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).formatToParts(date).map((part) => [part.type, part.value]),
-  );
-  return `${parts.hour}:${parts.minute}`;
 }
 
 interface DetailRowProps {

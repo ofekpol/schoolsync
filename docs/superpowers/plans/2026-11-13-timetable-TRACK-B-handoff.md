@@ -102,7 +102,7 @@ the solver contract in it), then start the detailed plan for plan 6.
   `admin.staff.labels.*`, `timetable.boards.*`, `timetable.setup.*`, `timetable.constraints.*`,
   `timetable.collect.*`.
 - Merge with a merge commit, only when every check on the PR is green and `pnpm build` passes.
-  Never commit to `main`. No worktrees.
+  Never commit to `main`.
 
 ## Staging and the demo data
 

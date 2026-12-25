@@ -275,12 +275,33 @@ Never commit these. Never ask for or paste secret values in chat — have the us
 
 - Never commit directly to `main`
 - Branch naming: `feature/<desc>`, `fix/<desc>`, `phase/<n>-<desc>`
-- For every new feature: create a new branch (`git checkout -b feature/<desc>`) from `staging`, work on it, then merge into `staging` and verify on the staging deployment; promote with `staging` → `main` (see OPERATIONS.md §7 "Environments")
+- For every new feature: create a new branch from `origin/staging` in its own worktree (see below), work on it, then merge into `staging` and verify on the staging deployment; promote with `staging` → `main` (see OPERATIONS.md §7 "Environments")
 - Hotfixes merged straight into `main` must be merged back into `staging`
 - Merge PRs with a merge commit, only after **all** checks on that PR are green (including the PR's own CI jobs: "Lint, Typecheck", "Unit + integration tests", "Build, E2E"). Auto-merge is disabled on the repo.
 - Verify `pnpm build` passes before merging
 - Keep commits atomic per logical change
-- Never spawn agents with `isolation: "worktree"`.
+
+### Parallel sessions: one worktree per task
+
+Several sessions work on this repo at once, so every task that changes files gets its own worktree and branch. Do not wait for another session to finish. Read-only work needs no worktree.
+
+Start (Git Bash, from the main folder), then enter it with `EnterWorktree` (`path`):
+
+```bash
+git fetch origin staging
+git worktree add --no-track -b feature/<desc> .claude/worktrees/<desc> origin/staging   # existing branch: git worktree add .claude/worktrees/<desc> <branch>
+cp .env.local .env.staging.local .claude/worktrees/<desc>/
+mkdir -p .claude/worktrees/<desc>/.claude && cp -r .claude/skills .claude/launch.json .claude/settings.local.json .claude/worktrees/<desc>/.claude/
+cd .claude/worktrees/<desc> && pnpm install --frozen-lockfile --prefer-offline   # a few minutes; never link node_modules to another folder
+```
+
+- **Main folder:** never switch its branch or edit tracked files there; another session may be using it. Work already in progress there may be finished there.
+- **Ownership:** touch only your own worktree and branch. Never commit, stash, reset or remove another session's work. The stash is shared by all worktrees: use a WIP commit instead of `git stash`.
+- **Same files:** if another open branch changes the same files, tell the user and agree on an order. Otherwise work in parallel and merge `origin/staging` into your branch before the PR merges.
+- **Ports:** 3000 may be another session's server. Run `pnpm dev --port <free port>`, and run Playwright with `PLAYWRIGHT_BASE_URL=http://localhost:<that port>`; without it, Playwright silently tests whatever is already on 3000.
+- **Shared database:** all worktrees use the same dev and staging databases and the same test schools. Run `pnpm test:unit` freely; run integration tests only for the files you need, and rerun an odd failure or timeout alone before debugging it (another session may be using the database or the CPU). The PR's CI runs the full suite on its own database.
+- **Migrations:** before picking a number, check `db/migrations/` in `origin/staging`, open PRs and the other worktrees (`git worktree list`). If a number is taken when you merge, rename yours before it is applied anywhere.
+- **Finish:** after the PR merges, go back to the main folder and run `git worktree remove .claude/worktrees/<desc>`, then `git branch -d <branch>`. If git refuses because of uncommitted changes, look at them and ask; never use `--force` on your own.
 
 ## How Claude Should Work
 

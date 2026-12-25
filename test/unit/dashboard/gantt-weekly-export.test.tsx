@@ -113,6 +113,25 @@ describe("GanttWeekly toolbar", () => {
     expect(onEventClick).toHaveBeenCalledWith("event-1");
   });
 
+  it("passes the zero-padded date of the clicked day, on desktop and on mobile", () => {
+    const onDayClick = vi.fn();
+    const sunday = new Date(Date.UTC(2026, 7, 30));
+    const model = buildWeeklyModel(sunday, [], [7], sunday);
+
+    const { container } = render(
+      <GanttWeekly model={model} events={[]} navigationMode="local" onDayClick={onDayClick} />,
+    );
+
+    const mobileList = screen.getByLabelText("רשימת השבוע");
+    const mobileDays = within(mobileList).getAllByRole("button", { name: "אירוע חדש" });
+    const desktopDays = [...container.querySelectorAll<HTMLElement>("button[data-date-status]")]
+      .filter((button) => !mobileList.contains(button));
+    fireEvent.click(desktopDays[2]!);
+    fireEvent.click(mobileDays[2]!);
+
+    expect(onDayClick.mock.calls).toEqual([["2026-09-01"], ["2026-09-01"]]);
+  });
+
   it("centers the weekly date label between previous and next week buttons", () => {
     const model = buildWeeklyModel(
       new Date(Date.UTC(2026, 6, 7)),

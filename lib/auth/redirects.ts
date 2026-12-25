@@ -13,6 +13,8 @@ export function safeRedirectPath(raw: string | null, fallback: string): string {
   try {
     const resolved = new URL(raw, REDIRECT_BASE);
     if (resolved.origin !== REDIRECT_BASE) return fallback;
+    // Dot segments can collapse into "//evil.com", which leaves the origin on the next resolve.
+    if (resolved.pathname.startsWith("//")) return fallback;
     return `${resolved.pathname}${resolved.search}${resolved.hash}`;
   } catch {
     return fallback; // e.g. "//[" is not a parseable URL

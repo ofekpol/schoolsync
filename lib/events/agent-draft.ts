@@ -60,8 +60,8 @@ async function findIdenticalDraft(
     (draft) =>
       draft.grades.join() === wanted &&
       draft.allDay === columns.allDay &&
-      (draft.description ?? null) === columns.description &&
-      (draft.location ?? null) === columns.location,
+      (draft.description || null) === (columns.description || null) &&
+      (draft.location || null) === (columns.location || null),
   );
   return match?.id ?? null;
 }

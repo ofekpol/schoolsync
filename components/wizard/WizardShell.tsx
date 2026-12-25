@@ -170,8 +170,9 @@ export function WizardShell({
     return {
       ...data,
       title: data.title?.trim(),
-      responsibleText: data.responsibleText?.trim(),
-      requirementsText: data.requirementsText?.trim() || undefined,
+      // Sent even when empty: the server keeps fields left out, and would publish text not on screen.
+      responsibleText: data.responsibleText?.trim() ?? "",
+      requirementsText: data.requirementsText?.trim() ?? "",
       allDay,
       startAt: range?.startAt,
       endAt: range?.endAt,

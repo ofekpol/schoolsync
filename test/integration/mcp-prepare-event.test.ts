@@ -100,6 +100,12 @@ describe.skipIf(skipIfNoTestDb)("prepareEvent", () => {
     expect(await rows()).toHaveLength(1);
   });
 
+  it("still recognises the draft after the teacher saved it with empty fields", async () => {
+    const first = ready(await prepareEvent(teacher, valid, ORIGIN));
+    await testDb!.update(schema.events).set({ description: "", location: "" }).where(eq(schema.events.id, first.draftId));
+    expect(ready(await prepareEvent(teacher, valid, ORIGIN)).draftId).toBe(first.draftId);
+  });
+
   it("does not hide a changed description behind the earlier draft", async () => {
     const first = ready(await prepareEvent(teacher, valid, ORIGIN));
     const second = ready(await prepareEvent(teacher, { ...valid, description: "להביא כובע" }, ORIGIN));

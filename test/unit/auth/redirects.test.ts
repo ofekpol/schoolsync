@@ -31,6 +31,10 @@ describe("safeRedirectPath", () => {
     "/\n/evil.com",
     "//[",
     "javascript:alert(1)",
+    // Dot segments that collapse into a protocol-relative path.
+    "/.//evil.com/x",
+    "/a/..//evil.com",
+    "/%2e//evil.com",
   ])("falls back for unsafe value %s", (value) => {
     expect(safeRedirectPath(value, "/dashboard")).toBe("/dashboard");
   });

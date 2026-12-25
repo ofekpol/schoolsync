@@ -12,6 +12,7 @@ import { listMyBookings } from "@/lib/rooms/bookings";
 import { getDay } from "@/lib/rooms/occupancy";
 import { firstOpenSchoolDate } from "@/lib/rooms/week-schema";
 import { getWeek } from "@/lib/rooms/week";
+import { PeriodSchema } from "@/lib/validations/rooms";
 import type { SchoolUser } from "@/lib/rooms/guard";
 import { RoomsBoard } from "@/components/rooms/board/RoomsBoard";
 import { parseRoomsQuery } from "@/components/rooms/board/rooms-query";
@@ -38,7 +39,8 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
   const week = await getWeek(user.schoolId);
   // After the school day is over (or on a day off), open on the next day the school meets.
   const defaultDate = week ? firstOpenSchoolDate(week, today, nowTime) : today;
-  const filters = parseRoomsQuery(flatten(await searchParams), defaultDate);
+  const search = flatten(await searchParams);
+  const filters = parseRoomsQuery(search, defaultDate);
   const [day, bookings, canManage, t, yearEnd] = await Promise.all([
     getDay(user.schoolId, filters.date, {}, user.id),
     listMyBookings(user as SchoolUser, today),
@@ -46,6 +48,10 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
     getTranslations("rooms"),
     getActiveYearEnd(user.schoolId),
   ]);
+
+  // `/rooms?date=…&room=…&period=…` opens that room's panel.
+  const linkedRoom = day.rooms.find((room) => room.id === search.room);
+  const period = PeriodSchema.safeParse(Number(search.period)).data;
 
   return (
     <main className="mx-auto max-w-[1400px] space-y-5 px-4 pb-16 pt-6 md:px-6">
@@ -64,6 +70,7 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
         initialDay={day}
         initialFilters={filters}
         initialBookings={bookings}
+        initialSheet={linkedRoom && { roomId: linkedRoom.id, date: filters.date, period }}
       />
     </main>
   );

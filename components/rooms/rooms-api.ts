@@ -4,6 +4,7 @@ import type { RoomsErrorDetails } from "@/lib/rooms/errors";
 const KNOWN = new Set([
   "slot_taken",
   "slot_has_bookings",
+  "release_booked",
   "period_over",
   "out_of_range",
   "not_in_week",

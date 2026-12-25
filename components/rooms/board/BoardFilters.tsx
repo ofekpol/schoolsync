@@ -6,11 +6,13 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import type { WeekPeriod } from "@/lib/rooms/week-schema";
 import { cn } from "@/lib/utils";
 import { DateJump } from "./DayPicker";
-import { hasActiveFilter, type RoomsFilters } from "./rooms-query";
+import { NO_FILTER, hasActiveFilter, type RoomsFilters } from "./rooms-query";
 
 interface Props {
   filters: RoomsFilters;
   today: string;
+  /** The last date that can be booked. */
+  yearEnd: string | null;
   /** Every period of the shown date, so a filter can be picked even while it hides some. */
   periods: WeekPeriod[];
   onChange: (patch: Partial<RoomsFilters>) => void;
@@ -27,7 +29,7 @@ const PHONE_OFF = "border-neutral-300 bg-white text-neutral-800";
  * Search, which rooms to show, and which periods: all apply as you go, with no reload.
  * On a phone only "free" stays out; the rest opens from one button that counts what is on.
  */
-export function BoardFilters({ filters, today, periods, onChange }: Props) {
+export function BoardFilters({ filters, today, yearEnd, periods, onChange }: Props) {
   const t = useTranslations("rooms");
   const [open, setOpen] = useState(false);
   const hiddenActive = [filters.periods.length > 0, filters.view === "mine", filters.q !== ""].filter(Boolean).length;
@@ -54,7 +56,7 @@ export function BoardFilters({ filters, today, periods, onChange }: Props) {
         )}
       </button>
       <div id="rooms-filters" className={cn("contents", !open && "max-md:hidden")}>
-        <DateJump date={filters.date} today={today} onChange={(date) => onChange({ date })} className="basis-full md:hidden" />
+        <DateJump date={filters.date} today={today} yearEnd={yearEnd} onChange={(date) => onChange({ date })} className="basis-full md:hidden" />
         <label className="relative flex min-w-48 grow basis-56 items-center">
           <span className="sr-only">{t("search")}</span>
           <Search aria-hidden="true" className="pointer-events-none absolute start-2.5 size-4 text-neutral-500" />
@@ -99,13 +101,12 @@ export function BoardFilters({ filters, today, periods, onChange }: Props) {
           </fieldset>
         )}
 
-        {hasActiveFilter(filters) && (
-          <button type="button" onClick={() => onChange({ periods: [], view: "all", q: "" })}
-            className="flex h-9 items-center gap-1 rounded-lg px-2.5 text-sm text-neutral-700 transition-colors hover:bg-neutral-100">
-            <X aria-hidden="true" className="size-4" />
-            {t("clear")}
-          </button>
-        )}
+        {/* Always there, so using it neither moves the board nor drops the keyboard focus. */}
+        <button type="button" aria-disabled={!hasActiveFilter(filters)} onClick={() => onChange(NO_FILTER)}
+          className="flex h-9 items-center gap-1 rounded-lg px-2.5 text-sm text-neutral-700 transition-colors hover:bg-neutral-100 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent max-md:h-10">
+          <X aria-hidden="true" className="size-4" />
+          {t("clear")}
+        </button>
       </div>
     </div>
   );

@@ -35,6 +35,8 @@ function spanPeriods(span: CellSpan, t: T): string {
   return t("periodRange", { first: span.first, last: span.last, count: span.last - span.first + 1 });
 }
 
+const withDetail = (label: string, detail: string | null) => (detail ? `${label}, ${detail}` : label);
+
 /** The full sentence a screen reader hears for a span. */
 export function spanLabel(span: CellSpan, room: string, t: T): string {
   const cell = span.cells[0];
@@ -43,9 +45,9 @@ export function spanLabel(span: CellSpan, room: string, t: T): string {
     if (cell.over) return t("board.cellOver", { room, periods });
     return t(cell.released ? "board.cellFreeReleased" : "board.cellFree", { room, periods });
   }
-  if (cell.state === "weekly") return t("board.cellWeekly", { room, periods, label: cell.label });
-  if (cell.mine) return t("board.cellMine", { room, periods });
-  return t("board.cellBooked", { room, periods, name: cell.staffName });
+  if (cell.state === "weekly") return withDetail(t("board.cellWeekly", { room, periods, label: cell.label }), cell.staffName);
+  if (cell.mine) return withDetail(t("board.cellMine", { room, periods }), cell.note);
+  return withDetail(t("board.cellBooked", { room, periods, name: cell.staffName }), cell.note);
 }
 
 const ICON = "size-3.5 shrink-0";

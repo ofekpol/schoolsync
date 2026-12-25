@@ -23,7 +23,7 @@ describe("what a room message says", () => {
     he(
       <RoomDayBooking roomId="r" roomName="ספרייה" date="2026-12-23" dateLabel="יום רביעי, 23 בדצמבר"
         periods={[{ period: 2, start: "08:50", end: "09:35" }]} cells={[{ period: 2, state: "free", released: false, over: false }]}
-        initialPeriod={2} canManage={false} readOnly={false} onChanged={vi.fn()} onBooked={onBooked} maxRepeatUntil="2027-01-20" />,
+        initialPeriod={2} canManage={false} readOnly={false} onChanged={vi.fn()} onBooked={onBooked} onEditing={vi.fn()} maxRepeatUntil="2027-01-20" />,
     );
     const once = "ספרייה · יום רביעי, 23 בדצמבר · שיעור 2 (⁦08:50–\u206009:35⁩)";
     const weekly = "ספרייה · יום רביעי, כל שבוע, עד 20 בינואר · שיעור 2 (⁦08:50–\u206009:35⁩)";

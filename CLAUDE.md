@@ -49,7 +49,7 @@ app/
   (public)/schedule/         — Read-only guest view: /schedule?school=<token>; no token = "link required" screen
   (public)/page.tsx          — `/` redirects to login
   demo/                      — Public demo sandbox entry (/demo); POST /api/v1/demo creates a private demo school
-  (staff)/                   — /dashboard (monthly/weekly calendar), /events/new (event form), /rooms (day view), /rooms/[id] (book), /rooms/manage, /support (help + bug report)
+  (staff)/                   — /dashboard (monthly/weekly calendar), /events/new (event form), /rooms (day board; booking in a panel; `/rooms/[id]` redirects to it), /rooms/manage, /support (help + bug report)
   (admin)/admin/             — /staff (staff, invites, pending sign-ups, school links, grade colors, CSV import), /event-types, /categories (profile labels)
   (platform)/platform/schools — Platform admins: provision schools, set each school's services (`lib/services.ts`), list links, "enter school" as the support admin (migration 0031, audited)
   api/health/                — Uptime probe (app + `select 1`), hit by `.github/workflows/uptime.yml`

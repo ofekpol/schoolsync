@@ -1,3 +1,4 @@
+import { dayOfDate } from "@/lib/rooms/week-schema";
 import type { MyBooking } from "./types";
 
 /** The caller's bookings gathered for managing: one weekly series, or the one-off bookings of one room. */
@@ -24,6 +25,14 @@ export function groupMyBookings(bookings: MyBooking[]): BookingGroup[] {
     else groups.set(key, { key, roomId: booking.roomId, roomName: booking.roomName, seriesId, bookings: [booking] });
   }
   return [...groups.values()];
+}
+
+/** When a group meets, if that can be said in one line: its weekdays, and its periods when they are the same on every date. */
+export function groupPattern(bookings: MyBooking[]): { days: number[]; periods: { first: number; last: number } | null } {
+  const days = [...new Set(bookings.map((b) => dayOfDate(b.date)))].sort((a, b) => a - b);
+  const [first, last] = [Math.min(...bookings[0].periods), Math.max(...bookings[0].periods)];
+  const same = bookings.every((b) => Math.min(...b.periods) === first && Math.max(...b.periods) === last);
+  return { days, periods: same ? { first, last } : null };
 }
 
 /** Each room the caller has bookings in, with how many, by name. */

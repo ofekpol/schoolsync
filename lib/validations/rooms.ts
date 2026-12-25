@@ -71,13 +71,19 @@ export const BookingInputSchema = z.object({
 /** PUT /rooms/series/[id]: the series' new start date, periods, note and rule (the room stays). */
 export const SeriesUpdateSchema = BookingInputSchema.omit({ roomId: true }).extend({ recurrence: RecurrenceSchema });
 
-export const BookSeriesResponseSchema = z.object({
-  seriesId: z.string().uuid(),
+/** POST /rooms/series/preview: the dates a repeat would book; `seriesId` when editing that series. */
+export const SeriesPreviewSchema = BookingInputSchema.omit({ note: true }).extend({
+  recurrence: RecurrenceSchema,
+  seriesId: z.string().uuid().optional(),
+});
+
+export const SeriesPreviewResponseSchema = z.object({
   booked: z.array(z.string()),
   skipped: z.array(
     z.object({ date: z.string(), reason: z.enum(["not_in_week", "period_over", "slot_taken", "booked"]) }),
   ),
 });
+export const BookSeriesResponseSchema = SeriesPreviewResponseSchema.extend({ seriesId: z.string().uuid() });
 
 export const SeriesRuleSchema = z.object({
   id: z.string().uuid(),

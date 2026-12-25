@@ -13,18 +13,20 @@ interface Props {
   week: Week | null;
   rooms: Room[];
   staff: StaffOption[];
+  /** Open on this cell (a link from what blocks a change). */
+  initial?: { roomId: string; day: number; period: number };
 }
 
 /** Per room: days × periods of fixed weekly use. Click a cell to set, clear or free it on a date. */
-export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
+export function WeeklySlotsGrid({ week, rooms, staff, initial }: Props) {
   const t = useTranslations("rooms");
   const dayName = useDayName(useLocale());
-  const [roomId, setRoomId] = useState(rooms[0]?.id ?? "");
+  const [roomId, setRoomId] = useState(initial?.roomId ?? rooms[0]?.id ?? "");
   // `loadedFor` keeps the grid from showing one room's slots under another room's name.
   const [slots, setSlots] = useState<{ loadedFor: string; list: WeeklySlot[] }>({ loadedFor: "", list: [] });
-  const [cell, setCell] = useState<{ day: number; period: number } | null>(null);
+  const [cell, setCell] = useState<{ day: number; period: number } | null>(initial ?? null);
   // On a phone the table shows one day at a time.
-  const [pickedDay, setPickedDay] = useState(week?.days[0]?.day);
+  const [pickedDay, setPickedDay] = useState(initial?.day ?? week?.days[0]?.day);
   const [error, setError] = useState<string | null>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const ready = slots.loadedFor === roomId;
@@ -37,12 +39,13 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
   }, [roomId, t]);
 
   useEffect(() => {
-    setCell(null);
     void load();
   }, [load]);
 
   useEffect(() => {
-    if (!rooms.some((r) => r.id === roomId)) setRoomId(rooms[0]?.id ?? "");
+    if (rooms.some((r) => r.id === roomId)) return;
+    setRoomId(rooms[0]?.id ?? "");
+    setCell(null);
   }, [rooms, roomId]);
 
   useEffect(() => {
@@ -55,14 +58,21 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
   const maxPeriods = Math.max(...week.days.map((d) => d.periods.length));
   const slotAt = (day: number, period: number) =>
     ready ? slots.list.find((s) => s.day === day && s.period === period) : undefined;
+  /** Everything the cell shows, for screen readers. */
+  const slotLabel = (slot: WeeklySlot, day: string) =>
+    [
+      t("manage.cellSlot", { day, number: slot.period, label: slot.label }),
+      slot.staffName,
+      slot.releasedDates.length > 0 && t("manage.releasedCount", { count: slot.releasedDates.length }),
+    ].filter(Boolean).join(", ");
   const shownDay = week.days.find((d) => d.day === pickedDay) ?? week.days[0];
   const roomName = rooms.find((r) => r.id === roomId)?.name ?? "";
 
   return (
     <div className="space-y-3">
-      <label className="flex w-fit items-center gap-2 text-sm font-medium text-neutral-700">
+      <label className="flex w-fit max-w-full items-center gap-2 text-sm font-medium text-neutral-700">
         {t("manage.pickRoom")}
-        <select value={roomId} onChange={(e) => setRoomId(e.target.value)} className="h-9 rounded-lg border border-neutral-300 bg-white px-2.5 text-sm font-normal text-neutral-900">
+        <select value={roomId} onChange={(e) => { setRoomId(e.target.value); setCell(null); }} className="h-9 min-w-0 max-w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-sm font-normal text-neutral-900">
           {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </label>
@@ -101,7 +111,7 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
                           type="button"
                           disabled={!ready}
                           aria-pressed={selected}
-                          aria-label={slot ? t("manage.cellSlot", { day: name, number: period, label: slot.label }) : t("manage.cellEmpty", { day: name, number: period })}
+                          aria-label={slot ? slotLabel(slot, name) : t("manage.cellEmpty", { day: name, number: period })}
                           onClick={() => setCell({ day: d.day, period })}
                           className={cn(
                             "flex min-h-11 w-full flex-col items-start rounded-md border px-2 py-1 text-start text-xs",
@@ -123,8 +133,8 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
             </tbody>
           </table>
         </div>
-        <div ref={editorRef} className="w-full lg:sticky lg:top-4 lg:w-80 lg:shrink-0">
-          {cell && ready && (
+        {cell && ready && (
+          <div ref={editorRef} className="w-full lg:sticky lg:top-4 lg:w-80 lg:shrink-0">
             <SlotEditor
               key={`${roomId}-${cell.day}-${cell.period}`}
               roomId={roomId}
@@ -137,8 +147,8 @@ export function WeeklySlotsGrid({ week, rooms, staff }: Props) {
               onChanged={() => void load()}
               onClose={() => setCell(null)}
             />
-          )}
-        </div>
+          </div>
+        )}
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </div>

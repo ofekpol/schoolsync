@@ -13,7 +13,7 @@ import { BookingSheet } from "./BookingSheet";
 import { DayGrid, DayStrips } from "./DayGrid";
 import { DayPicker, adjacentSchoolDays } from "./DayPicker";
 import { DayNotice, Legend } from "./DayNotice";
-import type { RoomsFilters } from "./rooms-query";
+import { NO_FILTER, type RoomsFilters } from "./rooms-query";
 import type { BoardContext, MyBooking, SheetTarget } from "./types";
 import { useMyBookings } from "./use-my-bookings";
 import { useRoomDays } from "./use-room-days";
@@ -25,6 +25,8 @@ interface Props {
   initialDay: DayView;
   initialFilters: RoomsFilters;
   initialBookings: MyBooking[];
+  /** Open on this room's panel (`/rooms?date=…&room=…`). */
+  initialSheet?: SheetTarget;
 }
 
 /** The school's wall-clock "HH:MM", ticking each minute, starting from the server's value. */
@@ -42,16 +44,17 @@ function useNowTime(initial: string): string {
  * The rooms day board. One day's rooms load once; date moves fetch (and prefetch the days around);
  * filters only narrow what is already here. Booking happens in a panel over the board.
  */
-export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }: Props) {
+export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings, initialSheet }: Props) {
   const t = useTranslations("rooms");
   const locale = useLocale();
   const { filters, update } = useRoomsFilters(initialFilters, ctx.defaultDate);
   const days = useRoomDays(initialDay, filters.date);
   const mine = useMyBookings(initialBookings);
   const refreshMine = mine.refresh;
-  const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  const [sheet, setSheet] = useState<SheetTarget | null>(initialSheet ?? null);
   const [notice, setNotice] = useState<BookingOutcome | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   // Only a panel closed by a booking hands focus to the notice.
   const justBooked = useRef(false);
   const nowTime = useNowTime(ctx.nowTime);
@@ -66,6 +69,12 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
   useEffect(() => {
     if (!days.loading) prefetch(adjacentSchoolDays(filters.date, ctx.week));
   }, [days.loading, filters.date, ctx.week, prefetch]);
+
+  // A link that opened a room's panel must not open it again on reload: rewrite the address without it.
+  const fromLink = initialSheet !== undefined;
+  useEffect(() => {
+    if (fromLink) update({});
+  }, [fromLink, update]);
 
   const goTo = useCallback((date: string) => update({ date }), [update]);
   const openSheet = useCallback((target: SheetTarget) => {
@@ -104,21 +113,28 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
   // Looking at today after its last period: offer the next school day.
   const nextSchoolDay = isToday && ctx.week ? firstOpenSchoolDate(ctx.week, ctx.today, nowTime) : null;
   const dayOver = nextSchoolDay !== null && nextSchoolDay !== ctx.today;
+  const nextDay = adjacentSchoolDays(filters.date, ctx.week).find((d) => d > filters.date && (!ctx.yearEnd || d <= ctx.yearEnd));
+  const yearEnded = ctx.yearEnd && filters.date > ctx.yearEnd ? ctx.yearEnd : null;
+  /** For buttons that disappear once pressed: the day's heading takes the focus. */
+  const andFocusDay = (act: () => void) => () => {
+    act();
+    headingRef.current?.focus();
+  };
   const filtered = filters.view !== "all" || filters.q !== "";
 
   return (
     <>
       <div className="sg-card space-y-3 rounded-2xl p-3 md:p-4">
-        <DayPicker date={filters.date} today={ctx.today} week={ctx.week} onChange={goTo} />
+        <DayPicker date={filters.date} today={ctx.today} week={ctx.week} yearEnd={ctx.yearEnd} onChange={goTo} />
         <div className="border-t border-neutral-200 pt-3">
-          <BoardFilters filters={filters} today={ctx.today} periods={days.day.periods} onChange={update} />
+          <BoardFilters filters={filters} today={ctx.today} yearEnd={ctx.yearEnd} periods={days.day.periods} onChange={update} />
         </div>
       </div>
 
       <section aria-labelledby="rooms-day-heading" aria-busy={days.loading} className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <h2 id="rooms-day-heading" className="flex items-baseline gap-2 text-xl font-bold text-neutral-900">
-            {formatCalendarDate(filters.date, locale)}
+          <h2 ref={headingRef} tabIndex={-1} id="rooms-day-heading" className="outline-none flex items-baseline gap-2 text-xl font-bold text-neutral-900">
+            {formatCalendarDate(filters.date, locale, filters.date.slice(0, 4) !== ctx.today.slice(0, 4))}
             {isToday && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-800">{t("today")}</span>}
           </h2>
           <Legend />
@@ -127,7 +143,7 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
         {dayOver && (
           <p className="flex flex-wrap items-center gap-x-2 rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-900">
             {t("board.dayOver")}
-            <button type="button" onClick={() => goTo(nextSchoolDay)} className="font-semibold underline underline-offset-2">
+            <button type="button" onClick={andFocusDay(() => goTo(nextSchoolDay))} className="font-semibold underline underline-offset-2">
               {t("board.goNextDay")}
             </button>
           </p>
@@ -141,7 +157,9 @@ export function RoomsBoard({ ctx, initialDay, initialFilters, initialBookings }:
           )}
           <div className={days.loading ? "opacity-60 transition-opacity duration-150" : "transition-opacity duration-150"}>
             <DayNotice weekSet={ctx.week !== null} day={shown} canManage={ctx.canManage} filtered={filtered}
-              failed={days.failed} onRetry={() => void reload()}>
+              failed={days.failed} onRetry={andFocusDay(() => void reload())} yearEnded={yearEnded}
+              onNextDay={nextDay ? andFocusDay(() => goTo(nextDay)) : null} onToday={andFocusDay(() => goTo(ctx.today))}
+              onClearFilters={andFocusDay(() => update(NO_FILTER))}>
               <DayGrid day={shown} nowPeriod={nowPeriod} onOpen={open} />
               <DayStrips day={shown} nowPeriod={nowPeriod} onOpen={open} />
             </DayNotice>

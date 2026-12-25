@@ -111,7 +111,6 @@ export async function archiveRoom(schoolId: string, id: string): Promise<boolean
           .from(roomWeeklySlots)
           .where(and(eq(roomWeeklySlots.roomId, id), eq(roomWeeklySlots.academicYearId, yearId)))
           .orderBy(asc(roomWeeklySlots.day), asc(roomWeeklySlots.period))
-          .limit(MAX_LISTED)
       : [];
     const bookings = await tx
       .select({
@@ -124,9 +123,14 @@ export async function archiveRoom(schoolId: string, id: string): Promise<boolean
       .innerJoin(staffUsers, eq(staffUsers.id, roomBookings.staffUserId))
       .where(and(eq(roomBookings.roomId, id), gte(roomBookings.date, today), isNull(roomBookings.canceledAt)))
       .groupBy(roomBookings.groupId, roomBookings.date, staffUsers.fullName)
-      .orderBy(asc(roomBookings.date), sql`min(${roomBookings.period})`)
-      .limit(MAX_LISTED);
-    if (weekly.length > 0 || bookings.length > 0) throw new RoomsError("room_in_use", { weekly, bookings });
+      .orderBy(asc(roomBookings.date), sql`min(${roomBookings.period})`);
+    if (weekly.length > 0 || bookings.length > 0) {
+      throw new RoomsError("room_in_use", {
+        weekly: weekly.slice(0, MAX_LISTED),
+        bookings: bookings.slice(0, MAX_LISTED),
+        more: Math.max(0, weekly.length - MAX_LISTED) + Math.max(0, bookings.length - MAX_LISTED),
+      });
+    }
     await tx.update(rooms).set({ archivedAt: new Date() }).where(eq(rooms.id, id));
     return true;
   });

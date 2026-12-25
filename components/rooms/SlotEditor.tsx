@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import type { z } from "zod";
@@ -54,18 +54,29 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
   const [conflicts, setConflicts] = useState<SlotConflict[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  // The button that was pressed is often gone by now, so the message takes the focus.
+  useEffect(() => {
+    if (status) statusRef.current?.focus();
+  }, [status]);
 
-  async function run(url: string, method: string, body: unknown, okText: string, close = false): Promise<void> {
+  async function run(url: string, method: string, body: unknown, okText: string): Promise<boolean> {
     setBusy(true);
     setStatus(null);
     const result = await roomsFetch(url, method, body);
     setBusy(false);
     setConflicts(!result.ok && result.details && "conflicts" in result.details ? result.details.conflicts : null);
-    if (!result.ok && result.error === "slot_has_bookings") return;
-    if (!result.ok) return setStatus({ error: true, text: errorText(result.error, result.details) });
-    setStatus({ error: false, text: okText });
-    onChanged();
-    if (close) onClose();
+    if (!result.ok && result.error === "slot_has_bookings") return false;
+    setStatus(result.ok ? { error: false, text: okText } : { error: true, text: errorText(result.error, result.details) });
+    if (result.ok) onChanged();
+    return result.ok;
+  }
+
+  /** The form empties too: a leftover label beside "save" would bring the fixed use back. */
+  async function clear(slotId: string) {
+    if (!(await run(`/api/v1/rooms/slots/${slotId}`, "DELETE", undefined, t("manage.cleared")))) return;
+    setLabel("");
+    setStaffUserId("");
   }
 
   function save(action?: "cancel" | "keep") {
@@ -106,7 +117,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           <button type="submit" disabled={busy} className="sg-button-primary rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50">{t("manage.saveSlot")}</button>
           {slot && (
             <ConfirmButton question={t("manage.clearConfirm", { label: slot.label })} confirmLabel={t("manage.clearSlot")} disabled={busy}
-              onConfirm={() => run(`/api/v1/rooms/slots/${slot.id}`, "DELETE", undefined, t("manage.cleared"))} className="text-sm">
+              onConfirm={() => clear(slot.id)} className="text-sm">
               {t("manage.clearSlot")}
             </ConfirmButton>
           )}
@@ -140,7 +151,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
                     {shortDate(date)}
                     <ConfirmButton label={t("manage.undoRelease", { date: shortDate(date) })} question={t("manage.undoConfirm", { date: shortDate(date) })}
                       confirmLabel={t("manage.undoYes")} disabled={busy} className="p-0.5"
-                      onConfirm={() => run(`/api/v1/rooms/slots/${slot.id}/releases?date=${date}`, "DELETE", undefined, t("manage.undone"))}>
+                      onConfirm={async () => { await run(`/api/v1/rooms/slots/${slot.id}/releases?date=${date}`, "DELETE", undefined, t("manage.undone")); }}>
                       <X aria-hidden="true" className="size-3" />
                     </ConfirmButton>
                   </li>
@@ -150,7 +161,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           )}
         </div>
       )}
-      <p role={status?.error ? "alert" : "status"} className={status?.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>
+      <p ref={statusRef} tabIndex={-1} role={status?.error ? "alert" : "status"} className={status?.error ? "text-sm text-red-700 outline-none" : "text-sm text-emerald-800 outline-none"}>
         {status?.text}
       </p>
     </section>

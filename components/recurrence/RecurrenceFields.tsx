@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Repeat } from "lucide-react";
 import { useDayName } from "@/components/rooms/day-names";
@@ -15,6 +16,12 @@ interface RecurrenceFieldsProps {
   onChange: (rule: WeeklyRule | null) => void;
   /** Dates of the rule that will be left out, so the count matches what is saved. */
   except?: string[];
+  /** Quieter frame and smaller controls, for a side panel. */
+  compact?: boolean;
+  /** The repeat itself can't be turned off (editing a series). */
+  locked?: boolean;
+  /** Shown instead of the plain count, e.g. which dates are taken. */
+  summary?: (count: number) => ReactNode;
 }
 
 /** Sunday to Friday: the school week. */
@@ -22,9 +29,10 @@ const SCHOOL_DAYS = [0, 1, 2, 3, 4, 5];
 const INTERVALS = Array.from({ length: MAX_INTERVAL_WEEKS }, (_, index) => index + 1);
 const control =
   "min-h-11 rounded-[12px] border-2 border-[var(--sg-hairline)] bg-[var(--sg-surface-2)] px-3 text-sm outline-none focus:border-sky-400 focus:bg-white";
+const compactControl = "h-10 min-w-0 rounded-lg border border-neutral-300 bg-white px-2 text-sm";
 
 /** "Repeats weekly" switch with weekdays, every N weeks and an end date. */
-export function RecurrenceFields({ startDate, maxUntil, value, onChange, except = [] }: RecurrenceFieldsProps) {
+export function RecurrenceFields({ startDate, maxUntil, value, onChange, except = [], compact = false, locked = false, summary }: RecurrenceFieldsProps) {
   const t = useTranslations("recurrence");
   const dayName = useDayName(useLocale());
   const startDay = startDate ? weekdayOf(startDate) : null;
@@ -40,12 +48,13 @@ export function RecurrenceFields({ startDate, maxUntil, value, onChange, except 
   }
 
   return (
-    <fieldset className="space-y-3 rounded-[18px] border-2 border-[var(--sg-hairline)] p-4">
-      <label className="flex items-center gap-2 text-base font-medium text-[var(--sg-ink)]">
+    <fieldset className={compact ? "space-y-3 rounded-xl border border-neutral-200 px-3 py-2" : "space-y-3 rounded-[18px] border-2 border-[var(--sg-hairline)] p-4"}>
+      <label className={compact ? "flex min-h-8 items-center gap-2 text-sm font-medium text-neutral-800" : "flex items-center gap-2 text-base font-medium text-[var(--sg-ink)]"}>
         <input
           type="checkbox"
           checked={rule !== null}
-          disabled={!startDate}
+          disabled={!startDate || locked}
+          className={compact ? "size-4 accent-blue-600" : undefined}
           aria-label={t("repeat")}
           onChange={(e) =>
             onChange(e.target.checked ? { days: [], intervalWeeks: 1, until: maxUntil } : null)
@@ -56,9 +65,11 @@ export function RecurrenceFields({ startDate, maxUntil, value, onChange, except 
       </label>
       {rule && (
         <>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t("days")}>
+          <div className={compact ? "flex flex-wrap gap-1.5" : "flex flex-wrap gap-2"} role="group" aria-label={t("days")}>
             {SCHOOL_DAYS.map((day) => (
-              <label key={day} className="flex min-h-11 items-center gap-1.5 rounded-full border-2 border-[var(--sg-hairline)] px-3 text-sm has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50">
+              <label key={day} className={compact
+                ? "flex min-h-10 items-center gap-1.5 rounded-lg border border-neutral-300 px-2.5 text-sm has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50"
+                : "flex min-h-11 items-center gap-1.5 rounded-full border-2 border-[var(--sg-hairline)] px-3 text-sm has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50"}>
                 <input
                   type="checkbox"
                   checked={rule.days.includes(day)}
@@ -74,7 +85,7 @@ export function RecurrenceFields({ startDate, maxUntil, value, onChange, except 
             <label className="flex items-center gap-2">
               <span>{t("every")}</span>
               <select
-                className={control}
+                className={compact ? compactControl : control}
                 value={rule.intervalWeeks}
                 onChange={(e) => onChange({ ...value!, intervalWeeks: Number(e.target.value) })}
               >
@@ -87,7 +98,7 @@ export function RecurrenceFields({ startDate, maxUntil, value, onChange, except 
               <span>{t("until")}</span>
               <input
                 type="date"
-                className={control}
+                className={compact ? compactControl : control}
                 value={rule.until}
                 min={startDate}
                 max={maxUntil}
@@ -95,7 +106,9 @@ export function RecurrenceFields({ startDate, maxUntil, value, onChange, except 
               />
             </label>
           </div>
-          <p className="text-sm text-[var(--sg-ink-soft)]" aria-live="polite">{t("summary", { count })}</p>
+          {summary ? summary(count) : (
+            <p className="text-sm text-[var(--sg-ink-soft)]" aria-live="polite">{t("summary", { count })}</p>
+          )}
         </>
       )}
     </fieldset>

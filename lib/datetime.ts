@@ -90,8 +90,8 @@ export function formatShortCalendarDate(date: string, locale: string, weekday = 
 }
 
 /** "יום שלישי, 1 בדצמבר" for a `YYYY-MM-DD` calendar date (no timezone shift). */
-export function formatCalendarDate(date: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(
-    new Date(`${date}T00:00:00Z`),
-  );
+export function formatCalendarDate(date: string, locale: string, withYear = false): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "long", day: "numeric", month: "long", year: withYear ? "numeric" : undefined, timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
 }

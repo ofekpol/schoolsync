@@ -48,10 +48,10 @@ export function ConfirmButton({ children, label, question, confirmLabel, onConfi
       <span className="text-red-900">{question}</span>
       {extra && <span className="basis-full">{extra}</span>}
       <button ref={yesRef} type="button" onClick={async () => { setAsking(false); await onConfirm(); }}
-        className="rounded bg-red-700 px-2 py-0.5 font-semibold text-white hover:bg-red-800">
+        className="min-h-7 rounded bg-red-700 px-2.5 font-semibold text-white hover:bg-red-800 pointer-coarse:min-h-10">
         {confirmLabel}
       </button>
-      <button type="button" onClick={() => setAsking(false)} className="rounded px-2 py-0.5 text-neutral-700 hover:bg-white">
+      <button type="button" onClick={() => setAsking(false)} className="min-h-7 rounded px-2.5 text-neutral-700 hover:bg-white pointer-coarse:min-h-10">
         {t("keep")}
       </button>
     </span>

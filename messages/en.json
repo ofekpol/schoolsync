@@ -315,7 +315,7 @@
     },
     "categories": {
       "title": "Profile categories",
-      "description": "Define categories and options (e.g. subject, grade, role). Staff are asked to pick theirs at their next sign-in, except in categories an admin assigns. Labels in regular categories only describe people; only an admin-assigned category can grant permissions.",
+      "description": "For example subject, grade or role. Staff pick theirs on their profile.",
       "demoNote": "In the demo you can view categories but not change them.",
       "listLabel": "Category list",
       "empty": "No categories yet. Until there is one, no staff member is asked to fill in a profile.",
@@ -345,10 +345,10 @@
       "errorArchive": "Archiving failed. Try again.",
       "errorReorder": "Reordering failed. Try again.",
       "errorDemo": "Categories cannot be changed in the demo.",
-      "adminAssigned": "Assigned by an admin only",
-      "adminAssignedHint": "Staff see this category on their profile but cannot change it. Assign it from the staff page; each option can carry permissions. When an existing category switches to admin-assigned, the choices staff made in it themselves are cleared.",
-      "adminAssignedBadge": "Admin only",
-      "errorPermissions": "Permissions can only be attached to an admin-assigned category.",
+      "adminAssigned": "Only admins assign",
+      "adminAssignedHint": "Assign it on the staff tab. Each option can carry permissions.",
+      "adminAssignedBadge": "Admins only",
+      "errorPermissions": "Permissions can only be attached to a category that admins assign.",
       "permissions": {
         "groupLabel": "Permissions of {name}",
         "rooms": {
@@ -368,7 +368,9 @@
       "restorePermissions": "These labels include room permissions, which return right away. Canceled room bookings do not come back.",
       "errorRestore": "Restoring failed. Try again.",
       "errorRestoreDuplicate": "An active category already uses this name. Rename it, then try to restore again.",
-      "flipOffTitle": "Let staff pick {name} themselves?"
+      "flipOffTitle": "Let staff pick {name} themselves?",
+      "archived": "{name} was archived.",
+      "restored": "{name} was restored."
     }
   },
   "invite": {
@@ -890,8 +892,6 @@
     "title": "Rooms",
     "manageLink": "Manage rooms",
     "date": "Date",
-    "prevDay": "Previous day",
-    "nextDay": "Next day",
     "today": "Today",
     "periodsLabel": "Periods",
     "search": "Search room",
@@ -918,7 +918,7 @@
     "canceledOk": "Booking canceled.",
     "notConsecutive": "You can only book periods in a row.",
     "errors": {
-      "slot_taken": "Someone just took this room. Refresh the page.",
+      "slot_taken": "Someone just took this room.",
       "period_over": "This period is already over.",
       "out_of_range": "You can book from today until the end of the school year.",
       "not_in_week": "There is no such period on this day.",
@@ -931,17 +931,18 @@
       "invalid_staff": "Staff member not found.",
       "demo_disabled": "Changes are off in the demo.",
       "generic": "Something went wrong. Try again.",
-      "periodInUseList": "Cannot remove these periods because they are in use: {list}. Cancel or move them first.",
-      "roomInUseList": "Cannot archive the room because it has {list}. Remove them first.",
       "nothing_free": "Every date in the series is taken; nothing was booked.",
       "version_conflict": "The draft was updated while publishing. Press again to publish what you see here",
       "no_occurrences": "There are no dates between the start and end dates.",
       "start_not_in_days": "The first date's weekday must be one of the repeat days.",
-      "slot_has_bookings": "This period already has bookings."
+      "slot_has_bookings": "This period already has bookings.",
+      "release_booked": "{name} has a booking on this date. Cancel it first.",
+      "periodInUse": "The removed periods are in use. Cancel or move these first:",
+      "roomInUse": "The room is still in use. Remove these first:"
     },
     "manage": {
       "title": "Manage rooms",
-      "addPeriod": "Period",
+      "addPeriod": "Add period",
       "removePeriod": "Remove period {number} on {day}",
       "start": "Start",
       "end": "End",
@@ -972,7 +973,7 @@
       "saveSlot": "Save",
       "clearSlot": "Remove fixed use",
       "release": "Free",
-      "releasedOn": "Free on:",
+      "releasedOn": "Freed on:",
       "undoRelease": "Undo freeing on {date}",
       "close": "Close",
       "undoChanges": "Undo changes",
@@ -1002,7 +1003,7 @@
       "backToRegular": "Back to the regular hours",
       "periodCount": "{count, plural, one {1 period} other {# periods}}",
       "tabsLabel": "Room settings",
-      "hoursTab": "Hours",
+      "hoursTab": "School hours",
       "archiveTitle": "Archive ({count})",
       "restore": "Restore",
       "restoreRoom": "Restore {name}",
@@ -1011,7 +1012,11 @@
       "moreConflicts": "and {count} more",
       "conflictsKeep": "{count, plural, one {Keep it} other {Keep them}}",
       "conflictsCancel": "{count, plural, one {Cancel it} other {Cancel them}}",
-      "pickDay": "Day"
+      "pickDay": "Day",
+      "nameRequired": "Enter a room name.",
+      "leaveTitle": "Leave without saving?",
+      "leaveYes": "Leave without saving",
+      "leaveNo": "Stay here"
     },
     "over": "Ended",
     "releasedTag": "Freed once",
@@ -1027,14 +1032,13 @@
     "summary": "{room} · {date} · {periods} ({times})",
     "dayTitle": "Periods on this day",
     "bookedBy": "Booked by {name}",
-    "bookedByMe": "Booked by you",
+    "bookedByMe": "Your booking",
     "nothingToBook": "No free periods to book on this day.",
     "blockerAt": "{day}, period {period}",
     "blockerOnDate": "{date}, period {period}",
     "blockerBooking": "{when}: a booking in {room}",
     "blockerWeekly": "{when}: {room} ({label})",
     "blockerWeeklyShort": "fixed use on {when} ({label})",
-    "blockerBookingShort": "a booking on {when}",
     "cancelBookingIn": "Cancel the booking of {room}, {date}, {periods}",
     "blockerBookingBy": "a booking by {name} on {date}, {periods}",
     "board": {
@@ -1064,7 +1068,8 @@
       "dayOver": "Today's periods are over.",
       "goNextDay": "Go to the next school day",
       "filters": "Filter",
-      "filtersActive": "Filter, {count} active"
+      "filtersActive": "Filter, {count} active",
+      "noDayAfterYear": "The school year ends on {date}. Rooms cannot be booked after it."
     },
     "seriesBooked": "{count, plural, one {Booked one date} other {Booked # dates}}",
     "seriesSkipped": "{count, plural, one {One date was not booked:} other {# dates were not booked:}}",
@@ -1076,7 +1081,7 @@
     },
     "seriesTag": "Recurring booking",
     "editSeries": "Edit series",
-    "saveSeries": "Save series",
+    "saveSeries": "Save from {date}",
     "cancelEditSeries": "Cancel editing",
     "seriesUpdatedOk": "The series was updated.",
     "mineList": {
@@ -1109,7 +1114,12 @@
       "followingOk": "The bookings from this date on were canceled.",
       "seriesOk": "The series was canceled."
     },
-    "repeats": "{days}, every {weeks}, until {until}"
+    "repeats": "{days}, every {weeks}, until {until}",
+    "moreBlockers": "and {count} more",
+    "editSeriesTitle": "Edit series · {room}",
+    "cancelWhat": "What should be canceled?",
+    "dates": "{count, plural, =0 {No dates in this range} one {One date} other {# dates}}",
+    "datesOf": "{count} of {total} dates will be booked"
   },
   "recurrence": {
     "repeat": "Repeats weekly",

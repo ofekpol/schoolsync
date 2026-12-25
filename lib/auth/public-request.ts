@@ -22,13 +22,15 @@ const PUBLIC_PREFIXES = [
   "/api/v1/ical-subscriptions/personal",
   // Link-preview image for shared /demo links; crawlers have no session.
   "/demo/opengraph-image",
+  // Tells an AI agent where to sign in before it has a token.
+  "/.well-known/oauth-protected-resource",
 ];
 
 const DEMO_PUBLIC_PATHS = new Set(["/demo", "/api/v1/demo", "/api/cron/demo-cleanup"]);
 
 const RESERVED_PREFIXES = [
   "/auth", "/invite", "/ical", "/api", "/admin",
-  "/dashboard", "/events", "/profile", "/_next", "/schedule", "/platform", "/support", "/demo",
+  "/dashboard", "/events", "/profile", "/_next", "/schedule", "/platform", "/support", "/demo", "/oauth",
 ];
 
 export function shouldBypassAuthRefresh(pathname: string): boolean {
@@ -42,6 +44,9 @@ export function shouldBypassAuthRefresh(pathname: string): boolean {
 
   // Public demo entry + creation (reachable with no cookie or an expired one) and its cleanup cron.
   if (DEMO_PUBLIC_PATHS.has(pathname)) return true;
+
+  // AI agents send a bearer token, not cookies; the route checks it (lib/mcp/auth.ts).
+  if (pathname === "/api/mcp") return true;
 
   // Prefix match for auth and API public routes
   if (PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;

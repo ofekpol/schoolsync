@@ -31,6 +31,7 @@
   "dependencies": {
     "@ai-sdk/groq": "^4.0.71",
     "@base-ui/react": "^1.4.1",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.105.3",
     "@tailwindcss/postcss": "^4.3.0",

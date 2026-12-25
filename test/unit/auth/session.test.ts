@@ -2,9 +2,10 @@ import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock @/lib/supabase/server so getSession() is testable in isolation
 const getUserMock = vi.fn();
+const getClaimsMock = vi.fn(async (): Promise<unknown> => ({ data: { claims: { sub: "u1" } }, error: null }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
-    auth: { getUser: getUserMock },
+    auth: { getUser: getUserMock, getClaims: getClaimsMock },
   }),
 }));
 
@@ -50,6 +51,15 @@ describe("AUTH-04: getSession()", () => {
     getUserMock.mockResolvedValue({ data: { user: { id: "u1", email: "x@y" } }, error: null });
     const u = await getSession();
     expect(u?.id).toBe("u1");
+  });
+
+  it.each([
+    ["a token issued to an AI agent", { data: { claims: { sub: "u1", client_id: "claude" } }, error: null }],
+    ["claims that cannot be read", { data: null, error: { message: "bad" } }],
+  ])("returns null for %s", async (_name, claims) => {
+    getUserMock.mockResolvedValue({ data: { user: { id: "u1", email: "x@y" } }, error: null });
+    getClaimsMock.mockResolvedValueOnce(claims);
+    await expect(getSession()).resolves.toBeNull();
   });
 
   it("returns null when getUser errors (invalid JWT)", async () => {

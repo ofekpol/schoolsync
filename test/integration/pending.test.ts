@@ -375,6 +375,7 @@ describe.skipIf(skipIfNoTestDb)("PENDING-05: signing up again with the same emai
     const secondAuthId = randomUUID();
     const email = `pending-05-${firstAuthId.slice(0, 8)}@test`;
     await createPendingRegistration({ authUserId: firstAuthId, email, fullName: "First", schoolId: testSchoolA });
+    const firstId = (await getPendingRegistrationByAuthId(firstAuthId))!.id;
     if (reviewOutcome) {
       await testDb!
         .update(schema.pendingRegistrations)
@@ -388,7 +389,7 @@ describe.skipIf(skipIfNoTestDb)("PENDING-05: signing up again with the same emai
       .select()
       .from(schema.pendingRegistrations)
       .where(eq(schema.pendingRegistrations.email, email));
-    return { rows, firstAuthId, secondAuthId };
+    return { rows, firstId, firstAuthId, secondAuthId };
   }
 
   it("reopens a rejected request for the new account and school", async () => {
@@ -407,6 +408,13 @@ describe.skipIf(skipIfNoTestDb)("PENDING-05: signing up again with the same emai
     const inbox = await listPendingRegistrations(testSchoolB);
     expect(inbox.some((row) => row.authUserId === secondAuthId)).toBe(true);
     expect(await getPendingRegistrationByAuthId(firstAuthId)).toBeNull();
+  });
+
+  it("gives the reopened request a new id, so an admin page that hid the old one shows it", async () => {
+    if (shouldSkip()) return;
+    const { rows, firstId } = await signUpReviewAndRetry("rejected");
+
+    expect(rows[0].id).not.toBe(firstId);
   });
 
   it.each([null, "approved"] as const)("leaves a request with outcome %s as it was", async (outcome) => {

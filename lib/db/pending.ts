@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, withSchool } from "@/lib/db/client";
 import { supabaseAdmin } from "@/lib/db/supabase-admin";
@@ -42,6 +43,8 @@ export async function createPendingRegistration(params: {
     .update(pendingRegistrations)
     .set({
       ...request,
+      // A new id: the admin's open page hides ids it has already handled.
+      id: randomUUID(),
       requestedAt: new Date(),
       reviewedAt: null,
       reviewedBy: null,

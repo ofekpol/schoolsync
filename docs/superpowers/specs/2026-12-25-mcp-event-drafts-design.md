@@ -97,6 +97,17 @@ Before the full build, connect a minimal server and confirm:
 3. What an agent's token can do directly against Supabase Auth, such as changing account details. If it
    can do more than we accept, stop and revisit sign-in.
 
+Results (2026-12-25, staging, a disposable user connected from claude.ai):
+
+- Sign-in works: Claude registered itself, the user approved, and the tool returned the user's id.
+- Changing the password or metadata was refused with 403, "OAuth client access tokens are not allowed to
+  access this endpoint" (Supabase Auth log). Changing the email uses the same endpoint; it was not tried.
+- Listing the user's connected agents was refused the same way.
+- Reading `events` and `staff_users` directly returned no rows, while staging holds 1,642 and 170. Every
+  readable table is limited by `app.school_id`, which only our server sets.
+- Not tested yet: Claude Duet, signing the user out with the token, and whether disconnecting an agent
+  stops its token at once.
+
 Muse is not a launch requirement: third parties report US and Canada only, and Meta's readable pages do
 not confirm custom MCP servers.
 

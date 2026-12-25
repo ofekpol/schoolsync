@@ -17,7 +17,7 @@
 - No dependency added to `package.json`. Python deps pinned in `solver/requirements.txt`. Venv at `solver/.venv`, git-ignored; nothing global.
 - Staging only, via `.env.staging.local` (loaded by the user). Never print secrets, tokens, names or ids of real people. Production is never read.
 - Benchmark files that could hold real ids live in `solver/bench/` (git-ignored). Only `solver/bench/.gitkeep`-free code and the numbers are committed.
-- Branch `feature/timetable-solver` from `staging`. No worktrees. No Vercel production change; preview only. Ask before any payment.
+- Branch `feature/timetable-solver` from `staging`. No Vercel production change; preview only. Ask before any payment.
 - Files owned by Track B (`lib/timetable/constraints/`, `components/**/setup/`, etc.) are not touched.
 
 ## Review Focus

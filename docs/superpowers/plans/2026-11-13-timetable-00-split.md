@@ -72,7 +72,7 @@ is met.
    done.** If one happens anyway, re-enable the service on `/platform/schools` and re-run the
    seed.
 8. Project rules apply everywhere: no direct commits to `main`, merge commits only after all
-   checks are green, `pnpm build` passes, no worktrees, production data is never read.
+   checks are green, `pnpm build` passes, production data is never read.
 
 ## Outlines
 

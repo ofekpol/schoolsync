@@ -93,7 +93,17 @@ describe("event-type scope on event write routes", () => {
     isEventTypeAllowedMock.mockResolvedValue(true);
     const res = await submitEvent(request("POST"), context);
     expect(res.status).toBe(200);
-    expect(publishEventMock).toHaveBeenCalledWith(EDITOR.schoolId, EVENT_ID, EDITOR.id);
+    expect(publishEventMock).toHaveBeenCalledWith(EDITOR.schoolId, EVENT_ID, EDITOR.id, undefined);
+  });
+
+  it("submit publishes only the version it just saved, and reports a draft changed meanwhile", async () => {
+    isEventTypeAllowedMock.mockResolvedValue(true);
+    updateDraftMock.mockResolvedValue({ status: "ok", version: 7 });
+    publishEventMock.mockRejectedValue(new Response("", { status: 409, statusText: "version_conflict" }));
+    const res = await submitEvent(request("POST", { title: "x" }), context);
+    expect(publishEventMock).toHaveBeenCalledWith(EDITOR.schoolId, EVENT_ID, EDITOR.id, 7);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "version_conflict" });
   });
 
   it("submit returns 404 for a draft the editor does not own", async () => {

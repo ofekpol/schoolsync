@@ -191,9 +191,10 @@ export function updateEventSeries(
 /** Publishes the draft and its series in one transaction: all of it, or none. */
 export function publishEventSeries(
   schoolId: string, userId: string, eventId: string, dates: string[], rule: WeeklyRule,
+  expectedVersion?: number,
 ): Promise<{ seriesId: string; count: number } | null> {
   return withSchool(schoolId, async (tx) => {
-    await publishInTx(tx, schoolId, eventId, userId);
+    await publishInTx(tx, schoolId, eventId, userId, expectedVersion);
     return createSeriesInTx(tx, schoolId, userId, eventId, dates, rule);
   });
 }

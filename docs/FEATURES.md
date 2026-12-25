@@ -26,6 +26,7 @@ Tests: U = unit, I = integration (real Postgres), E = Playwright e2e.
 | 18 | Health probe + uptime workflow | `app/api/health`, `.github/workflows/uptime.yml` | — | — | — | prod |
 | 19 | Legal pages: privacy, accessibility statement | `app/(public)/privacy`, `app/(public)/accessibility`, `lib/legal.ts` | — | — | — | prod |
 | 20 | Hebrew/English UI | `messages/*.json`, `lib/i18n` | — | — | — | prod |
+| 21 | AI agents (MCP): a teacher's own agent prepares event drafts, the teacher publishes from a link; connect and disconnect | `app/api/mcp`, `app/.well-known/oauth-protected-resource`, `app/oauth/consent`, `app/profile/agents`, `lib/mcp/*`, `lib/events/agent-draft.ts`, `components/agents` | — | Supabase OAuth server (OPERATIONS.md §2) | U: mcp, agents · I: mcp-prepare-event · E: agent-draft | PR |
 | — | Timetable (מערכת שעות) | branch `feature/timetable` | 0023–0028 | — | — | parked |
 
 ## Found while mapping (input for phases 3–5)

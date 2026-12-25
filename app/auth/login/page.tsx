@@ -1,7 +1,8 @@
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { EmailPasswordSignInForm } from "@/components/auth/EmailPasswordSignInForm";
-import { getPostLoginRedirect } from "@/lib/auth/redirects";
+import { getPostLoginRedirect, postLoginTarget } from "@/lib/auth/redirects";
 import { getStaffUser } from "@/lib/auth/session";
+import type { Route } from "next";
 import Link from "next/link";
 import { GuestViewButton } from "@/components/auth/GuestViewButton";
 import { redirect } from "next/navigation";
@@ -22,7 +23,7 @@ export default async function LoginPage({
 }) {
   const { next, token, confirmed, error, school: schoolParam } = await searchParams;
   const user = await getStaffUser();
-  if (user) redirect(getPostLoginRedirect(user));
+  if (user) redirect(postLoginTarget(getPostLoginRedirect(user), next) as Route);
   const found = await resolveSchoolFromParam(schoolParam);
   // Demo schools take no sign-ups (resolveSchoolIdFromParam refuses them too).
   const school = found?.demoExpiresAt === null ? found : null;
@@ -48,8 +49,14 @@ export default async function LoginPage({
           </div>
         )}
 
+        {error === "invalid_reset_link" && (
+          <div className="rounded-md bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive text-center">
+            הקישור לאיפוס הסיסמה אינו תקף או פג תוקפו. לחצו על &quot;שכחתם סיסמה?&quot; כדי לקבל קישור חדש.
+          </div>
+        )}
+
         <div className="space-y-4">
-          <EmailPasswordSignInForm school={school?.accessToken} />
+          <EmailPasswordSignInForm school={school?.accessToken} next={next} />
           <p className="text-center text-sm">
             <Link href="/auth/forgot-password" className="text-muted-foreground underline hover:text-foreground">
               {t("link")}

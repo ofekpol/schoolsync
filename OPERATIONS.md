@@ -33,6 +33,23 @@ Never commit `.env.local`. The `.env.example` file is the canonical list of expe
    - Prefer **Project Settings → Database → Connection pooling → URI** for local development and IPv4-only hosts. Supabase direct DB hosts are often IPv6-only.
    - Direct URLs from **Connection String → URI** are fine only when the runtime has IPv6 connectivity.
 
+### AI agents (OAuth server)
+
+Teachers connect their own AI agent to `/api/mcp`; Supabase signs them in. Per environment, in the Supabase dashboard:
+
+1. Authentication → URL Configuration: **Site URL** is the app's public address. Supabase sends teachers to Site URL + the path below.
+2. Authentication → OAuth Server: turn it on, set **Authorization Path** to `/oauth/consent`, and turn on **Dynamic Client Registration** (agents register themselves, so anyone can register one under any name; the consent page therefore shows the address that receives the access).
+3. The app must be reachable without a Vercel login, otherwise agents cannot connect.
+
+| Environment | OAuth server |
+|---|---|
+| Staging | on since 2026-12-25; staging is behind the Vercel login, so agents cannot reach it unless that is lifted |
+| Production | off |
+
+- **Turn it off:** switch OAuth Server off in the same screen. New connections stop. Check with a connected agent that its next call fails, because a token can live up to an hour.
+- **Disconnect one agent:** the teacher does it at `/profile/agents`. Deactivating a teacher also blocks their agents.
+- **Limit:** 50 prepared drafts per teacher per day (`lib/ai/quota.ts`).
+
 ## 3. Migrations
 
 Schema lives in `lib/db/schema.ts`. To apply schema changes:
@@ -132,10 +149,10 @@ Blocked until `edusolutions.co.il` DNS is live (`nslookup edusolutions.co.il 1.1
 2. **Keep `school-gantt.vercel.app` serving, no redirect.** Staff and parents already have links and iCal subscriptions on it; calendar clients handle redirects poorly.
 3. **Vercel env (Production):** `NEXT_PUBLIC_APP_URL=https://app.edusolutions.co.il`, then redeploy `main`.
 4. **Supabase prod → Authentication → URL Configuration:** Site URL `https://app.edusolutions.co.il`; add `https://app.edusolutions.co.il/**` to Redirect URLs (keep the old origin's entry).
-5. **Auth email sender:** Resend → add and verify `edusolutions.co.il` (SPF/DKIM records at the DNS provider). Supabase prod → Authentication → SMTP Settings: host `smtp.resend.com`, port 465, user `resend`, password = a Resend API key, sender `no-reply@edusolutions.co.il`, name `EduSolutions`. Without custom SMTP, Supabase's built-in sender is rate-limited to a few emails per hour.
+5. **Auth email sender (done 2026-12-25):** Zoho Mail. Supabase prod → Authentication → Emails → SMTP Settings: host `smtp.zoho.com`, port 465, user and sender `support@edusolutions.co.il`, name `SchoolSync`, password = a Zoho app password for that mailbox (kept only in Supabase; if it is revoked, sign-up and reset emails stop). SPF, DKIM and MX records are in Vercel DNS. `support@` is a Zoho user; `info@` is a receive-only group and cannot send. Supabase allows 30 emails per hour by default with custom SMTP: raise it under Rate Limits before onboarding a whole school. Staging still uses Supabase's built-in sender and English templates. Email templates (Hebrew, edited in the dashboard only): **Confirm sign up** must link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`; the default `{{ .ConfirmationURL }}` does not carry the `token_hash` that route needs. **Reset password** still uses `{{ .ConfirmationURL }}`, which only works in the browser that asked for the reset. Once `/auth/confirm` with `type=recovery` is live in production, change its link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`.
 6. **Google OAuth (Google Cloud console):** add `https://app.edusolutions.co.il` to Authorized JavaScript origins. The redirect URI stays the Supabase callback, so nothing else changes.
 7. **Company site (EduSolutions repo):** set `NEXT_PUBLIC_GANTT_URL=https://app.edusolutions.co.il`.
-8. **Check:** password reset from `/auth/login` arrives from `no-reply@edusolutions.co.il` and its link opens on the new domain; Google sign-in works; an old `school-gantt.vercel.app/<token>` link still opens.
+8. **Check:** password reset from `/auth/login` arrives from `support@edusolutions.co.il` and its link opens on the new domain; Google sign-in works; an old `school-gantt.vercel.app/<token>` link still opens.
 
 **E2E against staging:** `PLAYWRIGHT_BASE_URL=<staging url> VERCEL_AUTOMATION_BYPASS_SECRET=<from .env.staging.local> pnpm playwright`. Generate the bypass in Vercel → Settings → Deployment Protection; it applies to the whole project.
 

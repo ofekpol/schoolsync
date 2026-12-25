@@ -54,6 +54,8 @@ app/
   (platform)/platform/schools — Platform admins: provision schools, set each school's services (`lib/services.ts`), list links, "enter school" as the support admin (migration 0031, audited)
   api/health/                — Uptime probe (app + `select 1`), hit by `.github/workflows/uptime.yml`
   api/v1/                    — REST route handlers (public/, events/, admin/ incl. import/, ai/, auth/, ical-subscriptions/, export/ics, platform/, rooms/, profile/, support/, demo/)
+  api/mcp/                   — MCP endpoint for teachers' own AI agents (prepares drafts, never publishes); sign-in document at /.well-known/oauth-protected-resource
+  oauth/consent/             — Approve an AI agent; /profile/agents lists and disconnects them
   ical/[token]/route.ts      — text/calendar feed (unauthenticated, token-gated)
   auth/                      — /login, /register, /confirm, /callback, /pending, /deactivated, /change-password
   invite/[token]/            — Invite redemption page
@@ -64,6 +66,7 @@ lib/
   permissions/               — getPermissions/hasPermission: powers from admin-assigned profile labels
   rooms/                     — Rooms service: guard, week, rooms, weekly slots, bookings, day view (day.ts is client-safe)
   ai/                        — chat/ (staff chat tools), adder/ (smart adder: parse + conflict check), model.ts, quota.ts
+  mcp/                       — AI agent access: token check, tools, event checks, draft saving
   ical/                      — VEVENT serializer + subscriptions
   views/                     — Event → weekly Gantt / calendar / agenda projections; public-viewer data + polling hook
   datetime.ts                — Timezone helpers (Asia/Jerusalem)
@@ -129,6 +132,8 @@ Google OAuth requires the Google provider enabled in the Supabase dashboard (Cli
 **Profile permissions** (migration 0029): options of admin-assigned profile categories carry `permissions` (`rooms.book`, `rooms.manage`; manage implies book). `lib/permissions` resolves them; admins hold all, only active staff hold any. They sit beside roles and never widen what roles control. Staff cannot set admin-assigned labels on themselves (`admin_assigned`); admin label changes are audited.
 
 **Rooms** (service `rooms`, migration 0030): every `/api/v1/rooms` route goes through `requireRoomsPermission` (`lib/rooms/guard.ts`). Viewing and booking need `rooms.book`; setting up the week, rooms and weekly slots needs `rooms.manage`. Writes lock the room row; one active booking per room/date/period is a unique index. Design: `docs/superpowers/specs/2026-11-26-rooms-design.md`.
+
+**AI agents** (`/api/mcp`): agents sign in through Supabase's OAuth server. Their tokens carry `client_id` and work only on `/api/mcp` (`lib/mcp/auth.ts`); `getSession()` refuses them, so an agent can never publish, edit or cancel. Do not accept bearer tokens in other routes. Setup: `OPERATIONS.md` §2. Design: `docs/superpowers/specs/2026-12-25-mcp-event-drafts-design.md`.
 
 **Roles:** `editor` | `admin` | `viewer` (stored in `staff_users.role`). **Platform admins** are rows in `platform_admins` (auth user ids), separate from school roles; they reach `/platform/schools`.
 
@@ -275,12 +280,39 @@ Never commit these. Never ask for or paste secret values in chat — have the us
 
 - Never commit directly to `main`
 - Branch naming: `feature/<desc>`, `fix/<desc>`, `phase/<n>-<desc>`
-- For every new feature: create a new branch (`git checkout -b feature/<desc>`) from `staging`, work on it, then merge into `staging` and verify on the staging deployment; promote with `staging` → `main` (see OPERATIONS.md §7 "Environments")
+- For every new feature: create a new branch from `origin/staging` in its own worktree (see below), work on it, then merge into `staging` and verify on the staging deployment; promote with `staging` → `main` (see OPERATIONS.md §7 "Environments")
 - Hotfixes merged straight into `main` must be merged back into `staging`
 - Merge PRs with a merge commit, only after **all** checks on that PR are green (including the PR's own CI jobs: "Lint, Typecheck", "Unit + integration tests", "Build, E2E"). Auto-merge is disabled on the repo.
 - Verify `pnpm build` passes before merging
 - Keep commits atomic per logical change
-- Never spawn agents with `isolation: "worktree"`.
+
+### Parallel sessions: one worktree per task
+
+Several sessions work on this repo at once, so every task that changes files gets its own worktree and branch. Do not wait for another session to finish. Read-only work needs no worktree.
+
+Start (Git Bash, from the main folder), then enter it with `EnterWorktree` (`path`):
+
+```bash
+git fetch origin staging
+git worktree add --no-track -b feature/<desc> .claude/worktrees/<desc> origin/staging   # existing branch: git worktree add .claude/worktrees/<desc> <branch>
+cp .env.local .env.staging.local .claude/worktrees/<desc>/
+mkdir -p .claude/worktrees/<desc>/.claude && cp -r .claude/skills .claude/launch.json .claude/settings.local.json .claude/worktrees/<desc>/.claude/
+cd .claude/worktrees/<desc> && pnpm install --frozen-lockfile --prefer-offline   # a few minutes; never link node_modules to another folder
+```
+
+- **Main folder:** never switch its branch or edit tracked files there; another session may be using it. Work already in progress there may be finished there.
+- **Ownership:** touch only your own worktree and branch. Never commit, stash, reset or remove another session's work. The stash is shared by all worktrees: use a WIP commit instead of `git stash`.
+- **Same files:** if another open branch changes the same files, tell the user and agree on an order. Otherwise work in parallel and merge `origin/staging` into your branch before the PR merges.
+- **Ports:** 3000 may be another session's server. Run `pnpm dev --port <free port>`, and run Playwright with `PLAYWRIGHT_BASE_URL=http://localhost:<that port>`; without it, Playwright silently tests whatever is already on 3000.
+- **Shared database:** all worktrees use the same dev and staging databases and the same test schools. Run `pnpm test:unit` freely; run integration tests only for the files you need, and rerun an odd failure or timeout alone before debugging it (another session may be using the database or the CPU). The PR's CI runs the full suite on its own database.
+- **Migrations:** before picking a number, check `db/migrations/` in `origin/staging`, open PRs and the other worktrees (`git worktree list`). If a number is taken when you merge, rename yours before it is applied anywhere.
+- **Finish:** after the PR merges, stop your dev server, go back to the main folder and run the three commands below. Delete `node_modules` first: its paths are too long for git on Windows, so `git worktree remove` alone fails halfway and leaves the folder behind. If git refuses because of uncommitted changes, look at them and ask; never use `--force` on your own.
+
+```bash
+node -e "require('fs').rmSync(process.argv[1],{recursive:true,force:true})" .claude/worktrees/<desc>/node_modules
+git worktree remove .claude/worktrees/<desc>
+git branch -d <branch>
+```
 
 ## How Claude Should Work
 

@@ -2,9 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const verifyOtpMock = vi.fn();
+const signOutMock = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
-    auth: { verifyOtp: verifyOtpMock },
+    auth: { verifyOtp: verifyOtpMock, signOut: signOutMock },
   }),
 }));
 
@@ -46,6 +47,7 @@ function verifiedUser(userMetadata: Record<string, unknown>) {
 describe("GET /auth/confirm", () => {
   beforeEach(() => {
     verifyOtpMock.mockReset();
+    signOutMock.mockReset();
     getStaffUserByAuthIdMock.mockReset();
     createPendingRegistrationMock.mockReset();
     getPendingRegistrationByAuthIdMock.mockReset();
@@ -59,8 +61,8 @@ describe("GET /auth/confirm", () => {
     expect(res.headers.get("location")).toContain("/auth/login?error=invalid_token");
   });
 
-  it("redirects to /auth/login?error=invalid_token when type is not signup", async () => {
-    const res = await GET(new NextRequest("http://localhost/auth/confirm?token_hash=abc&type=recovery"));
+  it("redirects to /auth/login?error=invalid_token when type is not supported", async () => {
+    const res = await GET(new NextRequest("http://localhost/auth/confirm?token_hash=abc&type=invite"));
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toContain("/auth/login?error=invalid_token");
   });
@@ -107,5 +109,55 @@ describe("GET /auth/confirm", () => {
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toContain("/auth/login?confirmed=1");
     expect(createPendingRegistrationMock).not.toHaveBeenCalled();
+  });
+
+  describe("password recovery", () => {
+    const recover = () =>
+      GET(new NextRequest("http://localhost/auth/confirm?token_hash=validhash&type=recovery"));
+
+    it("verifies the token and opens the new-password page", async () => {
+      verifiedUser({});
+      getStaffUserByAuthIdMock.mockResolvedValue({ id: "u1", status: "active" });
+
+      const res = await recover();
+      expect(verifyOtpMock).toHaveBeenCalledWith({ token_hash: "validhash", type: "recovery" });
+      expect(res.headers.get("location")).toBe("http://localhost/auth/change-password");
+      expect(createPendingRegistrationMock).not.toHaveBeenCalled();
+    });
+
+    it("signs a deactivated user out instead", async () => {
+      verifiedUser({});
+      getStaffUserByAuthIdMock.mockResolvedValue({ id: "u1", status: "deactivated" });
+
+      const res = await recover();
+      expect(signOutMock).toHaveBeenCalled();
+      expect(res.headers.get("location")).toBe("http://localhost/auth/deactivated");
+    });
+
+    it("files the pending registration when the sign-up was never confirmed", async () => {
+      verifiedUser({ full_name: "Test User", school: "test-a" });
+      getStaffUserByAuthIdMock.mockResolvedValue(null);
+      resolveSchoolIdFromParamMock.mockResolvedValue("school-uuid");
+
+      const res = await recover();
+      expect(createPendingRegistrationMock).toHaveBeenCalledWith(
+        expect.objectContaining({ authUserId: "u1", schoolId: "school-uuid" }),
+      );
+      expect(res.headers.get("location")).toBe("http://localhost/auth/change-password");
+    });
+
+    it("sends a banned user to the deactivated page", async () => {
+      verifyOtpMock.mockResolvedValue({ data: { user: null }, error: { code: "user_banned" } });
+
+      const res = await recover();
+      expect(res.headers.get("location")).toBe("http://localhost/auth/deactivated");
+    });
+
+    it("explains that the reset link expired when the token is rejected", async () => {
+      verifyOtpMock.mockResolvedValue({ data: { user: null }, error: { message: "expired" } });
+
+      const res = await recover();
+      expect(res.headers.get("location")).toBe("http://localhost/auth/login?error=invalid_reset_link");
+    });
   });
 });

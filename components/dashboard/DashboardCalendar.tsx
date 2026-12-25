@@ -333,7 +333,7 @@ export function DashboardCalendar({
           </>
         }
         onNewEvent={
-          canCreateEvents ? () => openNewEvent(new Date().toISOString().slice(0, 10)) : undefined
+          canCreateEvents ? () => openNewEvent(jerusalemDateString(new Date())) : undefined
         }
         createActions={createActions}
       />

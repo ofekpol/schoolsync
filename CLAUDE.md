@@ -289,6 +289,7 @@ Never commit these. Never ask for or paste secret values in chat — have the us
 - **Large task (new feature, new flow, auth change):** Ask 1-2 scoping questions first.
 - **Testing:** Write tests for non-trivial domain logic and API routes; skip tests for simple UI wiring.
 - **Production writes** (SQL on prod, bans, platform-admin inserts): give the user the SQL for the prod Supabase SQL editor rather than running it.
+- **Platform admin:** never grant it to a demo or test account on staging or production.
 - **End of task:** One line — what changed, what's next. No summary of the diff.
 
 ## Testing Targets

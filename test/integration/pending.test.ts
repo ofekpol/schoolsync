@@ -366,3 +366,62 @@ describe.skipIf(skipIfNoTestDb)("PENDING-04: cross-school isolation", () => {
     ).rejects.toThrow("pending_registration_not_found");
   });
 });
+
+// Rejecting deletes the auth account but keeps the row, so signing up again brings a new auth id.
+describe.skipIf(skipIfNoTestDb)("PENDING-05: signing up again with the same email", () => {
+  async function signUpReviewAndRetry(reviewOutcome: "rejected" | "approved" | null) {
+    const reviewer = await ensureReviewer(testSchoolA, "pending-reviewer-05@test");
+    const firstAuthId = randomUUID();
+    const secondAuthId = randomUUID();
+    const email = `pending-05-${firstAuthId.slice(0, 8)}@test`;
+    await createPendingRegistration({ authUserId: firstAuthId, email, fullName: "First", schoolId: testSchoolA });
+    const firstId = (await getPendingRegistrationByAuthId(firstAuthId))!.id;
+    if (reviewOutcome) {
+      await testDb!
+        .update(schema.pendingRegistrations)
+        .set({ reviewOutcome, reviewedAt: new Date(), reviewedBy: reviewer.id })
+        .where(eq(schema.pendingRegistrations.email, email));
+    }
+
+    await createPendingRegistration({ authUserId: secondAuthId, email, fullName: "Second", schoolId: testSchoolB });
+
+    const rows = await testDb!
+      .select()
+      .from(schema.pendingRegistrations)
+      .where(eq(schema.pendingRegistrations.email, email));
+    return { rows, firstId, firstAuthId, secondAuthId };
+  }
+
+  it("reopens a rejected request for the new account and school", async () => {
+    if (shouldSkip()) return;
+    const { rows, firstAuthId, secondAuthId } = await signUpReviewAndRetry("rejected");
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      authUserId: secondAuthId,
+      schoolId: testSchoolB,
+      fullName: "Second",
+      reviewOutcome: null,
+      reviewedAt: null,
+      reviewedBy: null,
+    });
+    const inbox = await listPendingRegistrations(testSchoolB);
+    expect(inbox.some((row) => row.authUserId === secondAuthId)).toBe(true);
+    expect(await getPendingRegistrationByAuthId(firstAuthId)).toBeNull();
+  });
+
+  it("gives the reopened request a new id, so an admin page that hid the old one shows it", async () => {
+    if (shouldSkip()) return;
+    const { rows, firstId } = await signUpReviewAndRetry("rejected");
+
+    expect(rows[0].id).not.toBe(firstId);
+  });
+
+  it.each([null, "approved"] as const)("leaves a request with outcome %s as it was", async (outcome) => {
+    if (shouldSkip()) return;
+    const { rows, firstAuthId } = await signUpReviewAndRetry(outcome);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ authUserId: firstAuthId, schoolId: testSchoolA, reviewOutcome: outcome });
+  });
+});

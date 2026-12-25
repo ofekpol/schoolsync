@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, withSchool } from "@/lib/db/client";
 import { supabaseAdmin } from "@/lib/db/supabase-admin";
@@ -18,6 +19,10 @@ export interface PendingRegistrationRecord {
   reviewOutcome: string | null;
 }
 
+/**
+ * Queues a sign-up for admin review. A rejected request is reopened: rejecting deletes the
+ * auth account but keeps the row, whose unique email would otherwise swallow the new request.
+ */
 export async function createPendingRegistration(params: {
   authUserId: string;
   email: string;
@@ -26,16 +31,35 @@ export async function createPendingRegistration(params: {
   /** Resolved server-side from the sign-up link; null when there was none. */
   schoolId: string | null;
 }): Promise<void> {
-  await db
-    .insert(pendingRegistrations)
-    .values({
-      authUserId: params.authUserId,
-      schoolId: params.schoolId,
-      email: params.email,
-      fullName: params.fullName,
-      googleAvatarUrl: params.googleAvatarUrl ?? null,
+  const request = {
+    authUserId: params.authUserId,
+    schoolId: params.schoolId,
+    email: params.email,
+    fullName: params.fullName,
+    googleAvatarUrl: params.googleAvatarUrl ?? null,
+  };
+
+  const reopened = await db
+    .update(pendingRegistrations)
+    .set({
+      ...request,
+      // A new id: the admin's open page hides ids it has already handled.
+      id: randomUUID(),
+      requestedAt: new Date(),
+      reviewedAt: null,
+      reviewedBy: null,
+      reviewOutcome: null,
     })
-    .onConflictDoNothing();
+    .where(
+      and(
+        eq(pendingRegistrations.email, params.email),
+        eq(pendingRegistrations.reviewOutcome, "rejected"),
+      ),
+    )
+    .returning({ id: pendingRegistrations.id });
+  if (reopened.length > 0) return;
+
+  await db.insert(pendingRegistrations).values(request).onConflictDoNothing();
 }
 
 /**

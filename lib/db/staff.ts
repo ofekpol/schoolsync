@@ -322,6 +322,7 @@ export async function updateStaffUser(
   });
 }
 
+/** Ignores letter case, as Supabase Auth does; otherwise "Name@x" would skip name@x's lockout. */
 export async function getStaffUserByEmail(
   email: string,
 ): Promise<{ id: string; status: "pending" | "active" | "deactivated"; loginAttempts: number; lockedUntil: Date | null } | null> {
@@ -333,7 +334,7 @@ export async function getStaffUserByEmail(
       lockedUntil: staffUsers.lockedUntil,
     })
     .from(staffUsers)
-    .where(eq(staffUsers.email, email))
+    .where(eq(sql`lower(${staffUsers.email})`, email.toLowerCase()))
     .limit(1);
   return row ?? null;
 }

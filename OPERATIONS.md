@@ -120,7 +120,7 @@ Required project settings:
 
 Vercel **Preview** env vars point at the staging project. `NEXT_PUBLIC_APP_URL` is deliberately unset on Preview, so links use the request origin.
 
-**Promotion flow:** feature branch → PR into `staging` → verify on the staging URL → PR `staging` → `main`. A hotfix merged straight into `main` must be merged back into `staging`. Merge only when every check on the PR is green (auto-merge is disabled on the repo).
+**Promotion flow:** feature branch → PR into `staging` → verify on the staging URL → PR `staging` → `main`. A hotfix merged straight into `main` must be merged back into `staging`. Docs-only changes go straight to `main` from a branch cut from `origin/main` (see CLAUDE.md, Git Workflow). Merge only when every check on the PR is green (auto-merge is disabled on the repo).
 
 **After merging to `main`:** confirm Vercel created a production deployment for the commit. A push has been skipped before; if so, deploy that commit by hand and check the project's Git settings.
 

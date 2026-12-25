@@ -258,6 +258,7 @@ Never commit these. Never ask for or paste secret values in chat — have the us
 - Branch naming: `feature/<desc>`, `fix/<desc>`, `phase/<n>-<desc>`
 - For every new feature: create a new branch (`git checkout -b feature/<desc>`) from `staging`, work on it, then merge into `staging` and verify on the staging deployment; promote with `staging` → `main` (see OPERATIONS.md §7 "Environments")
 - Hotfixes merged straight into `main` must be merged back into `staging`
+- **Docs-only changes skip `staging`** (Ofek, 2026-12-25): if every changed file is documentation, a plan or git housekeeping (`*.md`, `docs/**`, `.gitignore`), branch from `origin/main`, open a PR to `main` and merge it when its checks pass, without asking. Check `git diff --stat origin/main...HEAD` first: a branch cut from `staging` would release unreleased features. Anything else, workflows and config included, goes through `staging`. No merge back needed.
 - Merge PRs with a merge commit, only after **all** checks on that PR are green (including the PR's own CI jobs: "Lint, Typecheck", "Unit + integration tests", "Build, E2E"). Auto-merge is disabled on the repo.
 - Verify `pnpm build` passes before merging
 - Keep commits atomic per logical change

@@ -5,7 +5,8 @@ import type { EventQuickPublishInput } from "@/lib/validations/events";
 import type { AgentEvent } from "./event-input";
 
 const MAX_TITLE = 120;
-const MAX_RESPONSIBLE = 255;
+/** The event form's own limit for this field. */
+const MAX_RESPONSIBLE = 80;
 const MAX_DESCRIPTION = 2000;
 
 export type Problem = {

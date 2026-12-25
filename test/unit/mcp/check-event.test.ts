@@ -55,7 +55,7 @@ describe("checkEvent", () => {
     ["an unknown event type", { eventTypeKey: "nope" }, "eventTypeKey", "invalid"],
     ["no grades", { grades: [] }, "grades", "missing"],
     ["a grade the school does not have", { grades: [8, 13] }, "grades", "invalid"],
-    ["a responsible name that is too long", { responsible: "x".repeat(256) }, "responsible", "invalid"],
+    ["a responsible name that is too long", { responsible: "x".repeat(81) }, "responsible", "invalid"],
     ["a description that is too long", { description: "x".repeat(2001) }, "description", "invalid"],
   ])("reports only %s", (_name, change, field, expected) => {
     const result = checkEvent({ ...valid, ...change }, options);

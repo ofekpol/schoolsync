@@ -48,6 +48,12 @@ export default async function LoginPage({
           </div>
         )}
 
+        {error === "invalid_reset_link" && (
+          <div className="rounded-md bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive text-center">
+            הקישור לאיפוס הסיסמה אינו תקף או פג תוקפו. לחצו על &quot;שכחתם סיסמה?&quot; כדי לקבל קישור חדש.
+          </div>
+        )}
+
         <div className="space-y-4">
           <EmailPasswordSignInForm school={school?.accessToken} />
           <p className="text-center text-sm">

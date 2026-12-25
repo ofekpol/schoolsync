@@ -135,7 +135,7 @@ function BookingRow({ booking: b, week, checked, onCheck, onOpen, onCancel, room
         <span className="font-medium text-neutral-900">{date}</span>
         <span className="text-neutral-600">
           {" · "}{periods}
-          {times && <> · <bdi dir="ltr" className="tabular-nums">{times}</bdi></>}
+          {times && <> · <bdi dir="ltr" className="whitespace-nowrap tabular-nums">{times}</bdi></>}
         </span>
         {b.note && <span className="block text-neutral-600">{b.note}</span>}
       </button>

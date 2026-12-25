@@ -25,8 +25,8 @@ describe("what a room message says", () => {
         periods={[{ period: 2, start: "08:50", end: "09:35" }]} cells={[{ period: 2, state: "free", released: false, over: false }]}
         initialPeriod={2} canManage={false} readOnly={false} onChanged={vi.fn()} onBooked={onBooked} maxRepeatUntil="2027-01-20" />,
     );
-    const once = "ספרייה · יום רביעי, 23 בדצמבר · שיעור 2 (⁦08:50–09:35⁩)";
-    const weekly = "ספרייה · יום רביעי, כל שבוע, עד 20 בינואר · שיעור 2 (⁦08:50–09:35⁩)";
+    const once = "ספרייה · יום רביעי, 23 בדצמבר · שיעור 2 (⁦08:50–\u206009:35⁩)";
+    const weekly = "ספרייה · יום רביעי, כל שבוע, עד 20 בינואר · שיעור 2 (⁦08:50–\u206009:35⁩)";
     expect(screen.getByText(once)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "חוזר כל שבוע" }));
     expect(screen.getByText(weekly)).toBeInTheDocument();

@@ -85,7 +85,7 @@ describe.skipIf(skipIfNoTestDb)("rooms CRUD", () => {
     expect(blocked.status).toBe(409);
     expect(await blocked.json()).toEqual({
       error: "room_in_use",
-      details: { weekly: [{ day: 0, period: 1, label: "ז1" }], bookings: [] },
+      details: { weekly: [{ day: 0, period: 1, label: "ז1" }], bookings: [], more: 0 },
     });
 
     const other = (await (await create("אולם")).json()) as { id: string };
@@ -97,7 +97,7 @@ describe.skipIf(skipIfNoTestDb)("rooms CRUD", () => {
     expect(busy.status).toBe(409);
     expect(await busy.json()).toEqual({
       error: "room_in_use",
-      details: { weekly: [], bookings: [{ date: "2099-01-04", first: 1, last: 2, name: staff.fullName }] },
+      details: { weekly: [], bookings: [{ date: "2099-01-04", first: 1, last: 2, name: staff.fullName }], more: 0 },
     });
   });
 

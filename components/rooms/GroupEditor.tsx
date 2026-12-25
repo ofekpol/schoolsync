@@ -10,10 +10,9 @@ import { TimeField24 } from "./TimeField24";
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
 const NEW_PERIOD_MINUTES = 45;
 const BREAK_MINUTES = 5;
-/** Reads as plain text until hovered or focused, or while it is wrong. */
 const TIME =
-  "h-9 w-16 rounded-lg border border-transparent bg-transparent text-center text-sm tabular-nums transition-colors " +
-  "hover:border-neutral-300 hover:bg-white focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 " +
+  "h-9 w-16 rounded-lg border border-neutral-300 bg-white text-center text-sm tabular-nums transition-colors " +
+  "hover:border-neutral-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200 " +
   "aria-invalid:border-red-600 aria-invalid:bg-red-50";
 
 /** A period is wrong when it ends before it starts, or starts before the previous one ends. */
@@ -48,7 +47,7 @@ export function GroupEditor({ group: { days, periods }, daysLabel, onToggleDay, 
   return (
     <div className="space-y-4">
       <DayChips days={days} label={daysLabel} onToggle={onToggleDay} />
-      <ol className="w-fit space-y-0.5">
+      <ol className="w-fit space-y-1">
         {periods.map((p, index) => {
           const bad = badPeriod(periods, index);
           const field = (name: "start" | "end") => (

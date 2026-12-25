@@ -110,7 +110,7 @@ describe.skipIf(skipIfNoTestDb)("weekly room slots and releases", () => {
     await testDb!.insert(roomBookings).values({
       schoolId: testSchoolA, roomId, groupId: randomUUID(), date: TUESDAY, period: 3, staffUserId: managerId,
     });
-    await expect(unreleaseSlot(testSchoolA, id, TUESDAY)).rejects.toEqual(new RoomsError("slot_taken"));
+    await expect(unreleaseSlot(testSchoolA, id, TUESDAY)).rejects.toMatchObject({ code: "release_booked", details: { booker: expect.any(String) } });
     const res = await UNRELEASE(jsonRequest(`/api/v1/rooms/slots/${id}/releases?date=${TUESDAY}`, "DELETE"), {
       params: Promise.resolve({ slotId: id }),
     });

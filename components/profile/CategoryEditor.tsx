@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronUp, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LockKeyhole, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PERMISSIONS, type Permission } from "@/lib/permissions/catalog";
 import {
@@ -104,26 +104,28 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={multiSelect} className="accent-primary"
+          <input type="checkbox" checked={multiSelect} className="size-4 accent-blue-600 pointer-coarse:size-5"
             onChange={(e) => setMultiSelect(e.target.checked)} />
           {t("multiSelect")}
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={required} className="accent-primary"
+          <input type="checkbox" checked={required} className="size-4 accent-blue-600 pointer-coarse:size-5"
             onChange={(e) => setRequired(e.target.checked)} />
           {t("required")}
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={adminAssigned} className="accent-primary"
+          <input type="checkbox" checked={adminAssigned} className="size-4 accent-blue-600 pointer-coarse:size-5"
             onChange={(e) => { setConfirmFlip(false); setAdminAssigned(e.target.checked); }} />
           {t("adminAssigned")}
         </label>
       </div>
-      {adminAssigned && <p className="text-xs text-neutral-600">{t("adminAssignedHint")}</p>}
+      {adminAssigned && (
+        <p className="flex items-center gap-1.5 text-xs text-neutral-600"><LockKeyhole aria-hidden="true" className="size-3.5" />{t("adminAssignedHint")}</p>
+      )}
       <OptionList rows={rows} onChange={setRows} newKey={() => nextKey.current++}
         withPermissions={adminAssigned} />
       <div className="flex items-center gap-2">
-        <Button ref={saveRef} type="submit" size="sm" disabled={saving}>{saving ? tc("saving") : t("save")}</Button>
+        <Button ref={saveRef} type="submit" size="sm" className="sg-button-primary pointer-coarse:h-10" disabled={saving}>{saving ? tc("saving") : t("save")}</Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel} disabled={saving}>
           {t("cancel")}
         </Button>
@@ -182,17 +184,17 @@ function OptionList({ rows, onChange, newKey, withPermissions }: {
             <input aria-label={t("optionNumber", { number: index + 1 })} value={row.label}
               maxLength={MAX_LABEL_LENGTH} className={INPUT} autoFocus={row.key === addedKey}
               onChange={(e) => update({ label: e.target.value })} />
-            <Button type="button" size="icon-sm" variant="ghost" disabled={index === 0}
+            <Button type="button" size="icon-sm" variant="ghost" className="pointer-coarse:size-10" disabled={index === 0}
               aria-label={t("moveUp", { name: label })} onClick={() => move(index, -1)}>
               <ChevronUp />
             </Button>
-            <Button type="button" size="icon-sm" variant="ghost" disabled={index === rows.length - 1}
+            <Button type="button" size="icon-sm" variant="ghost" className="pointer-coarse:size-10" disabled={index === rows.length - 1}
               aria-label={t("moveDown", { name: label })} onClick={() => move(index, 1)}>
               <ChevronDown />
             </Button>
             <Button type="button" size="icon-sm" variant="ghost"
               aria-label={t("removeOption", { name: label })}
-              className="hover:bg-destructive/10 hover:text-destructive"
+              className="hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-10"
               onClick={() => onChange(rows.filter((r) => r.key !== row.key))}>
               <X />
             </Button>
@@ -229,7 +231,7 @@ function PermissionPicker({ label, value, onChange }: {
         const implied = permission === "rooms.book" && value.includes("rooms.manage");
         return (
           <label key={permission} className="flex items-center gap-1.5">
-            <input type="checkbox" className="accent-primary" checked={implied || value.includes(permission)} disabled={implied}
+            <input type="checkbox" className="size-4 accent-blue-600 pointer-coarse:size-5" checked={implied || value.includes(permission)} disabled={implied}
               onChange={(e) => onChange(e.target.checked
                 ? [...value, permission]
                 : value.filter((p) => p !== permission))} />

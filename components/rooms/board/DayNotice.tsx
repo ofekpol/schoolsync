@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Check, Repeat, UserRound } from "lucide-react";
 import type { DayView } from "@/lib/rooms/day";
 import { cn } from "@/lib/utils";
+import { useShortDate } from "../error-text";
 
 interface Props {
   weekSet: boolean;
@@ -13,14 +14,22 @@ interface Props {
   filtered: boolean;
   failed: boolean;
   onRetry: () => void;
+  /** Set when the date is past the school year: when that ends, to say so. */
+  yearEnded: string | null;
+  /** The next day the school meets, when there is one to move to. */
+  onNextDay: (() => void) | null;
+  onToday: () => void;
+  onClearFilters: () => void;
   children: ReactNode;
 }
 
 const NOTE = "rounded-2xl border border-dashed border-neutral-300 bg-white/60 px-4 py-8 text-center text-sm text-neutral-600";
 
 /** The grid, or the one sentence that explains why there is none (no week, no school, no match, error). */
-export function DayNotice({ weekSet, day, canManage, filtered, failed, onRetry, children }: Props) {
+export function DayNotice({ weekSet, day, canManage, filtered, failed, onRetry, yearEnded, onNextDay, onToday, onClearFilters, children }: Props) {
   const t = useTranslations("rooms");
+  const shortDate = useShortDate();
+  if (yearEnded) return <Note text={t("board.noDayAfterYear", { date: shortDate(yearEnded) })} action={t("today")} onAction={onToday} />;
   if (failed) {
     return (
       <div role="alert" className={cn(NOTE, "border-red-200 text-red-800")}>
@@ -32,9 +41,25 @@ export function DayNotice({ weekSet, day, canManage, filtered, failed, onRetry, 
     );
   }
   if (!weekSet) return <p className={NOTE}>{canManage ? `${t("noWeek")} ${t("noWeekManage")}` : t("noWeek")}</p>;
-  if (day.periods.length === 0) return <p className={NOTE}>{t("noSchoolDay")}</p>;
-  if (day.rooms.length === 0) return <p className={NOTE}>{filtered ? t("noMatch") : t("noRooms")}</p>;
+  if (day.periods.length === 0) return <Note text={t("noSchoolDay")} action={t("board.goNextDay")} onAction={onNextDay} />;
+  if (day.rooms.length === 0) {
+    return <Note text={filtered ? t("noMatch") : t("noRooms")} action={t("clear")} onAction={filtered ? onClearFilters : null} />;
+  }
   return <>{children}</>;
+}
+
+/** Why there is no grid, and the way on when there is one. */
+function Note({ text, action, onAction }: { text: string; action: string; onAction: (() => void) | null }) {
+  return (
+    <div className={NOTE}>
+      <p>{text}</p>
+      {onAction && (
+        <button type="button" onClick={onAction} className="mt-2 h-10 rounded-lg px-3 font-semibold text-blue-700 hover:bg-blue-50">
+          {action}
+        </button>
+      )}
+    </div>
+  );
 }
 
 const SWATCH = "grid size-4 place-items-center rounded border";

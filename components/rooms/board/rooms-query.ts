@@ -33,4 +33,6 @@ export function roomsQueryHref(filters: RoomsFilters, defaultDate: string): stri
   return query ? `/rooms?${query}` : "/rooms";
 }
 
+export const NO_FILTER = { periods: [], view: "all", q: "" } satisfies Partial<RoomsFilters>;
+
 export const hasActiveFilter = (f: RoomsFilters): boolean => f.periods.length > 0 || f.view !== "all" || f.q !== "";

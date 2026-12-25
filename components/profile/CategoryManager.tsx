@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, ChevronDown, ChevronUp, LockKeyhole, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { RoomAccessLossPrompt } from "@/components/admin/RoomAccessLossPrompt";
@@ -42,7 +42,14 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
   const [busy, setBusy] = useState(false);
   const [rowError, setRowError] = useState<{ id: string; key: CategoryErrorKey } | null>(null);
 
+  /** An archived or restored row leaves its list, so the message about it takes the focus. */
+  const [done, setDone] = useState<{ text: string } | null>(null);
+  const doneRef = useRef<HTMLParagraphElement>(null);
+
   useEffect(() => setRows(initial), [initial]);
+  useEffect(() => {
+    if (done) doneRef.current?.focus();
+  }, [done]);
 
   async function saveNew(input: CategoryInput) {
     const res = await api.createCategory(input);
@@ -63,8 +70,9 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
     return null;
   }
 
-  async function archive(id: string, mode: SaveMode): Promise<ApiFailure | null> {
+  async function archive({ id, name }: ProfileCategory, mode: SaveMode): Promise<ApiFailure | null> {
     setRowError(null);
+    setDone(null);
     const res = await api.archiveCategory(id, mode);
     if (!res.ok) {
       if (!res.loss) setRowError({ id, key: res.error });
@@ -72,6 +80,7 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
     }
     if (mode === "preview") return null;
     setRows((r) => r.filter((row) => row.id !== id));
+    setDone({ text: t("archived", { name }) });
     router.refresh();
     return null;
   }
@@ -80,6 +89,7 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
     const res = await api.restoreCategory(id);
     if (!res.ok) return res.error;
     setRows((r) => [...r, res.data]);
+    setDone({ text: t("restored", { name: res.data.name }) });
     router.refresh();
     return null;
   }
@@ -116,7 +126,7 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
               isLast={index === rows.length - 1} disabled={busy}
               error={rowError?.id === row.id ? rowError.key : null}
               onEdit={() => setEditing({ kind: "row", id: row.id })}
-              onMove={(direction) => move(index, direction)} onArchive={(mode) => archive(row.id, mode)} />
+              onMove={(direction) => move(index, direction)} onArchive={(mode) => archive(row, mode)} />
           )}
         </li>
       ))}
@@ -134,6 +144,7 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
         </li>
       )}
     </ul>
+    {done && <p ref={doneRef} tabIndex={-1} role="status" className="mt-2 text-sm text-emerald-800 outline-none">{done.text}</p>}
     <ArchivedCategories archived={archived.filter((a) => !rows.some((row) => row.id === a.id))}
       readOnly={readOnly} onRestore={restore} />
     </>
@@ -192,18 +203,15 @@ function CategoryRow(props: RowProps) {
             <span className="text-xs font-normal text-neutral-500">
               {row.multiSelect ? t("multiSelect") : t("singleSelect")}
               {row.required && ` · ${t("required")}`}
-              {row.adminAssigned && ` · ${t("adminAssignedBadge")}`}
             </span>
+            {row.adminAssigned && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700">
+                <LockKeyhole aria-hidden="true" className="size-3" />
+                {t("adminAssignedBadge")}
+              </span>
+            )}
           </p>
-          <p className="truncate text-xs text-neutral-600">
-            {row.options.length > 0
-              ? row.options
-                  .map((o) => o.permissions.length === 0
-                    ? o.label
-                    : `${o.label} (${t(o.permissions.includes("rooms.manage") ? "permissions.rooms.manage" : "permissions.rooms.book")})`)
-                  .join(" · ")
-              : t("noOptions")}
-          </p>
+          <OptionSummary options={row.options} />
         </div>
         {!readOnly && !loss && (confirming ? (
           <span className="flex flex-wrap items-center gap-1 text-xs max-sm:basis-full">
@@ -214,15 +222,15 @@ function CategoryRow(props: RowProps) {
             <Button ref={cancelRef} size="xs" variant="ghost" onClick={() => setConfirming(false)}>{t("cancel")}</Button>
           </span>
         ) : (
-          <span className="flex gap-0.5 opacity-60 transition group-hover:opacity-100 group-focus-within:opacity-100">
+          <span className="flex gap-0.5 text-neutral-600">
             <Button size="icon-sm" variant="ghost" aria-label={t("editNamed", { name: row.name })}
-              title={t("edit")} onClick={props.onEdit} disabled={props.disabled}>
+              title={t("edit")} className="pointer-coarse:size-10" onClick={props.onEdit} disabled={props.disabled}>
               <Pencil />
             </Button>
             <Button size="icon-sm" variant="ghost" aria-label={t("archiveNamed", { name: row.name })}
               title={t("archive")} ref={archiveRef} onClick={() => archive("preview")} disabled={props.disabled || archiving}
-              className="hover:bg-destructive/10 hover:text-destructive">
-              <Trash2 />
+              className="hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-10">
+              <Archive />
             </Button>
           </span>
         ))}
@@ -236,18 +244,40 @@ function CategoryRow(props: RowProps) {
   );
 }
 
+/** The options in one line; one that grants a permission carries it as a chip. */
+function OptionSummary({ options }: { options: ProfileCategory["options"] }) {
+  const t = useTranslations("admin.categories");
+  if (!options.some((o) => o.permissions.length > 0)) {
+    return <p className="truncate text-xs text-neutral-600">{options.map((o) => o.label).join(" · ") || t("noOptions")}</p>;
+  }
+  return (
+    <ul className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-700">
+      {options.map((o) => (
+        <li key={o.id} className="flex items-center gap-1">
+          {o.label}
+          {o.permissions.length > 0 && (
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 font-medium text-blue-800">
+              {t(o.permissions.includes("rooms.manage") ? "permissions.rooms.manage" : "permissions.rooms.book")}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function MoveButtons({ row, isFirst, isLast, disabled, onMove }: RowProps) {
   const t = useTranslations("admin.categories");
   return (
     <span className="flex flex-col">
       <button type="button" disabled={disabled || isFirst} onClick={() => onMove(-1)}
         aria-label={t("moveUp", { name: row.name })}
-        className="rounded text-neutral-400 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30">
+        className="grid place-items-center rounded text-neutral-600 hover:text-neutral-900 pointer-coarse:h-8 pointer-coarse:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30">
         <ChevronUp aria-hidden="true" className="size-4" />
       </button>
       <button type="button" disabled={disabled || isLast} onClick={() => onMove(1)}
         aria-label={t("moveDown", { name: row.name })}
-        className="rounded text-neutral-400 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30">
+        className="grid place-items-center rounded text-neutral-600 hover:text-neutral-900 pointer-coarse:h-8 pointer-coarse:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30">
         <ChevronDown aria-hidden="true" className="size-4" />
       </button>
     </span>

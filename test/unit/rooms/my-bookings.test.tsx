@@ -34,6 +34,14 @@ describe("MyBookings", () => {
     expect(screen.getAllByRole("checkbox", { name: "mineList.selectBooking" })).toHaveLength(6);
   });
 
+  it("keeps an opened series open when cancels leave only a few dates", () => {
+    const show = (list: MyBooking[]) => <MyBookings bookings={list} week={null} onOpen={vi.fn()} onChanged={vi.fn()} />;
+    const { rerender } = render(show(bookings));
+    fireEvent.click(screen.getAllByRole("button", { expanded: false })[0]);
+    rerender(show(bookings.slice(2)));
+    expect(screen.queryAllByRole("button", { expanded: false })).toHaveLength(0);
+  });
+
   it("selects everything shown and cancels it in one request", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ canceled: 6 }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);

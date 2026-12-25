@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, Plus } from "lucide-react";
@@ -9,8 +9,9 @@ import type { Week } from "@/lib/rooms/week-schema";
 import { cn } from "@/lib/utils";
 import { roomsFetch } from "./rooms-api";
 import { useDayName } from "./day-names";
-import { useRoomsErrorText } from "./error-text";
+import { ErrorNotice, type ApiFailure } from "./ErrorNotice";
 import { GroupEditor, badPeriod } from "./GroupEditor";
+import { LeaveGuard } from "./LeaveGuard";
 
 /** `id` keeps a row's place on screen while its days and times change. */
 type Group = DayGroup & { id: number };
@@ -29,7 +30,6 @@ interface Props {
 export function WeekEditor({ initial, isNew = false }: Props) {
   const t = useTranslations("rooms");
   const dayName = useDayName(useLocale());
-  const errorText = useRoomsErrorText();
   const router = useRouter();
   const nextId = useRef(100);
   const [saved, setSaved] = useState<Week>(() => ungroupWeek(groupWeek(initial)));
@@ -38,20 +38,15 @@ export function WeekEditor({ initial, isNew = false }: Props) {
   const [openId, setOpenId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const [failure, setFailure] = useState<ApiFailure | null>(null);
   const week = ungroupWeek(groups);
   /** A row of other hours with no day yet: it cannot be saved, and must not vanish quietly. */
   const dayless = groups.slice(1).find((g) => g.days.length === 0);
   const dirty = !same(week, saved) || dayless !== undefined;
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
   function change(next: Group[]) {
     setStatus(null);
+    setFailure(null);
     setGroups(next);
   }
   const setPeriods = (index: number, periods: Group["periods"]) =>
@@ -86,9 +81,11 @@ export function WeekEditor({ initial, isNew = false }: Props) {
       return setStatus({ error: true, text: t("manage.chooseDays") });
     }
     setBusy(true);
+    setStatus(null);
+    setFailure(null);
     const result = await roomsFetch("/api/v1/rooms/week", "PUT", { week });
     setBusy(false);
-    if (!result.ok) return setStatus({ error: true, text: errorText(result.error, result.details) });
+    if (!result.ok) return setFailure(result);
     setSaved(week);
     setStored(true);
     setGroups(toGroups(week));
@@ -131,7 +128,9 @@ export function WeekEditor({ initial, isNew = false }: Props) {
             {status?.text ?? (dirty ? t("manage.unsaved") : null)}
           </p>
         </div>
+        {failure && <ErrorNotice failure={failure} />}
       </fieldset>
+      {dirty && <LeaveGuard />}
     </form>
   );
 }

@@ -14,6 +14,17 @@ describe("useRoomDays", () => {
     vi.unstubAllGlobals();
   });
 
+  it("drops a failed day's error on the way back to a day that loaded", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
+    const { result, rerender } = renderHook(({ date }) => useRoomDays(day("2026-12-01", "today"), date), {
+      initialProps: { date: "2026-12-01" },
+    });
+    rerender({ date: "2026-12-08" });
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    rerender({ date: "2026-12-01" });
+    await waitFor(() => expect(result.current.failed).toBe(false));
+  });
+
   it("does not keep a day that was requested before a booking and arrived after it", async () => {
     let answerPrefetch: (res: Response) => void = () => undefined;
     const fetchMock = vi.fn()

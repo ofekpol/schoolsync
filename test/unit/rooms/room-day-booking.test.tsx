@@ -26,16 +26,23 @@ const inSeries: Cell = {
 const fetchMock = vi.fn();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-function renderForm(cells: Cell[], onBooked?: () => void) {
-  render(
-    <RoomDayBooking roomId={ROOM} roomName="ספרייה" date={DATE} dateLabel="יום רביעי" periods={periods} cells={cells}
-      initialPeriod={2} canManage={false} readOnly={false} onChanged={vi.fn()} onBooked={onBooked} maxRepeatUntil="2027-01-20" />,
+const onChanged = vi.fn();
+const onEditing = vi.fn();
+
+function renderForm(cells: Cell[], onBooked: () => void = vi.fn()) {
+  const form = (now: Cell[]) => (
+    <RoomDayBooking roomId={ROOM} roomName="ספרייה" date={DATE} dateLabel="יום רביעי" periods={periods} cells={now}
+      initialPeriod={2} canManage={false} readOnly={false} onChanged={onChanged} onBooked={onBooked} onEditing={onEditing} maxRepeatUntil="2027-01-20" />
   );
+  const { rerender } = render(form(cells));
+  return (now: Cell[]) => rerender(form(now));
 }
 
 describe("RoomDayBooking", () => {
   beforeEach(() => {
     fetchMock.mockReset();
+    onChanged.mockReset();
+    onEditing.mockReset();
     vi.stubGlobal("fetch", fetchMock);
   });
   afterEach(() => {
@@ -51,14 +58,23 @@ describe("RoomDayBooking", () => {
     await waitFor(() => expect(onBooked).toHaveBeenCalledWith({ text: "bookedOk", detail: "summary" }));
   });
 
-  it("without a panel, keeps skipped dates on screen until dismissed", async () => {
-    fetchMock.mockResolvedValue(json({ seriesId: SERIES, booked: [DATE], skipped: [{ date: "2026-12-30", reason: "booked" }] }, 201));
+  it("says before booking which dates of a repeat are taken", async () => {
+    fetchMock.mockResolvedValue(json({ booked: [DATE], skipped: [{ date: "2026-12-30", reason: "booked" }] }));
     renderForm([free(1), free(2)]);
     fireEvent.click(screen.getByRole("checkbox", { name: "repeat" }));
+    expect(await screen.findByText("datesOf:1")).toBeInTheDocument();
+    expect(screen.getByText(/skip.booked/)).toBeInTheDocument();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/rooms/series/preview");
+  });
+
+  it("refreshes the day when the room was just taken, and drops the taken period", async () => {
+    fetchMock.mockResolvedValue(json({ error: "slot_taken" }, 409));
+    const update = renderForm([free(1), free(2)]);
     fireEvent.click(screen.getByRole("button", { name: "book" }));
-    expect(await screen.findByText(/skip.booked/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "dismiss" }));
-    expect(screen.queryByText(/skip.booked/)).toBeNull();
+    await screen.findByRole("alert");
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    update([free(1), { period: 2, state: "booked", groupId: GROUP, staffName: "דנה", note: null, mine: false, over: false }]);
+    expect(screen.getByRole("button", { name: "book" })).toBeDisabled();
   });
 
   it("shows an error in the pinned area, next to the button", async () => {
@@ -90,6 +106,10 @@ describe("RoomDayBooking", () => {
     }));
     renderForm([inSeries, free(2)]);
     fireEvent.click(screen.getByRole("button", { name: "editSeries" }));
-    expect(await screen.findByText("summary:4")).toBeInTheDocument();
+    expect(await screen.findByText("dates:4")).toBeInTheDocument();
+    // What is edited is the opened date, and the repeat itself stays on.
+    expect(fetchMock.mock.calls[0][0]).toBe(`/api/v1/rooms/series/${SERIES}?date=${DATE}`);
+    expect(screen.getByRole("checkbox", { name: "repeat" })).toBeDisabled();
+    expect(onEditing).toHaveBeenLastCalledWith({ owner: null });
   });
 });

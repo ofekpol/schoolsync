@@ -63,7 +63,10 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
     async (target: string, force: boolean) => {
       const hit = cache.current.get(target);
       const current = wanted.current === target;
-      if (hit && current) setShown(hit.day);
+      if (hit && current) {
+        setShown(hit.day);
+        setFailed(false);
+      }
       if (hit && !force && Date.now() - hit.at < FRESH_MS) return setLoading(false);
       if (current) setLoading(!hit);
       try {

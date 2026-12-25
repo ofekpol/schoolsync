@@ -18,7 +18,7 @@ describe("BoardFilters on a phone", () => {
   afterEach(cleanup);
   const show = (filters: Partial<RoomsFilters>) => {
     const onChange = vi.fn();
-    render(<BoardFilters filters={{ ...NONE, ...filters }} today="2026-12-22" periods={PERIODS} onChange={onChange} />);
+    render(<BoardFilters filters={{ ...NONE, ...filters }} today="2026-12-22" yearEnd={null} periods={PERIODS} onChange={onChange} />);
     return onChange;
   };
 

@@ -6,6 +6,7 @@ const STATUS = {
   period_in_use: 409,
   slot_taken: 409,
   slot_has_bookings: 409,
+  release_booked: 409,
   not_in_week: 400,
   invalid_staff: 400,
   period_over: 422,
@@ -25,6 +26,7 @@ export type RoomsErrorCode = keyof typeof STATUS;
 export interface PeriodBlocker {
   day: number;
   period: number;
+  roomId: string;
   room: string;
   label?: string;
   date?: string;
@@ -39,8 +41,12 @@ export interface SlotConflict {
 }
 export type RoomsErrorDetails =
   | { conflicts: SlotConflict[] }
-  | { blockers: PeriodBlocker[] }
+  /** Undoing a release on a date somebody booked. */
+  | { booker: string }
+  /** `more`: how many are left out of the lists. */
+  | { blockers: PeriodBlocker[]; more: number }
   | {
+      more: number;
       weekly: { day: number; period: number; label: string }[];
       bookings: { date: string; first: number; last: number; name: string }[];
     };

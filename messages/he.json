@@ -315,7 +315,7 @@
     },
     "categories": {
       "title": "קטגוריות פרופיל",
-      "description": "הגדירו קטגוריות ואפשרויות (למשל מקצוע, שכבה, תפקיד). אנשי הצוות יתבקשו לבחור את שלהם בכניסה הבאה, למעט קטגוריות שמשויכות על ידי מנהל/ת. תיוגים בקטגוריות רגילות מתארים אנשים בלבד; רק קטגוריה שמשויכת על ידי מנהל/ת יכולה להעניק הרשאות.",
+      "description": "למשל מקצוע, שכבה או תפקיד. אנשי הצוות בוחרים את שלהם בפרופיל.",
       "demoNote": "בהדגמה אפשר לצפות בקטגוריות אך לא לשנות אותן.",
       "listLabel": "רשימת קטגוריות",
       "empty": "אין קטגוריות עדיין. כל עוד אין קטגוריה, אף אחד מהצוות לא מתבקש למלא פרופיל.",
@@ -345,10 +345,10 @@
       "errorArchive": "ההעברה לארכיון נכשלה. נסו שוב.",
       "errorReorder": "שינוי הסדר נכשל. נסו שוב.",
       "errorDemo": "אי אפשר לשנות קטגוריות בהדגמה.",
-      "adminAssigned": "שיוך על ידי מנהל/ת בלבד",
-      "adminAssignedHint": "אנשי הצוות רואים את הקטגוריה בפרופיל אך לא יכולים לשנות אותה. משייכים אותה מעמוד הצוות, ואפשר לצרף לכל אפשרות הרשאות. כשקטגוריה קיימת עוברת לשיוך מנהל/ת, הבחירות שאנשי הצוות עשו בה בעצמם נמחקות.",
-      "adminAssignedBadge": "מנהל/ת בלבד",
-      "errorPermissions": "הרשאות אפשר לצרף רק לקטגוריה שמשויכת על ידי מנהל/ת.",
+      "adminAssigned": "רק ההנהלה משייכת",
+      "adminAssignedHint": "משייכים בעמוד הצוות. אפשר לצרף הרשאות לכל אפשרות.",
+      "adminAssignedBadge": "רק ההנהלה",
+      "errorPermissions": "הרשאות אפשר לצרף רק לקטגוריה שההנהלה משייכת.",
       "permissions": {
         "groupLabel": "הרשאות של {name}",
         "rooms": {
@@ -357,7 +357,7 @@
         },
         "included": "כלול בניהול"
       },
-      "flipOnWarning": "הקטגוריה תהפוך לשיוך על ידי מנהל/ת בלבד. {count, plural, =0 {אף איש צוות לא בחר בה עדיין.} one {הבחירה של איש צוות אחד תימחק, ותצטרכו לשייך אותה מחדש.} other {הבחירות של # אנשי צוות יימחקו, ותצטרכו לשייך אותן מחדש.}}",
+      "flipOnWarning": "מעכשיו רק ההנהלה תשייך את הקטגוריה. {count, plural, =0 {אף איש צוות לא בחר בה עדיין.} one {הבחירה של איש צוות אחד תימחק, ותצטרכו לשייך אותה מחדש.} other {הבחירות של # אנשי צוות יימחקו, ותצטרכו לשייך אותן מחדש.}}",
       "flipOffWarning": "הקטגוריה תהפוך לבחירה חופשית: ההרשאות של כל האפשרויות בה יוסרו. אנשי צוות שעוד לא מילאו פרופיל יתבקשו לבחור בה בפעם הבאה שייכנסו לאפליקציה.",
       "flipConfirm": "כן, לשמור",
       "flipKeep": "לא",
@@ -368,7 +368,9 @@
       "restorePermissions": "התיוגים האלה כוללים הרשאות לחדרים, והן יחזרו מיד. הזמנות חדרים שבוטלו לא יחזרו.",
       "errorRestore": "השחזור נכשל. נסו שוב.",
       "errorRestoreDuplicate": "כבר יש קטגוריה פעילה בשם הזה. שנו את השם שלה ואז נסו לשחזר שוב.",
-      "flipOffTitle": "לפתוח את {name} לבחירה חופשית?"
+      "flipOffTitle": "לפתוח את {name} לבחירה חופשית?",
+      "archived": "{name} הועברה לארכיון.",
+      "restored": "{name} שוחזרה."
     }
   },
   "invite": {
@@ -890,8 +892,6 @@
     "title": "חדרים",
     "manageLink": "ניהול חדרים",
     "date": "תאריך",
-    "prevDay": "היום הקודם",
-    "nextDay": "היום הבא",
     "today": "היום",
     "periodsLabel": "שיעורים",
     "search": "חיפוש חדר",
@@ -918,7 +918,7 @@
     "canceledOk": "ההזמנה בוטלה.",
     "notConsecutive": "אפשר להזמין רק שיעורים ברצף.",
     "errors": {
-      "slot_taken": "החדר נתפס בינתיים, רעננו את הדף.",
+      "slot_taken": "החדר נתפס בינתיים.",
       "period_over": "השיעור הזה כבר הסתיים.",
       "out_of_range": "אפשר להזמין רק מהיום ועד סוף שנת הלימודים.",
       "not_in_week": "אין שיעור כזה ביום הזה.",
@@ -931,17 +931,18 @@
       "invalid_staff": "איש הצוות לא נמצא.",
       "demo_disabled": "בסביבת ההדגמה אי אפשר לשנות.",
       "generic": "משהו השתבש. נסו שוב.",
-      "periodInUseList": "אי אפשר להסיר את השיעורים האלה, כי יש בהם שימוש: {list}. בטלו או העבירו אותם קודם.",
-      "roomInUseList": "אי אפשר להעביר את החדר לארכיון, כי יש לו: {list}. הסירו אותם קודם.",
       "nothing_free": "כל התאריכים בסדרה תפוסים, לא הוזמן דבר.",
       "version_conflict": "הטיוטה התעדכנה בזמן הפרסום. לחצו שוב כדי לפרסם את מה שמופיע כאן",
       "no_occurrences": "אין אף תאריך בין תאריך ההתחלה לתאריך הסיום.",
       "start_not_in_days": "יום התאריך הראשון חייב להיות אחד מימי החזרה.",
-      "slot_has_bookings": "כבר יש הזמנות בשיעור הזה."
+      "slot_has_bookings": "כבר יש הזמנות בשיעור הזה.",
+      "release_booked": "יש הזמנה של {name} בתאריך הזה. בטלו אותה קודם.",
+      "periodInUse": "יש שימוש בשיעורים שהוסרו. בטלו או העבירו אותו קודם:",
+      "roomInUse": "החדר עדיין בשימוש. הסירו קודם:"
     },
     "manage": {
       "title": "ניהול חדרים",
-      "addPeriod": "שיעור",
+      "addPeriod": "הוספת שיעור",
       "removePeriod": "הסרת שיעור {number}, {day}",
       "start": "התחלה",
       "end": "סיום",
@@ -972,7 +973,7 @@
       "saveSlot": "שמירה",
       "clearSlot": "הסרת השימוש הקבוע",
       "release": "פינוי",
-      "releasedOn": "פנוי בתאריכים:",
+      "releasedOn": "פונה בתאריכים:",
       "undoRelease": "ביטול הפינוי ב־{date}",
       "close": "סגירה",
       "undoChanges": "ביטול השינויים",
@@ -1002,7 +1003,7 @@
       "backToRegular": "חזרה לשעות הרגילות",
       "periodCount": "{count, plural, one {שיעור אחד} other {# שיעורים}}",
       "tabsLabel": "הגדרות החדרים",
-      "hoursTab": "שעות",
+      "hoursTab": "שעות הלימוד",
       "archiveTitle": "ארכיון ({count})",
       "restore": "שחזור",
       "restoreRoom": "שחזור {name}",
@@ -1011,7 +1012,11 @@
       "moreConflicts": "ועוד {count}",
       "conflictsKeep": "{count, plural, one {להשאיר אותה} other {להשאיר אותן}}",
       "conflictsCancel": "{count, plural, one {לבטל אותה} other {לבטל אותן}}",
-      "pickDay": "יום"
+      "pickDay": "יום",
+      "nameRequired": "כתבו שם לחדר.",
+      "leaveTitle": "לצאת בלי לשמור?",
+      "leaveYes": "יציאה בלי לשמור",
+      "leaveNo": "להישאר כאן"
     },
     "over": "הסתיים",
     "releasedTag": "פונה חד־פעמית",
@@ -1027,14 +1032,13 @@
     "summary": "{room} · {date} · {periods} ({times})",
     "dayTitle": "השיעורים ביום הזה",
     "bookedBy": "מוזמן על ידי {name}",
-    "bookedByMe": "מוזמן על ידיך",
+    "bookedByMe": "ההזמנה שלך",
     "nothingToBook": "אין ביום הזה שיעורים פנויים להזמנה.",
     "blockerAt": "{day}, שיעור {period}",
     "blockerOnDate": "{date}, שיעור {period}",
     "blockerBooking": "{when}: הזמנה ב{room}",
     "blockerWeekly": "{when}: {room} ({label})",
     "blockerWeeklyShort": "שימוש קבוע ב{when} ({label})",
-    "blockerBookingShort": "הזמנה ב־{when}",
     "cancelBookingIn": "ביטול ההזמנה ב{room}, {date}, {periods}",
     "blockerBookingBy": "הזמנה של {name} ב־{date}, {periods}",
     "board": {
@@ -1064,19 +1068,20 @@
       "dayOver": "השיעורים של היום הסתיימו.",
       "goNextDay": "מעבר ליום הלימודים הבא",
       "filters": "סינון",
-      "filtersActive": "סינון, {count} פעילים"
+      "filtersActive": "סינון, {count} פעילים",
+      "noDayAfterYear": "שנת הלימודים מסתיימת ב־{date}. אי אפשר להזמין אחריה."
     },
     "seriesBooked": "{count, plural, one {הוזמן תאריך אחד} other {הוזמנו # תאריכים}}",
     "seriesSkipped": "{count, plural, one {תאריך אחד לא הוזמן:} other {# תאריכים לא הוזמנו:}}",
     "skip": {
       "not_in_week": "אין שיעור כזה ביום הזה",
       "period_over": "השיעור כבר הסתיים",
-      "slot_taken": "שיבוץ קבוע",
+      "slot_taken": "שימוש קבוע",
       "booked": "כבר מוזמן"
     },
     "seriesTag": "הזמנה חוזרת",
     "editSeries": "עריכת הסדרה",
-    "saveSeries": "שמירת הסדרה",
+    "saveSeries": "שמירה מ־{date}",
     "cancelEditSeries": "ביטול עריכה",
     "seriesUpdatedOk": "הסדרה עודכנה.",
     "mineList": {
@@ -1088,7 +1093,7 @@
       "roomOption": "{room} ({count})",
       "total": "{count, plural, one {הזמנה אחת} other {# הזמנות}}",
       "count": "{count, plural, one {תאריך אחד} other {# תאריכים}}",
-      "range": "⁦{from}⁩ עד ⁦{to}⁩",
+      "range": "{from} עד {to}",
       "showDates": "הצגת התאריכים",
       "hideDates": "הסתרת התאריכים",
       "selected": "{count, plural, one {נבחרה הזמנה אחת} other {נבחרו # הזמנות}}",
@@ -1109,7 +1114,12 @@
       "followingOk": "ההזמנות מהמועד הזה והלאה בוטלו.",
       "seriesOk": "הסדרה בוטלה."
     },
-    "repeats": "{days}, כל {weeks}, עד {until}"
+    "repeats": "{days}, כל {weeks}, עד {until}",
+    "moreBlockers": "ועוד {count}",
+    "editSeriesTitle": "עריכת סדרה · {room}",
+    "cancelWhat": "מה לבטל?",
+    "dates": "{count, plural, =0 {אין תאריכים בטווח הזה} one {תאריך אחד} other {# תאריכים}}",
+    "datesOf": "יוזמנו {count} מתוך {total} תאריכים"
   },
   "recurrence": {
     "repeat": "חוזר כל שבוע",

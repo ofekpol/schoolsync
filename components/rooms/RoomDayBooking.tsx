@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { Cell } from "@/lib/rooms/day";
 import type { BookSeriesResult, SeriesRule } from "@/lib/rooms/series";
@@ -10,11 +9,13 @@ import { withStartDay, type WeeklyRule } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
 import { RecurrenceFields } from "@/components/recurrence/RecurrenceFields";
 import { ScopeChoice } from "@/components/recurrence/ScopeChoice";
-import { BookingNotice, type BookingOutcome } from "./BookingNotice";
+import type { BookingOutcome } from "./BookingNotice";
 import { useDayName } from "./day-names";
 import { useShortDate } from "./error-text";
 import { PeriodRow, type CancelAction } from "./PeriodRow";
 import { roomsFetch } from "./rooms-api";
+import { SeriesPreviewLine } from "./SeriesPreviewLine";
+import { useSeriesPreview } from "./use-series-preview";
 
 interface Props {
   roomId: string;
@@ -26,10 +27,12 @@ interface Props {
   initialPeriod?: number;
   canManage: boolean;
   readOnly: boolean;
-  /** After a booking or a cancel succeeds; defaults to refreshing the server page. */
-  onChanged?: () => void | Promise<void>;
-  /** After a booking succeeds: the panel closes and shows the outcome itself. Without it, the form does. */
-  onBooked?: (outcome: BookingOutcome) => void;
+  /** The day is not what was drawn: something was booked or canceled, here or by someone else. */
+  onChanged: () => Promise<void>;
+  /** After a booking succeeds: the panel closes and shows the outcome itself. */
+  onBooked: (outcome: BookingOutcome) => void;
+  /** A series edit started (`owner` when it is someone else's) or ended. */
+  onEditing: (editing: { owner: string | null } | null) => void;
   /** Latest end date of a weekly repeat; null or missing hides the repeat option. */
   maxRepeatUntil?: string | null;
 }
@@ -37,6 +40,9 @@ interface Props {
 type Status = { kind: "ok" | "error"; text: string } | null;
 type CancelScope = "one" | "following" | "series";
 type Span = { first: number; last: number };
+
+/** Errors that mean the drawn day is out of date. */
+const OUTDATED = new Set(["slot_taken", "nothing_free", "period_over", "not_in_week"]);
 
 const isConsecutive = (sorted: number[]) => sorted.every((p, i) => i === 0 || p === sorted[i - 1] + 1);
 
@@ -61,20 +67,18 @@ function cellsForEdit(cells: Cell[], seriesId: string | null): Cell[] {
 
 /** One room's periods on one date: tick free periods in a row and book them (once or weekly); cancel what you may. */
 export function RoomDayBooking({
-  roomId, roomName, date, dateLabel, periods, cells: dayCells, initialPeriod, canManage, readOnly, onChanged, onBooked, maxRepeatUntil,
+  roomId, roomName, date, dateLabel, periods, cells: dayCells, initialPeriod, canManage, readOnly, onChanged, onBooked, onEditing, maxRepeatUntil,
 }: Props) {
   const t = useTranslations("rooms");
   const tr = useTranslations("recurrence");
   const locale = useLocale();
   const dayName = useDayName(locale);
   const shortDate = useShortDate();
-  const router = useRouter();
   const [recurrence, setRecurrence] = useState<WeeklyRule | null>(null);
   const [scope, setScope] = useState<CancelScope>("one");
   const [editing, setEditing] = useState<string | null>(null);
   /** Dates of the edited series that were canceled on their own, so the count leaves them out. */
   const [canceledDates, setCanceledDates] = useState<string[]>([]);
-  const [outcome, setOutcome] = useState<BookingOutcome | null>(null);
   const cells = cellsForEdit(dayCells, editing);
   const startsFree = cells.some((c) => c.period === initialPeriod && c.state === "free" && !c.over);
   const [picked, setPicked] = useState<number[]>(startsFree && initialPeriod ? [initialPeriod] : []);
@@ -82,15 +86,20 @@ export function RoomDayBooking({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
-  const outcomeRef = useRef<HTMLDivElement>(null);
   // What was acted on may disappear, so the message about it takes focus once it is drawn.
   useEffect(() => {
     if (status) statusRef.current?.focus();
   }, [status]);
-  useEffect(() => outcomeRef.current?.focus(), [outcome]);
   const bookable = !readOnly && cells.some((c) => c.state === "free" && !c.over);
-  const sorted = [...picked].sort((a, b) => a - b);
+  // A period someone took meanwhile drops out of what will be booked. One that ended stays in a series edit: it still applies to later dates.
+  const sorted = picked.filter((n) => cells.some((c) => c.period === n && c.state === "free" && (editing || !c.over))).sort((a, b) => a - b);
   const valid = sorted.length > 0 && isConsecutive(sorted);
+  const preview = useSeriesPreview(
+    valid && recurrence?.until
+      ? { roomId, date, periods: sorted, recurrence: withStartDay(recurrence, date), seriesId: editing ?? undefined }
+      : null,
+    dayCells,
+  );
   const spans = groupSpans(cells);
   const timesOf = (n: number) => periods.find((p) => p.period === n)!;
   const range = (span: Span) => t("periodRange", { first: span.first, last: span.last, count: span.last - span.first + 1 });
@@ -99,9 +108,8 @@ export function RoomDayBooking({
   async function send(url: string, method: string, body?: unknown): Promise<Partial<BookSeriesResult> | null> {
     setBusy(true);
     setStatus(null);
-    setOutcome(null);
     const result = await roomsFetch<Partial<BookSeriesResult> | null>(url, method, body);
-    if (result.ok) await (onChanged ? onChanged() : router.refresh());
+    if (result.ok || OUTDATED.has(result.error)) await onChanged();
     setBusy(false);
     if (result.ok) return result.data ?? {};
     setStatus({ kind: "error", text: t(`errors.${result.error}`) });
@@ -123,8 +131,7 @@ export function RoomDayBooking({
       ...(booked && skipped && { series: { booked, skipped } }),
     };
     stopEdit();
-    if (onBooked) return onBooked(done);
-    setOutcome(done);
+    onBooked(done);
   }
 
   async function cancel(groupId: string, inSeries: boolean) {
@@ -134,10 +141,10 @@ export function RoomDayBooking({
     setStatus({ kind: "ok", text: t(query ? `scope.${scope}Ok` : "canceledOk") });
   }
 
-  /** Loads the series' rule into the form; saving rebooks the series from this date on. */
-  async function startEdit(seriesId: string) {
+  /** Loads the series' rule into the form, as it stands on this date; saving rebooks the series from this date on. */
+  async function startEdit(seriesId: string, owner: string | null) {
     setStatus(null);
-    const result = await roomsFetch<SeriesRule>(`/api/v1/rooms/series/${seriesId}`, "GET");
+    const result = await roomsFetch<SeriesRule>(`/api/v1/rooms/series/${seriesId}?date=${date}`, "GET");
     if (!result.ok) return setStatus({ kind: "error", text: t(`errors.${result.error}`) });
     const { periods: seriesPeriods, note: seriesNote, days, intervalWeeks, until, canceledDates: canceled } = result.data;
     setEditing(seriesId);
@@ -145,6 +152,7 @@ export function RoomDayBooking({
     setPicked(seriesPeriods);
     setNote(seriesNote ?? "");
     setRecurrence({ days, intervalWeeks, until });
+    onEditing({ owner });
   }
 
   function stopEdit() {
@@ -153,6 +161,7 @@ export function RoomDayBooking({
     setPicked([]);
     setNote("");
     setRecurrence(null);
+    onEditing(null);
   }
 
   function toggle(period: number) {
@@ -191,22 +200,26 @@ export function RoomDayBooking({
         ? t("cancelQuestionMine", { room: roomName, periods: range(span) })
         : t("cancelQuestionOther", { name: cell.staffName, periods: range(span) }),
       label: cell.mine ? t("cancelMineRange", { periods: range(span) }) : t("cancelBooking", { name: cell.staffName, periods: range(span) }),
-      extra: cell.seriesId ? <ScopeChoice value={scope} onChange={setScope} options={scopeOptions} /> : undefined,
+      extra: cell.seriesId ? <ScopeChoice legend={t("cancelWhat")} value={scope} onChange={setScope} options={scopeOptions} /> : undefined,
       onAsk: () => setScope("one"),
       onConfirm: () => cancel(cell.groupId, Boolean(cell.seriesId)),
-      onEditSeries: cell.seriesId && !editing ? () => void startEdit(cell.seriesId!) : undefined,
+      onEditSeries: cell.seriesId && !editing ? () => void startEdit(cell.seriesId!, cell.mine ? null : cell.staffName) : undefined,
     };
   };
 
   return (
     <form onSubmit={(event) => void book(event)} className="space-y-4">
-      {outcome && <BookingNotice ref={outcomeRef} outcome={outcome} onDismiss={() => setOutcome(null)} />}
+      {bookable && maxRepeatUntil && (
+        <RecurrenceFields compact locked={editing !== null} startDate={date} maxUntil={maxRepeatUntil} value={recurrence}
+          except={canceledDates} onChange={setRecurrence}
+          summary={(count) => <SeriesPreviewLine preview={preview} fallbackCount={count} />} />
+      )}
       <fieldset className="space-y-1.5" disabled={busy}>
         <legend className="mb-2 text-sm font-medium text-neutral-700">{readOnly ? t("dayTitle") : t("pickPeriods")}</legend>
         {periods.map((p) => {
           const cell = cells.find((c) => c.period === p.period)!;
           return (
-            <PeriodRow key={p.period} period={p} cell={cell} checked={picked.includes(p.period)} onToggle={() => toggle(p.period)}
+            <PeriodRow key={p.period} period={p} cell={cell} checked={sorted.includes(p.period)} onToggle={() => toggle(p.period)}
               cancel={cancelFor(cell)} readOnly={readOnly} />
           );
         })}
@@ -219,10 +232,6 @@ export function RoomDayBooking({
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200}
               className="mt-1 h-9 w-full rounded-lg border border-neutral-300 px-2.5 text-neutral-900" />
           </label>
-          {maxRepeatUntil && (
-            <RecurrenceFields startDate={date} maxUntil={maxRepeatUntil} value={recurrence} except={canceledDates}
-              onChange={(rule) => setRecurrence(editing && !rule ? recurrence : rule)} />
-          )}
           {editing && (
             <button type="button" onClick={stopEdit} className="h-9 w-full rounded-lg text-sm text-neutral-700 hover:bg-neutral-100">
               {t("cancelEditSeries")}
@@ -243,7 +252,7 @@ export function RoomDayBooking({
             </p>
             <button type="submit" disabled={busy || !valid}
               className="sg-button-primary h-10 w-full rounded-lg text-sm font-semibold transition-transform active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100">
-              {busy ? t("booking") : editing ? t("saveSeries") : t("book")}
+              {busy ? t("booking") : editing ? t("saveSeries", { date: shortDate(date) }) : t("book")}
             </button>
           </>
         )}

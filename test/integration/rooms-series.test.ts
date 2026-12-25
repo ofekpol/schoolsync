@@ -4,7 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { roomBookingSeries, roomBookings } from "@/lib/db/schema-rooms";
 import type { StaffUserRecord } from "@/lib/db/staff";
 import { cancelBooking } from "@/lib/rooms/bookings";
-import { cancelSeries, updateSeries } from "@/lib/rooms/series";
+import { cancelSeries, getSeries, updateSeries } from "@/lib/rooms/series";
 import { releaseSlot, setSlot } from "@/lib/rooms/slots";
 import { RoomsFixture, jsonRequest } from "./rooms-helpers";
 import { shouldSkip, skipIfNoTestDb, testDb, testSchoolA } from "./setup";
@@ -17,6 +17,7 @@ vi.mock("@/lib/auth/session", () => ({
 import { POST } from "@/app/api/v1/rooms/bookings/route";
 import { DELETE } from "@/app/api/v1/rooms/bookings/[groupId]/route";
 import { GET as GET_SERIES, PUT } from "@/app/api/v1/rooms/series/[seriesId]/route";
+import { POST as PREVIEW } from "@/app/api/v1/rooms/series/preview/route";
 
 const fx = new RoomsFixture(testSchoolA);
 // Tuesday 2026-12-01, 09:00 Jerusalem: period 1 (08:00–08:45) is over, period 2 is not.
@@ -148,6 +149,37 @@ describe.skipIf(skipIfNoTestDb)("room booking series", () => {
     expect((await PUT(jsonRequest(`/api/v1/rooms/series/${body.seriesId}`, "PUT", update), ctx)).status).toBe(200);
     expect(await activeDates(2)).toEqual(["2026-12-01", "2026-12-08"]);
     expect(await activeDates(3)).toEqual(["2026-12-15", "2026-12-22"]);
+  });
+
+  it("opens an earlier date with the period it is booked on, after a later edit moved the rest", async () => {
+    const { body } = await bookSeries([2]);
+    await updateSeries({ ...teacher, schoolId: testSchoolA }, body.seriesId, { date: "2026-12-15", periods: [3], recurrence: TUESDAYS }, false);
+    const rule = async (date: string) => (await getSeries({ ...teacher, schoolId: testSchoolA }, body.seriesId, date))!.periods;
+    expect(await rule("2026-12-08")).toEqual([2]);
+    expect(await rule("2026-12-15")).toEqual([3]);
+  });
+
+  it("previews what would be booked, without booking, and leaves out the edited series' own bookings", async () => {
+    getStaffUserMock.mockResolvedValue(await fx.staff("viewer", ["rooms.book"]));
+    await book({ roomId, date: "2026-12-15", periods: [2] });
+    getStaffUserMock.mockResolvedValue(teacher);
+    const preview = async (seriesId?: string) => {
+      const res = await PREVIEW(
+        jsonRequest("/api/v1/rooms/series/preview", "POST", { roomId, date: "2026-12-01", periods: [2], recurrence: TUESDAYS, seriesId }),
+      );
+      return { status: res.status, body: await res.json() };
+    };
+    const expected = {
+      status: 200,
+      body: { booked: ["2026-12-01", "2026-12-08", "2026-12-22"], skipped: [{ date: "2026-12-15", reason: "booked" }] },
+    };
+    expect(await preview()).toEqual(expected);
+    expect(await activeDates(2)).toEqual(["2026-12-15"]);
+    const { body } = await bookSeries([2]);
+    expect(await preview(body.seriesId)).toEqual(expected);
+    expect((await preview()).body.booked).toEqual([]);
+    getStaffUserMock.mockResolvedValue(await fx.staff("viewer", ["rooms.book"]));
+    expect((await preview(body.seriesId)).status).toBe(403);
   });
 
   it("rebooks the series on another period when it is edited", async () => {

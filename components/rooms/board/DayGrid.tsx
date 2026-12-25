@@ -61,19 +61,19 @@ export function DayGrid({ day, nowPeriod, onOpen }: GridProps) {
       <table className="w-full border-separate border-spacing-1.5 p-1.5 text-sm">
         <thead>
           <tr>
-            <th scope="col" className="sticky start-0 z-10 w-40 bg-[var(--sg-surface-raised)] px-2 text-start text-xs font-medium text-neutral-500">
+            <th scope="col" className="sticky start-0 z-10 w-36 bg-[var(--sg-surface-raised)] px-2 text-start text-xs font-medium text-neutral-500">
               {t("room")}
             </th>
             {day.periods.map((p) => {
               const now = p.period === nowPeriod;
               return (
                 <th key={p.period} scope="col" aria-current={now ? "time" : undefined}
-                  className={cn("min-w-28 rounded-lg px-2.5 py-1.5 text-start align-bottom font-semibold", now ? "bg-blue-50 text-blue-800" : "text-neutral-800")}>
-                  <span className="flex items-center gap-1.5">
+                  className={cn("min-w-[5.5rem] rounded-lg px-2 py-1.5 text-start align-bottom font-semibold", now ? "bg-blue-50 text-blue-800" : "text-neutral-800")}>
+                  <span className="flex flex-wrap items-center gap-x-1.5">
                     {t("period", { number: p.period })}
                     {now && <span className="rounded-full bg-blue-600 px-1.5 text-[11px] font-semibold leading-4 text-white">{t("board.now")}</span>}
                   </span>
-                  <span className={cn("block text-xs font-normal", now ? "text-blue-700" : "text-neutral-500")}><Times p={p} /></span>
+                  <span className={cn("block whitespace-nowrap text-xs font-normal", now ? "text-blue-700" : "text-neutral-500")}><Times p={p} /></span>
                 </th>
               );
             })}
@@ -105,7 +105,17 @@ export function DayStrips({ day, nowPeriod, onOpen }: GridProps) {
   const t = useTranslations("rooms");
   const columns = { gridTemplateColumns: `repeat(${day.periods.length}, minmax(0, 1fr))` };
   return (
-    <ul className="space-y-2 md:hidden">
+    <div className="md:hidden">
+      <div aria-hidden="true" style={columns}
+        className="sticky top-0 z-10 mb-1 grid gap-1 bg-[var(--sg-surface-raised)] px-2 py-1 text-center leading-tight">
+        {day.periods.map((p) => (
+          <span key={p.period} className={cn("flex flex-col", p.period === nowPeriod ? "text-blue-800" : "text-neutral-600")}>
+            <span className="text-xs font-semibold">{p.period}</span>
+            <span dir="ltr" className="text-[10px] tabular-nums tracking-tight">{p.start}</span>
+          </span>
+        ))}
+      </div>
+    <ul className="space-y-2">
       {day.rooms.map((room) => (
         <li key={room.id} className="sg-card rounded-xl p-2">
           <RoomName room={room} onOpen={onOpen} t={t} />
@@ -122,5 +132,6 @@ export function DayStrips({ day, nowPeriod, onOpen }: GridProps) {
         </li>
       ))}
     </ul>
+    </div>
   );
 }

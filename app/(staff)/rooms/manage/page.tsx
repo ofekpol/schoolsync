@@ -19,14 +19,14 @@ import { WeeklySlotsGrid } from "@/components/rooms/WeeklySlotsGrid";
  * Rooms set-up for `rooms.manage`, one tab each: fixed weekly use, the rooms, the school's hours.
  * While something is missing the page opens on it: hours first, then rooms.
  */
-export default async function RoomsManagePage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function RoomsManagePage({ searchParams }: { searchParams: Promise<{ tab?: string; room?: string; cell?: string }> }) {
   const user = await getStaffUser();
   if (!user) redirect("/");
   if (!user.schoolId) redirect("/auth/pending");
   await requireService(user, "rooms");
   if (!(await hasPermission(user, "rooms.manage"))) notFound();
 
-  const [week, rooms, archivedRooms, staff, t, { tab }] = await Promise.all([
+  const [week, rooms, archivedRooms, staff, t, { tab, room, cell }] = await Promise.all([
     getWeek(user.schoolId),
     listRooms(user.schoolId),
     listArchivedRooms(user.schoolId),
@@ -39,12 +39,18 @@ export default async function RoomsManagePage({ searchParams }: { searchParams: 
     .map((member) => ({ id: member.id, name: member.fullName, email: member.email }))
     .sort((a, b) => a.name.localeCompare(b.name, "he"));
 
+  // `?tab=slots&room=…&cell=<day>-<period>` opens that cell.
+  const [, day, period] = /^([0-6])-(\d{1,2})$/.exec(cell ?? "") ?? [];
+  const linkedCell = day && rooms.some((r) => r.id === room) && week?.days.some((d) => d.day === Number(day) && d.periods.length >= Number(period))
+    ? { roomId: room!, day: Number(day), period: Number(period) }
+    : undefined;
+
   const card = "sg-card rounded-2xl p-4 md:p-6";
   const tabs: StaffTab[] = [
     {
       id: "slots",
       label: t("manage.slotsTitle"),
-      panel: <div className={card}><WeeklySlotsGrid week={week} rooms={rooms} staff={staffOptions} /></div>,
+      panel: <div className={card}><WeeklySlotsGrid week={week} rooms={rooms} staff={staffOptions} initial={linkedCell} /></div>,
     },
     {
       id: "rooms",

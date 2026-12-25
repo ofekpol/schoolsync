@@ -2,13 +2,28 @@
 
 import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, Repeat } from "lucide-react";
+import { ChevronDown, Repeat, X } from "lucide-react";
 import { formatShortCalendarDate } from "@/lib/datetime";
 import { periodRangeTimes, type Week } from "@/lib/rooms/week-schema";
 import { cn } from "@/lib/utils";
 import { ConfirmButton } from "./ConfirmButton";
-import { selectionState, type BookingGroup } from "./board/my-bookings-groups";
+import { useDayName } from "./day-names";
+import { groupPattern, selectionState, type BookingGroup } from "./board/my-bookings-groups";
 import type { MyBooking } from "./board/types";
+
+/** A finger-sized target around a small checkbox. */
+const CHECK_TARGET = "-my-2 -ms-2 grid size-10 shrink-0 cursor-pointer place-items-center";
+/** On a phone a cancel is one icon, so the row stays one line; the label still says what it cancels. */
+const CANCEL_BUTTON = "grid size-10 place-items-center px-0 md:block md:size-auto md:px-2";
+
+function CancelFace({ text }: { text: string }) {
+  return (
+    <>
+      <X aria-hidden="true" className="size-4 md:hidden" />
+      <span className="max-md:hidden">{text}</span>
+    </>
+  );
+}
 
 /** A checkbox that can also show "some" (indeterminate). */
 export function TriCheckbox({ state, label, onChange }: { state: "none" | "some" | "all"; label: string; onChange: (on: boolean) => void }) {
@@ -42,12 +57,20 @@ interface Props {
 export function MyBookingGroup({ group, week, selected, expanded, onToggleExpanded, onSelect, onOpen, onCancel, only }: Props) {
   const t = useTranslations("rooms");
   const locale = useLocale();
+  const dayName = useDayName(locale);
   const ids = group.bookings.map((b) => b.groupId);
   const first = group.bookings[0];
   const last = group.bookings[group.bookings.length - 1];
   const range = first.date === last.date
     ? formatShortCalendarDate(first.date, locale)
     : t("mineList.range", { from: formatShortCalendarDate(first.date, locale, false), to: formatShortCalendarDate(last.date, locale, false) });
+  const pattern = groupPattern(group.bookings);
+  const when = group.seriesId
+    ? [
+        new Intl.ListFormat(locale).format(pattern.days.map(dayName)),
+        pattern.periods && t("periodRange", { ...pattern.periods, count: pattern.periods.last - pattern.periods.first + 1 }),
+      ].filter(Boolean).join(" · ")
+    : null;
   const listId = `my-bookings-${group.key}`;
 
   if (group.bookings.length === 1) {
@@ -59,17 +82,19 @@ export function MyBookingGroup({ group, week, selected, expanded, onToggleExpand
   return (
     <li className="sg-card rounded-xl text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3">
-        <TriCheckbox state={selectionState(ids, selected)} onChange={(on) => onSelect(ids, on)}
-          label={t(group.seriesId ? "mineList.selectSeries" : "mineList.selectRoom", { room: group.roomName })} />
+        <label className={CHECK_TARGET}>
+          <TriCheckbox state={selectionState(ids, selected)} onChange={(on) => onSelect(ids, on)}
+            label={t(group.seriesId ? "mineList.selectSeries" : "mineList.selectRoom", { room: group.roomName })} />
+        </label>
         <button type="button" aria-expanded={expanded} aria-controls={listId} onClick={onToggleExpanded}
-          className="flex min-w-0 grow items-center gap-2 rounded-md text-start">
+          className="flex min-w-0 grow basis-0 items-center gap-2 rounded-md text-start">
           <span className="min-w-0 grow">
             <span className="block font-semibold text-neutral-900">
-              {group.seriesId && <Repeat aria-hidden="true" className="me-1 inline size-3.5" />}
+              {group.seriesId && <Repeat aria-label={t("seriesTag")} className="me-1 inline size-3.5" />}
               {group.roomName}
             </span>
             <span className="block text-neutral-600">
-              {group.seriesId && <>{t("seriesTag")} · </>}
+              {when && <span className="block text-neutral-800">{when}</span>}
               {t("mineList.count", { count: group.bookings.length })} · {range}
             </span>
           </span>
@@ -79,8 +104,8 @@ export function MyBookingGroup({ group, week, selected, expanded, onToggleExpand
         {group.seriesId && (
           <ConfirmButton label={t("mineList.cancelSeriesIn", { room: group.roomName })}
             question={t("mineList.cancelSeriesQuestion", { room: group.roomName })} confirmLabel={t("cancelYes")}
-            onConfirm={() => onCancel(group.bookings, "series")}>
-            {t("mineList.cancelSeries")}
+            className={CANCEL_BUTTON} onConfirm={() => onCancel(group.bookings, "series")}>
+            <CancelFace text={t("mineList.cancelSeries")} />
           </ConfirmButton>
         )}
       </div>
@@ -120,11 +145,13 @@ function BookingRow({ booking: b, week, checked, onCheck, onOpen, onCancel, room
   return (
     <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3", room ? "sg-card rounded-xl py-3 text-sm" : "py-2", checked && "bg-blue-50/60")}>
       {selectable && (
-        <input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)}
-          aria-label={t("mineList.selectBooking", { room: b.roomName, date, periods })}
-          className="size-4 shrink-0 cursor-pointer accent-blue-700" />
+        <label className={CHECK_TARGET}>
+          <input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)}
+            aria-label={t("mineList.selectBooking", { room: b.roomName, date, periods })}
+            className="size-4 cursor-pointer accent-blue-700" />
+        </label>
       )}
-      <button type="button" onClick={onOpen} className="min-w-0 grow rounded-md text-start hover:underline">
+      <button type="button" onClick={onOpen} className="min-h-10 min-w-0 grow basis-0 rounded-md text-start hover:underline md:min-h-0">
         {room && (
           <span className="font-semibold text-neutral-900">
             {b.seriesId && <Repeat aria-label={t("seriesTag")} className="me-1 inline size-3.5" />}
@@ -140,8 +167,9 @@ function BookingRow({ booking: b, week, checked, onCheck, onOpen, onCancel, room
         {b.note && <span className="block text-neutral-600">{b.note}</span>}
       </button>
       <ConfirmButton label={t("cancelBookingIn", { room: b.roomName, date, periods })}
-        question={t("cancelQuestionMine", { room: b.roomName, periods })} confirmLabel={t("cancelYes")} onConfirm={onCancel}>
-        {t("cancel")}
+        question={t("cancelQuestionMine", { room: b.roomName, periods })} confirmLabel={t("cancelYes")} onConfirm={onCancel}
+        className={CANCEL_BUTTON}>
+        <CancelFace text={t("cancel")} />
       </ConfirmButton>
     </li>
   );

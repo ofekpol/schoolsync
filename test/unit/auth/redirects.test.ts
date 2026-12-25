@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { authLinkQuery, safeRedirectPath } from "@/lib/auth/redirects";
+import { authLinkQuery, postLoginTarget, safeRedirectPath } from "@/lib/auth/redirects";
 
 describe("authLinkQuery", () => {
   it("carries both invite token and school", () => {
@@ -40,5 +40,18 @@ describe("safeRedirectPath", () => {
       const target = new URL(safeRedirectPath(value, "/dashboard"), ORIGIN);
       expect(target.origin).toBe(ORIGIN);
     }
+  });
+});
+
+describe("postLoginTarget", () => {
+  it.each([
+    ["/dashboard", "/events/new?resumeId=abc", "/events/new?resumeId=abc"],
+    ["/dashboard", "//evil.com", "/dashboard"],
+    ["/dashboard", undefined, "/dashboard"],
+    ["/dashboard", "/", "/dashboard"],
+    ["/auth/change-password", "/events/new", "/auth/change-password"],
+    ["/auth/pending", "/events/new", "/auth/pending"],
+  ])("redirectTo %s with next %s goes to %s", (redirectTo, next, expected) => {
+    expect(postLoginTarget(redirectTo, next)).toBe(expected);
   });
 });

@@ -39,4 +39,15 @@ describe("EmailPasswordSignInForm", () => {
     });
     expect(refreshMock).toHaveBeenCalledOnce();
   });
+
+  it("returns to the page that asked for the login", async () => {
+    const user = userEvent.setup();
+    render(<EmailPasswordSignInForm next="/events/new?resumeId=abc" />);
+
+    await user.type(screen.getByLabelText("אימייל"), "admin@demo-school.test");
+    await user.type(screen.getByLabelText("סיסמה"), "ChangeMe123!");
+    await user.click(screen.getByRole("button", { name: "כניסה" }));
+
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/events/new?resumeId=abc"));
+  });
 });

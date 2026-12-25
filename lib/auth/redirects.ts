@@ -19,6 +19,15 @@ export function safeRedirectPath(raw: string | null, fallback: string): string {
   }
 }
 
+/**
+ * Where a signed-in user goes: the page that asked for the login, unless `redirectTo`
+ * holds them elsewhere first (pending, change password). "/" only leads back to login.
+ */
+export function postLoginTarget(redirectTo: string, next: string | null | undefined): string {
+  if (redirectTo !== "/dashboard" || next === "/") return redirectTo;
+  return safeRedirectPath(next ?? null, redirectTo);
+}
+
 /** Query that carries invite token + school between the login and register pages. */
 export function authLinkQuery(
   token: string | undefined,

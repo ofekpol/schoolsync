@@ -7,10 +7,10 @@
  * RTL layout: Sunday is at inline-start (right), Saturday at inline-end (left).
  */
 
+import { calendarDaysBetween, jerusalemDateString } from "@/lib/datetime";
 import type { AgendaItem } from "@/lib/views/agenda-model";
 import {
   createCalendarDateStatusResolver,
-  jerusalemDateKey,
   type CalendarDateStatus,
 } from "@/lib/views/date-status";
 import type { EventStatus } from "@/lib/events/queries";
@@ -138,15 +138,6 @@ function wkPos(dayIdx: number, hour: number): number {
   return ((dayIdx + within) / 7) * 100;
 }
 
-/** Whole calendar days from `fromKey` to `toKey` (both "YYYY-MM-DD"). */
-function daysBetween(fromKey: string, toKey: string): number {
-  const toUtc = (key: string) => {
-    const [y, m, d] = key.split("-").map(Number);
-    return Date.UTC(y, m - 1, d);
-  };
-  return Math.round((toUtc(toKey) - toUtc(fromKey)) / (24 * 60 * 60 * 1000));
-}
-
 /**
  * Projects one event onto the week's day columns, or null if it falls outside.
  * Days are Jerusalem calendar days: an all-day event is stored as local
@@ -161,16 +152,16 @@ function buildBar(
   // End is treated as exclusive, so an event ending exactly at local midnight
   // does not spill into the next day.
   const lastInstant = new Date(Math.max(e.startAt.getTime(), e.endAt.getTime() - 1));
-  const startKey = jerusalemDateKey(e.startAt);
-  const lastKey = jerusalemDateKey(lastInstant);
-  const rawStartIdx = daysBetween(weekStartKey, startKey);
-  const rawEndIdx = daysBetween(weekStartKey, lastKey);
+  const startKey = jerusalemDateString(e.startAt);
+  const lastKey = jerusalemDateString(lastInstant);
+  const rawStartIdx = calendarDaysBetween(weekStartKey, startKey);
+  const rawEndIdx = calendarDaysBetween(weekStartKey, lastKey);
   if (rawEndIdx < 0 || rawStartIdx > 6) return null;
 
   const startDayIdx = Math.max(0, rawStartIdx);
   const endDayIdx = Math.min(6, rawEndIdx);
   const startClamped = rawStartIdx < 0;
-  const endClamped = rawEndIdx > 6 || jerusalemDateKey(e.endAt) !== lastKey;
+  const endClamped = rawEndIdx > 6 || jerusalemDateString(e.endAt) !== lastKey;
 
   const startHour = e.allDay || startClamped ? WEEK_DAY_START_HOUR : hourInJerusalem(e.startAt);
   const endHour = e.allDay || endClamped ? WEEK_DAY_END_HOUR : hourInJerusalem(e.endAt);

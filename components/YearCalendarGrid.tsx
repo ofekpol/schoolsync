@@ -10,7 +10,8 @@ import {
   type GradeColorMap,
 } from "@/lib/grade-colors";
 import { CalendarEventBody, calendarEventVisual } from "@/components/CalendarEventChip";
-import { findCurrentMonthStart, jerusalemDateKey } from "@/lib/views/current-period";
+import { jerusalemDateString } from "@/lib/datetime";
+import { findCurrentMonthStart } from "@/lib/views/current-period";
 
 interface Props {
   months: CalendarMonth[];
@@ -49,7 +50,7 @@ export function YearCalendarGrid({
   const tc = useTranslations("common");
   const tv = useTranslations("calendar");
   const wholeSchool = tv("wholeSchool");
-  const todayKey = jerusalemDateKey(new Date());
+  const todayKey = jerusalemDateString(new Date());
   const currentMonthStart = findCurrentMonthStart(
     months.map((month, index) => ({
       startDate: `${month.year}-${String(month.monthIndex).padStart(2, "0")}-01`,

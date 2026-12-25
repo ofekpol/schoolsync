@@ -12,6 +12,7 @@ import { EventDrawer } from "./EventDrawer";
 import { useRouteProgress } from "@/components/RouteProgress";
 import { GanttWeeklyMobileList } from "@/components/Gantt/GanttWeeklyMobileList";
 import { WeeklyEventBar } from "@/components/Gantt/WeeklyEventBar";
+import { utcDateString } from "@/lib/datetime";
 import { DEFAULT_GRADE_COLORS, swatchFor, type GradeColorMap } from "@/lib/grade-colors";
 
 /* ---- Layout constants ---- */
@@ -229,13 +230,6 @@ export function GanttWeekly({
 }
 
 /* ---- Day axis ---- */
-function isoDate(d: Date): string {
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(d.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
 function DayAxis({ days, onDayClick }: { days: WeeklyModel["days"]; onDayClick?: (isoDate: string) => void }) {
   return (
     <div style={{
@@ -248,7 +242,7 @@ function DayAxis({ days, onDayClick }: { days: WeeklyModel["days"]; onDayClick?:
         <button
           key={d.dayIndex}
           type="button"
-          onClick={() => onDayClick?.(isoDate(d.date))}
+          onClick={() => onDayClick?.(utcDateString(d.date))}
           disabled={!onDayClick}
           data-date-status={d.dateStatus}
           style={{
@@ -335,13 +329,13 @@ function GradeRow({ row, days, gradeColors, onSelect, onDayClick }: GradeRowProp
           <button
             key={d.dayIndex}
             type="button"
-            onClick={onDayClick ? () => onDayClick(isoDate(d.date)) : undefined}
+            onClick={onDayClick ? () => onDayClick(utcDateString(d.date)) : undefined}
             disabled={!onDayClick}
             data-date-status={status}
             aria-label={
               onDayClick
-                ? t("newEventOnDate", { date: isoDate(d.date) })
-                : t("cellLabel", { date: isoDate(d.date), grade: row.grade })
+                ? t("newEventOnDate", { date: utcDateString(d.date) })
+                : t("cellLabel", { date: utcDateString(d.date), grade: row.grade })
             }
             style={{
               borderInlineStart: "1px solid var(--sg-hairline-2)",

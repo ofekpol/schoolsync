@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
-import { eventGrades, events } from "@/lib/db/schema";
+import { auditLog, eventGrades, events } from "@/lib/db/schema";
 import type { SchoolTx } from "@/lib/events/crud";
 import type { EventQuickPublishInput } from "@/lib/validations/events";
 
@@ -28,6 +28,12 @@ function ownDraft(staffId: string) {
 
 async function insertGrades(tx: SchoolTx, schoolId: string, eventId: string, grades: number[]): Promise<void> {
   await tx.insert(eventGrades).values(grades.map((grade) => ({ eventId, grade, schoolId })));
+}
+
+async function recordSave(tx: SchoolTx, schoolId: string, staffId: string, eventId: string, clientId: string): Promise<void> {
+  await tx.insert(auditLog).values({
+    schoolId, actorStaffId: staffId, action: "mcp_draft_saved", targetTable: "events", targetId: eventId, payload: { clientId },
+  });
 }
 
 async function findIdenticalDraft(
@@ -76,6 +82,7 @@ export async function saveAgentDraft(
   schoolId: string,
   staffId: string,
   input: EventQuickPublishInput,
+  clientId: string,
   draftId?: string,
 ): Promise<AgentDraftResult> {
   const columns = toColumns(input);
@@ -89,6 +96,7 @@ export async function saveAgentDraft(
       if (!updated) return { status: "not_a_draft" };
       await tx.delete(eventGrades).where(eq(eventGrades.eventId, draftId));
       await insertGrades(tx, schoolId, draftId, input.grades);
+      await recordSave(tx, schoolId, staffId, draftId, clientId);
       return { status: "saved", id: draftId };
     }
     // Two simultaneous retries would otherwise both find no draft and insert one each.
@@ -100,6 +108,7 @@ export async function saveAgentDraft(
       .values({ ...columns, schoolId, createdBy: staffId, status: "draft", version: 1 })
       .returning({ id: events.id });
     await insertGrades(tx, schoolId, created.id, input.grades);
+    await recordSave(tx, schoolId, staffId, created.id, clientId);
     return { status: "saved", id: created.id };
   });
 }

@@ -60,6 +60,14 @@ describe("ConsentForm", () => {
     expect(oauth[method]).toHaveBeenCalledWith("auth-1", { skipBrowserRedirect: true });
   });
 
+  it("tells the teacher to return when the agent is an app and this page stays open", async () => {
+    oauth.approveAuthorization.mockResolvedValue({ data: { redirect_url: "cursor://oauth/cb?code=1" }, error: null });
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "חיבור" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(messages.agents.consent.done);
+    expect(screen.queryByRole("button", { name: "חיבור" })).toBeNull();
+  });
+
   it("goes straight back when the agent was already approved", async () => {
     oauth.getAuthorizationDetails.mockResolvedValue({ data: { redirect_url: BACK }, error: null });
     show();

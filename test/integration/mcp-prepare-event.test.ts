@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq, like } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { AI_DAILY_LIMITS } from "@/lib/ai/quota";
-import { createPublishedEvent } from "@/lib/events/crud";
+import { createPublishedEvent, updateDraft } from "@/lib/events/crud";
 import { publishEvent } from "@/lib/events/approval";
 import type { AgentEvent } from "@/lib/mcp/event-input";
 import { getEventOptions, type AgentUser } from "@/lib/mcp/options";
@@ -13,6 +13,7 @@ import { shouldSkip, skipIfNoTestDb, testDb, testSchoolA, testSchoolB } from "./
 
 const PREFIX = "MCPPREP ";
 const ORIGIN = "https://app.test";
+const CLIENT = "agent-client";
 const valid: AgentEvent = {
   title: `${PREFIX}טיול שנתי`,
   startDate: "2032-03-10",
@@ -64,7 +65,7 @@ describe.skipIf(skipIfNoTestDb)("prepareEvent", () => {
   });
 
   it("saves a complete event as a draft and returns the review link", async () => {
-    const result = ready(await prepareEvent(teacher, { ...valid, grades: [9, 8], responsible: "דנה" }, ORIGIN));
+    const result = ready(await prepareEvent(teacher, { ...valid, grades: [9, 8], responsible: "דנה" }, ORIGIN, CLIENT));
     const [row, ...rest] = await rows();
     expect(rest).toEqual([]);
     expect(row).toMatchObject({ id: result.draftId, status: "draft", createdBy: teacher.id, location: "דנה" });
@@ -82,7 +83,7 @@ describe.skipIf(skipIfNoTestDb)("prepareEvent", () => {
   });
 
   it("asks instead of saving while the end time is missing", async () => {
-    const result = await prepareEvent(teacher, { ...valid, endTime: undefined }, ORIGIN);
+    const result = await prepareEvent(teacher, { ...valid, endTime: undefined }, ORIGIN, CLIENT);
     expect(result).toMatchObject({
       status: "needs_details",
       problems: [{ field: "endTime", reason: "missing" }],
@@ -93,28 +94,28 @@ describe.skipIf(skipIfNoTestDb)("prepareEvent", () => {
 
   it("returns the same draft when the agent repeats a call, even at the same moment", async () => {
     const [first, second] = (
-      await Promise.all([prepareEvent(teacher, valid, ORIGIN), prepareEvent(teacher, valid, ORIGIN)])
+      await Promise.all([prepareEvent(teacher, valid, ORIGIN, CLIENT), prepareEvent(teacher, valid, ORIGIN, CLIENT)])
     ).map(ready);
     expect(second.draftId).toBe(first.draftId);
-    expect([...first.warnings, ...second.warnings].join()).toContain("identical draft");
+    expect(JSON.stringify([first.warnings, second.warnings])).toContain("identical draft");
     expect(await rows()).toHaveLength(1);
   });
 
   it("still recognises the draft after the teacher saved it with empty fields", async () => {
-    const first = ready(await prepareEvent(teacher, valid, ORIGIN));
+    const first = ready(await prepareEvent(teacher, valid, ORIGIN, CLIENT));
     await testDb!.update(schema.events).set({ description: "", location: "" }).where(eq(schema.events.id, first.draftId));
-    expect(ready(await prepareEvent(teacher, valid, ORIGIN)).draftId).toBe(first.draftId);
+    expect(ready(await prepareEvent(teacher, valid, ORIGIN, CLIENT)).draftId).toBe(first.draftId);
   });
 
   it("does not hide a changed description behind the earlier draft", async () => {
-    const first = ready(await prepareEvent(teacher, valid, ORIGIN));
-    const second = ready(await prepareEvent(teacher, { ...valid, description: "להביא כובע" }, ORIGIN));
+    const first = ready(await prepareEvent(teacher, valid, ORIGIN, CLIENT));
+    const second = ready(await prepareEvent(teacher, { ...valid, description: "להביא כובע" }, ORIGIN, CLIENT));
     expect(second.draftId).not.toBe(first.draftId);
   });
 
   it("corrects the same draft when given its id", async () => {
-    const { draftId } = ready(await prepareEvent(teacher, { ...valid, description: "ישן" }, ORIGIN));
-    const fixed = ready(await prepareEvent(teacher, { ...valid, draftId, endTime: "13:00", grades: [9] }, ORIGIN));
+    const { draftId } = ready(await prepareEvent(teacher, { ...valid, description: "ישן" }, ORIGIN, CLIENT));
+    const fixed = ready(await prepareEvent(teacher, { ...valid, draftId, endTime: "13:00", grades: [9] }, ORIGIN, CLIENT));
     expect(fixed.draftId).toBe(draftId);
     const [row, ...rest] = await rows();
     expect(rest).toEqual([]);
@@ -124,11 +125,11 @@ describe.skipIf(skipIfNoTestDb)("prepareEvent", () => {
   });
 
   it("does not touch an event the teacher already published", async () => {
-    const { draftId } = ready(await prepareEvent(teacher, valid, ORIGIN));
+    const { draftId } = ready(await prepareEvent(teacher, valid, ORIGIN, CLIENT));
     await publishEvent(testSchoolA, draftId, teacher.id);
     const [before] = await rows();
     expect(before.status).toBe("approved");
-    expect(await prepareEvent(teacher, { ...valid, draftId, endTime: "13:00" }, ORIGIN)).toEqual({
+    expect(await prepareEvent(teacher, { ...valid, draftId, endTime: "13:00" }, ORIGIN, CLIENT)).toEqual({
       status: "refused",
       reason: "not_a_draft",
     });
@@ -136,20 +137,20 @@ describe.skipIf(skipIfNoTestDb)("prepareEvent", () => {
   });
 
   it("does not touch another teacher's draft, also for an admin", async () => {
-    const { draftId } = ready(await prepareEvent(teacher, valid, ORIGIN));
+    const { draftId } = ready(await prepareEvent(teacher, valid, ORIGIN, CLIENT));
     const before = await rows();
     for (const role of ["editor", "admin"] as const) {
       const other = await makeUser(testSchoolA, role);
-      expect(await prepareEvent(other, { ...valid, draftId, endTime: "13:00" }, ORIGIN)).toMatchObject({ reason: "not_a_draft" });
+      expect(await prepareEvent(other, { ...valid, draftId, endTime: "13:00" }, ORIGIN, CLIENT)).toMatchObject({ reason: "not_a_draft" });
     }
     expect(await rows()).toEqual(before);
   });
 
   it("does not touch a draft of another school", async () => {
     const other = await makeUser(testSchoolB, "admin");
-    const { draftId } = ready(await prepareEvent(other, valid, ORIGIN));
+    const { draftId } = ready(await prepareEvent(other, valid, ORIGIN, CLIENT));
     const before = await rows(testSchoolB);
-    expect(await prepareEvent(teacher, { ...valid, draftId }, ORIGIN)).toMatchObject({ reason: "not_a_draft" });
+    expect(await prepareEvent(teacher, { ...valid, draftId }, ORIGIN, CLIENT)).toMatchObject({ reason: "not_a_draft" });
     expect(await rows(testSchoolB)).toEqual(before);
   });
 
@@ -161,7 +162,7 @@ describe.skipIf(skipIfNoTestDb)("prepareEvent", () => {
     const options = await getEventOptions(teacher);
     expect(options.grades).toEqual([8]);
     expect(options.eventTypes.map((type) => type.key)).toEqual(["trip"]);
-    expect(await prepareEvent(teacher, { ...valid, grades: [9], eventTypeKey: "exam" }, ORIGIN)).toMatchObject({
+    expect(await prepareEvent(teacher, { ...valid, grades: [9], eventTypeKey: "exam" }, ORIGIN, CLIENT)).toMatchObject({
       problems: [{ field: "eventTypeKey", reason: "invalid" }, { field: "grades", reason: "not_allowed" }],
     });
     expect(await rows()).toEqual([]);
@@ -172,10 +173,50 @@ describe.skipIf(skipIfNoTestDb)("prepareEvent", () => {
     await createPublishedEvent(testSchoolA, teacher.id, {
       title: `${PREFIX}מבחן`, startAt: "2032-03-10T09:00:00+02:00", endAt: "2032-03-10T10:00:00+02:00", eventTypeId: type.id, grades: [8],
     });
-    const { warnings } = ready(await prepareEvent(teacher, valid, ORIGIN));
+    const { warnings } = ready(await prepareEvent(teacher, valid, ORIGIN, CLIENT));
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain(`${PREFIX}מבחן`);
-    expect(warnings[0]).toContain("09:00-10:00");
+    // The title is someone else's text, so it stays out of our sentence.
+    expect(warnings[0].eventTitle).toBe(`${PREFIX}מבחן`);
+    expect(warnings[0].message).toContain("09:00-10:00");
+    expect(warnings[0].message).not.toContain(PREFIX);
+  });
+
+  it("lists only the first overlaps and counts the rest", async () => {
+    const [type] = await testDb!.select().from(schema.eventTypes).where(eq(schema.eventTypes.schoolId, testSchoolA)).limit(1);
+    for (let index = 0; index < 12; index++) {
+      await createPublishedEvent(testSchoolA, teacher.id, {
+        title: `${PREFIX}${index}`, startAt: "2032-03-10T09:00:00+02:00", endAt: "2032-03-10T10:00:00+02:00", eventTypeId: type.id, grades: [8],
+      });
+    }
+    const { warnings } = ready(await prepareEvent(teacher, valid, ORIGIN, CLIENT));
+    expect(warnings).toHaveLength(11);
+    expect(warnings[10]).toEqual({ message: "2 more warnings like these are not listed." });
+  });
+
+  it("records which agent saved which draft, and only when something was saved", async () => {
+    const { draftId } = ready(await prepareEvent(teacher, valid, ORIGIN, CLIENT));
+    await prepareEvent(teacher, valid, ORIGIN, CLIENT);
+    await prepareEvent(teacher, { ...valid, draftId: randomUUID() }, ORIGIN, CLIENT);
+    const saves = await testDb!
+      .select()
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.actorStaffId, teacher.id), eq(schema.auditLog.action, "mcp_draft_saved")));
+    expect(saves).toHaveLength(1);
+    expect(saves[0]).toMatchObject({ targetTable: "events", targetId: draftId, payload: { clientId: CLIENT } });
+  });
+
+  it("does not publish a change the agent made after the teacher's form was saved", async () => {
+    const { draftId } = ready(await prepareEvent(teacher, valid, ORIGIN, CLIENT));
+    const saved = await updateDraft(testSchoolA, draftId, teacher.id, false, { description: "" }, null);
+    if (saved.status !== "ok") throw new Error(saved.status);
+    ready(await prepareEvent(teacher, { ...valid, draftId, description: "לא נראה בטופס" }, ORIGIN, CLIENT));
+    await expect(publishEvent(testSchoolA, draftId, teacher.id, saved.version)).rejects.toMatchObject({ status: 409 });
+    expect((await rows())[0].status).toBe("draft");
+    // Pressing publish again saves the form once more and goes through.
+    const again = await updateDraft(testSchoolA, draftId, teacher.id, false, { description: "" }, null);
+    if (again.status !== "ok") throw new Error(again.status);
+    await publishEvent(testSchoolA, draftId, teacher.id, again.version);
+    expect((await rows())[0]).toMatchObject({ status: "approved", description: "" });
   });
 
   it("stops at the daily limit", async () => {
@@ -184,12 +225,12 @@ describe.skipIf(skipIfNoTestDb)("prepareEvent", () => {
         schoolId: testSchoolA, actorStaffId: teacher.id, action: "mcp_prepare_event", targetTable: "ai_requests", payload: {},
       })),
     );
-    expect(await prepareEvent(teacher, valid, ORIGIN)).toEqual({ status: "refused", reason: "daily_limit" });
+    expect(await prepareEvent(teacher, valid, ORIGIN, CLIENT)).toEqual({ status: "refused", reason: "daily_limit" });
     expect(await rows()).toEqual([]);
   });
 
   it("keeps a prepared draft off the public calendar", async () => {
-    ready(await prepareEvent(teacher, valid, ORIGIN));
+    ready(await prepareEvent(teacher, valid, ORIGIN, CLIENT));
     const agenda = await getAgendaForSchool(testSchoolA, {
       dateBounds: { startDate: "2032-03-01", endDate: "2032-03-31" },
     });

@@ -84,8 +84,8 @@ describe("checkEvent", () => {
 describe("agent input schema", () => {
   it("describes exactly the fields the validator accepts", () => {
     const sample = {
-      draftId: TRIP.id, title: "", startDate: "", endDate: "", allDay: true, startTime: "", endTime: "",
-      eventTypeKey: "", grades: [], description: "", responsible: "",
+      draftId: TRIP.id, title: "x", startDate: "x", endDate: "x", allDay: true, startTime: "x", endTime: "x",
+      eventTypeKey: "x", grades: [], description: "x", responsible: "x",
     };
     expect(AgentEventSchema.parse(sample)).toEqual(sample);
     expect(Object.keys(AGENT_EVENT_JSON_SCHEMA.properties as object).sort()).toEqual(Object.keys(sample).sort());

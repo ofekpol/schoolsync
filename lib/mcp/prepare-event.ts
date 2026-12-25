@@ -13,6 +13,8 @@ import { getEventOptions, type AgentUser } from "./options";
 const ASK_INSTRUCTION =
   "Ask the user for these details. Do not guess or fill them in yourself. Nothing was saved.";
 
+const MAX_WARNINGS = 10;
+
 export interface EventSummary {
   title: string;
   startDate: string;
@@ -25,9 +27,15 @@ export interface EventSummary {
   description: string | null;
 }
 
+/** `eventTitle` was written by someone else, so it stays out of our own sentence. */
+export interface PrepareWarning {
+  message: string;
+  eventTitle?: string;
+}
+
 export type PrepareResult =
   | { status: "needs_details"; problems: Problem[]; instruction: string }
-  | { status: "ready_for_review"; draftId: string; reviewUrl: string; summary: EventSummary; warnings: string[] }
+  | { status: "ready_for_review"; draftId: string; reviewUrl: string; summary: EventSummary; warnings: PrepareWarning[] }
   | { status: "refused"; reason: "not_a_draft" | "daily_limit" };
 
 function weekday(date: string, locale: string): string {
@@ -49,20 +57,29 @@ function summarize(candidate: CandidateEvent, payload: EventQuickPublishInput, o
   };
 }
 
-function warningText(warning: AdderWarning): string[] {
+function toWarning(warning: AdderWarning): PrepareWarning[] {
   if (warning.code === "duplicate") {
-    return [`An event with the same title is already published on ${warning.date}: "${warning.title}".`];
+    return [{ message: `An event with the same title is already published on ${warning.date}.`, eventTitle: warning.title }];
   }
   if (warning.code !== "overlap") return [];
   const [start, end] = [new Date(warning.startAt), new Date(warning.endAt)];
   const [from, to] = [jerusalemDateString(start), jerusalemDateString(end)];
   const days = from === to ? from : `${from} to ${to}`;
   const hours = `${jerusalemTimeString(start)}-${jerusalemTimeString(end)}`;
-  return [`Overlaps "${warning.title}" (${days}, ${hours}), grades ${warning.grades.map(formatGradeLabel).join(", ")}.`];
+  const grades = warning.grades.map(formatGradeLabel).join(", ");
+  return [{ message: `Overlaps a published event (${days}, ${hours}), grades ${grades}.`, eventTitle: warning.title }];
+}
+
+function capped(warnings: PrepareWarning[]): PrepareWarning[] {
+  const rest = warnings.length - MAX_WARNINGS;
+  if (rest <= 0) return warnings;
+  return [...warnings.slice(0, MAX_WARNINGS), { message: `${rest} more warnings like these are not listed.` }];
 }
 
 /** Either what still has to be asked, or a saved draft with the link where the teacher publishes it. */
-export async function prepareEvent(user: AgentUser, input: AgentEvent, origin: string): Promise<PrepareResult> {
+export async function prepareEvent(
+  user: AgentUser, input: AgentEvent, origin: string, clientId: string,
+): Promise<PrepareResult> {
   const options = await getEventOptions(user);
   const check = checkEvent(input, options);
   if (!check.ok) return { status: "needs_details", problems: check.problems, instruction: ASK_INSTRUCTION };
@@ -71,18 +88,18 @@ export async function prepareEvent(user: AgentUser, input: AgentEvent, origin: s
   const quota = await consumeAiQuota(user.schoolId, user.id, "mcp_prepare_event", { chars: JSON.stringify(input).length });
   if (!quota.ok) return { status: "refused", reason: "daily_limit" };
 
-  const saved = await saveAgentDraft(user.schoolId, user.id, payload, input.draftId);
+  const saved = await saveAgentDraft(user.schoolId, user.id, payload, clientId, input.draftId);
   if (saved.status === "not_a_draft") return { status: "refused", reason: "not_a_draft" };
 
   const conflicts = await findConflicts(user.schoolId, [candidate]);
-  const warnings = (conflicts.get(candidate.clientId) ?? []).flatMap(warningText);
+  const warnings = capped((conflicts.get(candidate.clientId) ?? []).flatMap(toWarning));
   return {
     status: "ready_for_review",
     draftId: saved.id,
     reviewUrl: `${origin}/events/new?resumeId=${saved.id}`,
     summary: summarize(candidate, payload, options),
     warnings: saved.status === "existing"
-      ? ["An identical draft was already waiting, so no second one was created.", ...warnings]
+      ? [{ message: "An identical draft was already waiting, so no second one was created." }, ...warnings]
       : warnings,
   };
 }

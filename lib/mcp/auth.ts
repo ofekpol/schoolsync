@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, isAuthRetryableFetchError, type AuthError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { getSchoolById } from "@/lib/db/schools";
 import { getStaffUserByAuthId } from "@/lib/db/staff";
@@ -19,6 +19,11 @@ function readClaims(token: string) {
   }
 }
 
+/** Supabase could not check the token, which says nothing about whether it is valid. */
+function isOutage(error: AuthError): boolean {
+  return isAuthRetryableFetchError(error) || error.status === 429 || (error.status ?? 0) >= 500;
+}
+
 /** Whether an agent may prepare events for this staff member. */
 export async function toAgentUser(staff: Awaited<ReturnType<typeof getStaffUserByAuthId>>): Promise<AgentUser | null> {
   if (!staff?.schoolId || staff.demoExpiresAt || staff.isPlatformSupport || !canEditEvents(staff)) return null;
@@ -29,6 +34,7 @@ export async function toAgentUser(staff: Awaited<ReturnType<typeof getStaffUserB
 /**
  * The teacher behind an agent's access token, or null. Supabase checks the token first, so a
  * disconnected agent or a banned teacher fails there; the claims are only read after that.
+ * Throws when the check itself failed, so an outage is not reported as a lost connection.
  */
 export async function verifyAgentToken(
   token: string,
@@ -37,6 +43,7 @@ export async function verifyAgentToken(
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await supabase.auth.getUser(token);
+  if (error && isOutage(error)) throw error;
   if (error || !data.user) return null;
   const claims = readClaims(token);
   if (!claims) return null;

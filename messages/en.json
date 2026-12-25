@@ -934,6 +934,7 @@
       "periodInUseList": "Cannot remove these periods because they are in use: {list}. Cancel or move them first.",
       "roomInUseList": "Cannot archive the room because it has {list}. Remove them first.",
       "nothing_free": "Every date in the series is taken; nothing was booked.",
+      "version_conflict": "The draft was updated while publishing. Press again to publish what you see here",
       "no_occurrences": "There are no dates between the start and end dates.",
       "start_not_in_days": "The first date's weekday must be one of the repeat days.",
       "slot_has_bookings": "This period already has bookings."
@@ -1140,6 +1141,7 @@
     "addressHint": "Add it in your agent's settings, under Connectors or MCP.",
     "copy": "Copy",
     "copied": "Copied",
+    "copyFailed": "Copying was blocked. The address is selected, so you can copy it yourself.",
     "connected": "Connected agents",
     "none": "No connected agents",
     "connectedOn": "Connected {date}",
@@ -1157,6 +1159,7 @@
       "deny": "Cancel",
       "expired": "This request expired or was already answered. Start connecting again from your agent.",
       "errorAnswer": "That failed. Try again.",
+      "done": "You can close this page and return to your agent.",
       "notAllowed": "An agent can't be connected to this account",
       "notAllowedHint": "Agents are for active editors and admins at a school with the events calendar."
     }

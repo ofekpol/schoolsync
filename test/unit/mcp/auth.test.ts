@@ -4,10 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getUser = vi.fn();
 const getStaffUserByAuthId = vi.fn();
 const getSchoolById = vi.fn();
-vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { getUser } }) }));
+vi.mock("@supabase/supabase-js", async (original) => ({
+  ...(await original<typeof import("@supabase/supabase-js")>()),
+  createClient: () => ({ auth: { getUser } }),
+}));
 vi.mock("@/lib/db/staff", () => ({ getStaffUserByAuthId: (id: string) => getStaffUserByAuthId(id) }));
 vi.mock("@/lib/db/schools", () => ({ getSchoolById: (id: string) => getSchoolById(id) }));
 
+import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { verifyAgentToken } from "@/lib/mcp/auth";
 
 const EXP = 1_900_000_000;
@@ -35,6 +39,15 @@ describe("verifyAgentToken", () => {
     getUser.mockResolvedValue({ data: { user: null }, error: { message: "session missing" } });
     expect(await verifyAgentToken(agentToken)).toBeNull();
     expect(getStaffUserByAuthId).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["unreachable", new AuthRetryableFetchError("fetch failed", 0)],
+    ["failing", { message: "internal", status: 500 }],
+    ["rate limiting us", { message: "slow down", status: 429 }],
+  ])("throws instead of refusing while Supabase is %s", async (_name, error) => {
+    getUser.mockResolvedValue({ data: { user: null }, error });
+    await expect(verifyAgentToken(agentToken)).rejects.toThrow();
   });
 
   it("refuses the site's own login token", async () => {

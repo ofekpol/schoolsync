@@ -70,15 +70,30 @@ describe("/api/mcp", () => {
     const { body } = await callTool("prepare_event", {});
     expect(JSON.parse(body.result.content[0].text)).toEqual(answer);
     expect(body.result.isError).toBeFalsy();
-    expect(prepareEvent).toHaveBeenCalledWith(USER, {}, ORIGIN);
+    expect(prepareEvent).toHaveBeenCalledWith(USER, {}, ORIGIN, "claude");
   });
 
   it("passes the event through for the signed-in teacher", async () => {
     prepareEvent.mockResolvedValue({ status: "refused", reason: "not_a_draft" });
     const event = { draftId: DRAFT_ID, title: "טיול", grades: [8] };
     const { body } = await callTool("prepare_event", event);
-    expect(prepareEvent).toHaveBeenCalledWith(USER, event, ORIGIN);
+    expect(prepareEvent).toHaveBeenCalledWith(USER, event, ORIGIN, "claude");
     expect(body.result.content[0].text).toContain("not_a_draft");
+  });
+
+  it("treats null and blank fields as not given, so the agent is asked about them", async () => {
+    prepareEvent.mockResolvedValue({ status: "refused", reason: "not_a_draft" });
+    await callTool("prepare_event", { draftId: "", title: "טיול", endDate: null, description: null, allDay: null, grades: null, endTime: " " });
+    expect(prepareEvent).toHaveBeenCalledWith(USER, { title: "טיול" }, ORIGIN, "claude");
+  });
+
+  it("says the service is down, not that the teacher must reconnect, when the sign-in check breaks", async () => {
+    verifyAgentToken.mockRejectedValue(new Error("connect ECONNREFUSED db.internal"));
+    const { response, body } = await rpc("tools/list");
+    expect(response.status).toBe(503);
+    expect(response.headers.get("www-authenticate")).toBeNull();
+    expect(JSON.stringify(body)).not.toContain("db.internal");
+    expect(reportServerError).toHaveBeenCalledOnce();
   });
 
   it("refuses fields the tool does not have, such as a school", async () => {

@@ -16,12 +16,14 @@ export function ConsentForm({ authorizationId }: { authorizationId: string }) {
   const [details, setDetails] = useState<OAuthAuthorizationDetails | null>(null);
   const [error, setError] = useState<FormError | null>(null);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   // State alone lets a double click through before the re-render.
   const answering = useRef(false);
 
   const returnTo = useCallback((url: string) => {
-    if (isWebOrAppUrl(url)) leaveTo(url);
-    else setError("expired");
+    if (!isWebOrAppUrl(url)) return setError("expired");
+    leaveTo(url);
+    setDone(true); // An app address (cursor://…) opens the app and leaves this page open.
   }, []);
 
   useEffect(() => {
@@ -54,6 +56,7 @@ export function ConsentForm({ authorizationId }: { authorizationId: string }) {
     setError("errorAnswer");
   }
 
+  if (done) return <p role="status">{t("done")}</p>;
   if (!details) {
     return error ? <p role="alert">{t(error)}</p> : <p role="status">{tc("loading")}</p>;
   }

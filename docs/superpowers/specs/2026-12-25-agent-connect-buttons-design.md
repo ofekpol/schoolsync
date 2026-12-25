@@ -1,6 +1,6 @@
 # Connect buttons for AI agents: short design
 
-**Date:** 2026-12-25. **Status:** waiting for approval.
+**Date:** 2026-12-25. **Status:** approved by Ofek.
 Follows `2026-12-25-mcp-event-drafts-design.md`.
 
 ## Why
@@ -32,8 +32,8 @@ stacked on a phone:
 **Claude link** (documented by Anthropic):
 `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=SchoolSync&connectorUrl=<encoded address>`
 
-**Muse message:** "תוסיף חיבור מותאם אישית בשם SchoolSync. כתובת שרת ה-MCP: <address>. ההתחברות היא ב-OAuth,
-תפתח לי את דף ההתחברות."
+**Muse message:** "תוסיף חיבור מותאם אישית (MCP) בשם SchoolSync, עם התחברות OAuth, ותפתח לי את דף
+ההתחברות. הכתובת:", then the address alone on the last line, so no punctuation sticks to it.
 
 ## Approaches
 

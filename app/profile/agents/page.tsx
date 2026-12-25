@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { AgentAddress } from "@/components/agents/AgentAddress";
+import { ConnectAgent } from "@/components/agents/ConnectAgent";
 import { ConnectedAgents } from "@/components/agents/ConnectedAgents";
 import { StaffShell } from "@/components/staff/StaffShell";
 import { signedOutPath } from "@/lib/auth/demo-guard";
@@ -23,7 +23,7 @@ export default async function AgentsPage() {
       <main className="mx-auto w-full max-w-3xl px-4 pt-8 pb-16 sm:pt-12">
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <div className="sg-card mt-6 rounded-2xl">
-          <AgentAddress url={`${origin.replace(/\/$/, "")}${MCP_PATH}`} />
+          <ConnectAgent url={`${origin.replace(/\/$/, "")}${MCP_PATH}`} />
         </div>
         <h2 className="mt-10 text-xl font-semibold">{t("connected")}</h2>
         <div className="sg-card mt-4 rounded-2xl">

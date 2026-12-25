@@ -19,7 +19,10 @@ interface Props {
   gradeColors?: GradeColorMap;
   /** Grades in focus; events outside them render dimmed. Empty = no focus. */
   selectedGrades?: readonly number[];
+  /** Clicking a day with no events (starts a new one). */
   onDayClick?: (isoDate: string) => void;
+  /** Clicking a day that has events, or its "+N more" line. */
+  onDayOpen?: (isoDate: string) => void;
   onEventClick?: (eventId: string) => void;
   onMonthChange?: (month: CalendarMonth) => void;
 }
@@ -37,6 +40,7 @@ export function YearCalendarGrid({
   gradeColors = DEFAULT_GRADE_COLORS,
   selectedGrades = NO_SELECTION,
   onDayClick,
+  onDayOpen,
   onEventClick,
   onMonthChange,
 }: Props) {
@@ -188,6 +192,12 @@ export function YearCalendarGrid({
                     );
                   }
 
+                  const opensDay =
+                    onDayOpen !== undefined &&
+                    (day.events.length > 0 ||
+                      week.segments.some((item) => item.startColumn <= di && di <= item.endColumn));
+                  const handleDayClick = opensDay ? onDayOpen : onDayClick;
+
                   return (
                     <div
                       key={`${wi}-${di}`}
@@ -204,16 +214,18 @@ export function YearCalendarGrid({
                         day.date === todayKey ? "ring-2 ring-blue-500/45 ring-inset" : ""
                       }`}
                     >
-                      {onDayClick && (
+                      {handleDayClick && (
                         <button
                           type="button"
-                          aria-label={tv("newEventOnDate", { date: day.date })}
-                          onClick={() => onDayClick(day.date)}
+                          aria-label={tv(opensDay ? "showDay" : "newEventOnDate", { date: day.date })}
+                          onClick={() => handleDayClick(day.date)}
                           className="absolute inset-0 z-0 bg-transparent focus:ring-2 focus:ring-blue-300 focus:outline-none focus:ring-inset"
                         >
-                          <span aria-hidden="true" className="sg-day-add absolute end-1 top-1 hidden size-5 place-items-center rounded-full bg-[var(--sg-studio-blue)] text-white shadow-sm sm:grid print:hidden">
-                            <Plus className="size-3" strokeWidth={3} />
-                          </span>
+                          {!opensDay && (
+                            <span aria-hidden="true" className="sg-day-add absolute end-1 top-1 hidden size-5 place-items-center rounded-full bg-[var(--sg-studio-blue)] text-white shadow-sm sm:grid print:hidden">
+                              <Plus className="size-3" strokeWidth={3} />
+                            </span>
+                          )}
                         </button>
                       )}
                       <div
@@ -262,8 +274,15 @@ export function YearCalendarGrid({
                             );
                           })}
                         {day.events.length > 4 && (
-                          <li className="text-[9px] text-neutral-500">
-                            {tc("more", { count: day.events.length - 4 })}
+                          <li>
+                            <button
+                              type="button"
+                              disabled={!onDayOpen}
+                              onClick={() => onDayOpen?.(day.date)}
+                              className="w-full rounded-md px-0.5 text-start text-[10px] leading-4 font-medium text-neutral-600 enabled:hover:bg-black/5 enabled:hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:outline-none"
+                            >
+                              {tc("more", { count: day.events.length - 4 })}
+                            </button>
                           </li>
                         )}
                       </ul>

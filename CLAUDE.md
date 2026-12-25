@@ -301,7 +301,13 @@ cd .claude/worktrees/<desc> && pnpm install --frozen-lockfile --prefer-offline  
 - **Ports:** 3000 may be another session's server. Run `pnpm dev --port <free port>`, and run Playwright with `PLAYWRIGHT_BASE_URL=http://localhost:<that port>`; without it, Playwright silently tests whatever is already on 3000.
 - **Shared database:** all worktrees use the same dev and staging databases and the same test schools. Run `pnpm test:unit` freely; run integration tests only for the files you need, and rerun an odd failure or timeout alone before debugging it (another session may be using the database or the CPU). The PR's CI runs the full suite on its own database.
 - **Migrations:** before picking a number, check `db/migrations/` in `origin/staging`, open PRs and the other worktrees (`git worktree list`). If a number is taken when you merge, rename yours before it is applied anywhere.
-- **Finish:** after the PR merges, go back to the main folder and run `git worktree remove .claude/worktrees/<desc>`, then `git branch -d <branch>`. If git refuses because of uncommitted changes, look at them and ask; never use `--force` on your own.
+- **Finish:** after the PR merges, stop your dev server, go back to the main folder and run the three commands below. Delete `node_modules` first: its paths are too long for git on Windows, so `git worktree remove` alone fails halfway and leaves the folder behind. If git refuses because of uncommitted changes, look at them and ask; never use `--force` on your own.
+
+```bash
+node -e "require('fs').rmSync(process.argv[1],{recursive:true,force:true})" .claude/worktrees/<desc>/node_modules
+git worktree remove .claude/worktrees/<desc>
+git branch -d <branch>
+```
 
 ## How Claude Should Work
 

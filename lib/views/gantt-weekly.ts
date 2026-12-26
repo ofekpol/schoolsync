@@ -166,9 +166,10 @@ function buildBar(
   const startHour = e.allDay || startClamped ? WEEK_DAY_START_HOUR : hourInJerusalem(e.startAt);
   const endHour = e.allDay || endClamped ? WEEK_DAY_END_HOUR : hourInJerusalem(e.endAt);
 
-  const startPct = wkPos(startDayIdx, startHour);
-  const endPct = wkPos(endDayIdx, endHour);
   const minWidth = (1 / 7) * 0.3 * 100; // 30% of a day column
+  // An evening start leaves room for the minimum width, so the bar stays in its own day.
+  const startPct = Math.min(wkPos(startDayIdx, startHour), ((startDayIdx + 1) / 7) * 100 - minWidth);
+  const endPct = wkPos(endDayIdx, endHour);
 
   return {
     id: `${e.id}-${grade}`,

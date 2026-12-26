@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import type { z } from "zod";
@@ -54,18 +54,29 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
   const [conflicts, setConflicts] = useState<SlotConflict[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ error: boolean; text: string } | null>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  // The button that was pressed is often gone by now, so the message takes the focus.
+  useEffect(() => {
+    if (status) statusRef.current?.focus();
+  }, [status]);
 
-  async function run(url: string, method: string, body: unknown, okText: string, close = false): Promise<void> {
+  async function run(url: string, method: string, body: unknown, okText: string): Promise<boolean> {
     setBusy(true);
     setStatus(null);
     const result = await roomsFetch(url, method, body);
     setBusy(false);
     setConflicts(!result.ok && result.details && "conflicts" in result.details ? result.details.conflicts : null);
-    if (!result.ok && result.error === "slot_has_bookings") return;
-    if (!result.ok) return setStatus({ error: true, text: errorText(result.error, result.details) });
-    setStatus({ error: false, text: okText });
-    onChanged();
-    if (close) onClose();
+    if (!result.ok && result.error === "slot_has_bookings") return false;
+    setStatus(result.ok ? { error: false, text: okText } : { error: true, text: errorText(result.error, result.details) });
+    if (result.ok) onChanged();
+    return result.ok;
+  }
+
+  /** The form empties too: a leftover label beside "save" would bring the fixed use back. */
+  async function clear(slotId: string) {
+    if (!(await run(`/api/v1/rooms/slots/${slotId}`, "DELETE", undefined, t("manage.cleared")))) return;
+    setLabel("");
+    setStaffUserId("");
   }
 
   function save(action?: "cancel" | "keep") {
@@ -85,8 +96,8 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
   return (
     <section aria-label={title} className="sg-card space-y-4 rounded-xl p-4" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold">{title}</h3>
-        <button type="button" onClick={onClose} aria-label={t("manage.close")} className="rounded p-1 text-neutral-500 hover:bg-neutral-100">
+        <h3 className="text-balance font-semibold">{title}</h3>
+        <button type="button" onClick={onClose} aria-label={t("manage.close")} className="-me-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-md text-neutral-600 hover:bg-neutral-100 pointer-coarse:size-10">
           <X aria-hidden="true" className="size-4" />
         </button>
       </div>
@@ -99,14 +110,14 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           {t("manage.slotStaff")}
           <select value={staffUserId} onChange={(e) => setStaffUserId(e.target.value)} className={INPUT}>
             <option value="">{t("manage.noStaff")}</option>
-            {staff.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.email}</option>)}
+            {staff.map((s) => <option key={s.id} value={s.id}>{s.name}{staff.some((o) => o.id !== s.id && o.name === s.name) && ` · ${s.email}`}</option>)}
           </select>
         </label>
         <div className="flex flex-wrap items-center gap-2">
           <button type="submit" disabled={busy} className="sg-button-primary rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50">{t("manage.saveSlot")}</button>
           {slot && (
             <ConfirmButton question={t("manage.clearConfirm", { label: slot.label })} confirmLabel={t("manage.clearSlot")} disabled={busy}
-              onConfirm={() => run(`/api/v1/rooms/slots/${slot.id}`, "DELETE", undefined, t("manage.cleared"))} className="text-sm">
+              onConfirm={() => clear(slot.id)} className="text-sm">
               {t("manage.clearSlot")}
             </ConfirmButton>
           )}
@@ -119,7 +130,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           <div className="flex flex-wrap gap-1.5">
             {upcoming.map((date) => (
               <button key={date} type="button" disabled={busy} onClick={() => release(date)}
-                className="rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-xs hover:border-blue-500 hover:text-blue-700">
+                className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-sm hover:border-blue-500 hover:text-blue-700">
                 {shortDate(date)}
               </button>
             ))}
@@ -134,14 +145,14 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           {slot.releasedDates.length > 0 && (
             <div className="space-y-1 text-sm">
               <p className="text-neutral-600">{t("manage.releasedOn")}</p>
-              <ul className="flex flex-wrap gap-1.5">
+              <ul className="space-y-1">
                 {slot.releasedDates.map((date) => (
-                  <li key={date} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900">
+                  <li key={date} className="flex flex-wrap items-center justify-between gap-1 rounded-lg bg-emerald-50 ps-3 text-sm text-emerald-900">
                     {shortDate(date)}
                     <ConfirmButton label={t("manage.undoRelease", { date: shortDate(date) })} question={t("manage.undoConfirm", { date: shortDate(date) })}
-                      confirmLabel={t("manage.undoYes")} disabled={busy} className="p-0.5"
-                      onConfirm={() => run(`/api/v1/rooms/slots/${slot.id}/releases?date=${date}`, "DELETE", undefined, t("manage.undone"))}>
-                      <X aria-hidden="true" className="size-3" />
+                      confirmLabel={t("manage.undoYes")} disabled={busy} className="grid size-8 place-items-center p-0 pointer-coarse:size-10"
+                      onConfirm={async () => { await run(`/api/v1/rooms/slots/${slot.id}/releases?date=${date}`, "DELETE", undefined, t("manage.undone")); }}>
+                      <X aria-hidden="true" className="size-4" />
                     </ConfirmButton>
                   </li>
                 ))}
@@ -150,7 +161,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           )}
         </div>
       )}
-      <p role={status?.error ? "alert" : "status"} className={status?.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>
+      <p ref={statusRef} tabIndex={-1} role={status?.error ? "alert" : "status"} className={status?.error ? "text-sm text-red-700 outline-none" : "text-sm text-emerald-800 outline-none"}>
         {status?.text}
       </p>
     </section>

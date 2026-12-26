@@ -1,3 +1,5 @@
+import { jerusalemDateString } from "@/lib/datetime";
+
 export type CalendarDateStatus = "normal" | "weekend" | "holiday" | "vacation";
 
 export interface CalendarStatusEvent {
@@ -25,13 +27,6 @@ interface ClosureInterval {
   color: string;
 }
 
-const dateFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Jerusalem",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
 export function getCalendarDateStatusDetail(
   date: Date,
   events: CalendarStatusEvent[],
@@ -54,7 +49,7 @@ export function createCalendarDateStatusResolver(
   const closures = collectClosures(events);
 
   return (date) => {
-    const dateKey = jerusalemDateKey(date);
+    const dateKey = jerusalemDateString(date);
     if (closures.length > 0) {
       const covering = closures.filter(
         (closure) => closure.first <= dateKey && dateKey <= closure.last,
@@ -98,16 +93,9 @@ export function eventJerusalemDateRange(
 ): { startDate: string; endDate: string } | null {
   if (event.endAt <= event.startAt) return null;
   return {
-    startDate: jerusalemDateKey(event.startAt),
-    endDate: jerusalemDateKey(new Date(event.endAt.getTime() - 1)),
+    startDate: jerusalemDateString(event.startAt),
+    endDate: jerusalemDateString(new Date(event.endAt.getTime() - 1)),
   };
-}
-
-export function jerusalemDateKey(date: Date): string {
-  const parts = Object.fromEntries(
-    dateFormatter.formatToParts(date).map((part) => [part.type, part.value]),
-  );
-  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function isCanceled(event: CalendarStatusEvent): boolean {

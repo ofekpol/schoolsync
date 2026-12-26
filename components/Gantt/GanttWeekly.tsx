@@ -11,13 +11,16 @@ import {
 import { EventDrawer } from "./EventDrawer";
 import { useRouteProgress } from "@/components/RouteProgress";
 import { GanttWeeklyMobileList } from "@/components/Gantt/GanttWeeklyMobileList";
-import { WeeklyEventBar } from "@/components/Gantt/WeeklyEventBar";
+import { lanesHeight, WeeklyEventBar } from "@/components/Gantt/WeeklyEventBar";
+import { utcDateString } from "@/lib/datetime";
 import { DEFAULT_GRADE_COLORS, swatchFor, type GradeColorMap } from "@/lib/grade-colors";
 
 /* ---- Layout constants ---- */
 const AXIS_H = 72;
-const ROW_H = 116;
+const MIN_ROW_H = 116;
 const GRADE_COL_W = 88;
+
+const rowHeight = (row: WeeklyModel["rows"][number]) => Math.max(MIN_ROW_H, lanesHeight(row.bars));
 
 interface SerializedEvent {
   id: string;
@@ -201,11 +204,11 @@ export function GanttWeekly({
         </div>
 
         {/* Grade label column */}
-        <div style={{
+        <div data-grade-labels style={{
           borderInlineStart: "1px solid var(--sg-hairline)",
           background: "var(--sg-surface-2)",
           display: "grid",
-          gridTemplateRows: displayModel.rows.map(() => `${ROW_H}px`).join(" "),
+          gridTemplateRows: displayModel.rows.map((row) => `${rowHeight(row)}px`).join(" "),
         }}>
           {displayModel.rows.map((row) => (
             <div key={row.grade} style={{
@@ -229,13 +232,6 @@ export function GanttWeekly({
 }
 
 /* ---- Day axis ---- */
-function isoDate(d: Date): string {
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(d.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
 function DayAxis({ days, onDayClick }: { days: WeeklyModel["days"]; onDayClick?: (isoDate: string) => void }) {
   return (
     <div style={{
@@ -248,7 +244,7 @@ function DayAxis({ days, onDayClick }: { days: WeeklyModel["days"]; onDayClick?:
         <button
           key={d.dayIndex}
           type="button"
-          onClick={() => onDayClick?.(isoDate(d.date))}
+          onClick={() => onDayClick?.(utcDateString(d.date))}
           disabled={!onDayClick}
           data-date-status={d.dateStatus}
           style={{
@@ -320,7 +316,7 @@ function GradeRow({ row, days, gradeColors, onSelect, onDayClick }: GradeRowProp
   const t = useTranslations("gantt");
   return (
     <div style={{
-      height: ROW_H, position: "relative",
+      height: rowHeight(row), position: "relative",
       borderBottom: "1px solid var(--sg-hairline-2)",
     }}>
       {/* Day column dividers — also catches clicks on empty day area */}
@@ -335,13 +331,13 @@ function GradeRow({ row, days, gradeColors, onSelect, onDayClick }: GradeRowProp
           <button
             key={d.dayIndex}
             type="button"
-            onClick={onDayClick ? () => onDayClick(isoDate(d.date)) : undefined}
+            onClick={onDayClick ? () => onDayClick(utcDateString(d.date)) : undefined}
             disabled={!onDayClick}
             data-date-status={status}
             aria-label={
               onDayClick
-                ? t("newEventOnDate", { date: isoDate(d.date) })
-                : t("cellLabel", { date: isoDate(d.date), grade: row.grade })
+                ? t("newEventOnDate", { date: utcDateString(d.date) })
+                : t("cellLabel", { date: utcDateString(d.date), grade: row.grade })
             }
             style={{
               borderInlineStart: "1px solid var(--sg-hairline-2)",

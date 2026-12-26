@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   candidateTimeRange,
-  currentWarnings,
   isCandidateComplete,
   toPublishPayload,
 } from "@/lib/ai/adder/complete";
@@ -15,7 +14,6 @@ function cand(overrides: Partial<CandidateEvent> = {}): CandidateEvent {
     title: "טיול",
     startDate: "2026-11-12",
     endDate: null,
-    dateHint: null,
     startTime: "08:00",
     endTime: "16:00",
     allDay: null,
@@ -23,7 +21,6 @@ function cand(overrides: Partial<CandidateEvent> = {}): CandidateEvent {
     eventTypeId: TYPE,
     location: "",
     description: "",
-    warnings: [],
     ...overrides,
   };
 }
@@ -80,37 +77,5 @@ describe("candidateTimeRange", () => {
       startAt: "2026-11-12T08:00:00+02:00",
       endAt: "2026-11-12T16:00:00+02:00",
     });
-  });
-});
-
-describe("currentWarnings", () => {
-  it("clears missing_year once startDate is filled", () => {
-    const c = cand({ warnings: [{ code: "missing_year" }] });
-    expect(currentWarnings(c, [8])).toEqual([]);
-  });
-
-  it("keeps the date warning while no date is set", () => {
-    const c = cand({ startDate: null, warnings: [{ code: "missing_year" }] });
-    expect(currentWarnings(c, [8]).map((w) => w.code)).toEqual(["missing_year"]);
-  });
-
-  it("keeps informational duplicate/overlap/recurring warnings", () => {
-    const dup = { code: "duplicate" as const, eventId: "e", title: "t", date: "2026-11-12" };
-    const c = cand({ warnings: [dup, { code: "recurring" }] });
-    expect(currentWarnings(c, [8])).toEqual([dup, { code: "recurring" }]);
-  });
-
-  it("recomputes grade_out_of_scope from current grades", () => {
-    const c = cand({ grades: [8, 9], warnings: [] });
-    expect(currentWarnings(c, [7, 8])).toEqual([{ code: "grade_out_of_scope", grades: [9] }]);
-  });
-
-  it("flags fields the user emptied", () => {
-    const c = cand({ grades: [], eventTypeId: null, endTime: null });
-    expect(currentWarnings(c, [8]).map((w) => w.code)).toEqual([
-      "missing_time",
-      "missing_grades",
-      "uncertain_type",
-    ]);
   });
 });

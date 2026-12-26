@@ -38,6 +38,7 @@ async function handlePOST(
     }
 
     const rawBody = await request.text();
+    let savedVersion: number | undefined;
     let seriesPlan: { dates: string[]; rule: WeeklyRule } | null = null;
     if (rawBody.length > 0) {
       const parsed = SubmitBodySchema.safeParse(JSON.parse(rawBody));
@@ -79,6 +80,7 @@ async function handlePOST(
         if (updated.status === "conflict") {
           return NextResponse.json({ error: "version_conflict" }, { status: 409 });
         }
+        savedVersion = updated.version;
       }
     }
 
@@ -101,8 +103,8 @@ async function handlePOST(
     }
 
     // All active staff publish directly — no admin-queue step.
-    if (seriesPlan) await publishEventSeries(user.schoolId!, user.id, id, seriesPlan.dates, seriesPlan.rule);
-    else await publishEvent(user.schoolId!, id, user.id);
+    if (seriesPlan) await publishEventSeries(user.schoolId!, user.id, id, seriesPlan.dates, seriesPlan.rule, savedVersion);
+    else await publishEvent(user.schoolId!, id, user.id, savedVersion);
     invalidatePublicViewerCache(user.schoolSlug);
     return NextResponse.json({ ok: true, status: "approved" }, { status: 200 });
   } catch (e) {

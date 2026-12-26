@@ -11,6 +11,8 @@ interface Props {
   date: string;
   today: string;
   week: Week | null;
+  /** The last date that can be booked: later ones can't be picked. */
+  yearEnd: string | null;
   onChange: (date: string) => void;
 }
 
@@ -40,11 +42,11 @@ export function adjacentSchoolDays(date: string, week: Week | null): string[] {
 const ARROW = "grid size-9 shrink-0 place-items-center rounded-lg text-neutral-700 transition-colors hover:bg-neutral-100 active:scale-95";
 
 /** A date field to jump anywhere, and a way back to today. */
-export function DateJump({ date, today, onChange, className }: Omit<Props, "week"> & { className?: string }) {
+export function DateJump({ date, today, yearEnd, onChange, className }: Omit<Props, "week"> & { className?: string }) {
   const t = useTranslations("rooms");
   return (
     <div className={cn("flex items-center gap-1", className)}>
-      <input type="date" value={date} aria-label={t("board.pickDate")} required
+      <input type="date" value={date} max={yearEnd ?? undefined} aria-label={t("board.pickDate")} required
         onChange={(e) => {
           const value = e.target.value;
           if (/^(19|20)\d\d-\d\d-\d\d$/.test(value)) onChange(value);
@@ -65,12 +67,15 @@ export function DateJump({ date, today, onChange, className }: Omit<Props, "week
  * after and a date field to jump anywhere (on a phone it sits with the filters). RTL: the earlier
  * week is on the right.
  */
-export function DayPicker({ date, today, week, onChange }: Props) {
+export function DayPicker({ date, today, week, yearEnd, onChange }: Props) {
   const t = useTranslations("rooms");
   const locale = useLocale();
   const days = useMemo(() => schoolDaysOfWeek(date, week), [date, week]);
   const weekday = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }), [locale]);
   const dayNum = useMemo(() => new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric", timeZone: "UTC" }), [locale]);
+  const afterYear = (d: string) => yearEnd !== null && d > yearEnd;
+  const nextSunday = addCalendarDays(date, 7 - dayOfDate(date));
+  const nextWeek = addCalendarDays(date, 7);
   const fmt = (d: string, f: Intl.DateTimeFormat) => f.format(new Date(`${d}T00:00:00Z`));
 
   return (
@@ -84,10 +89,10 @@ export function DayPicker({ date, today, week, onChange }: Props) {
             const selected = d === date;
             return (
               <li key={d} className="max-md:flex-1">
-                <button type="button" onClick={() => onChange(d)} aria-pressed={selected}
+                <button type="button" disabled={afterYear(d)} onClick={() => onChange(d)} aria-pressed={selected}
                   aria-label={`${fmt(d, weekday)} ${fmt(d, dayNum)}${d === today ? `, ${t("today")}` : ""}`}
                   className={cn(
-                    "flex w-12 flex-col items-center rounded-lg border px-1 py-1 leading-tight max-md:w-full max-md:px-0 transition-colors active:scale-95",
+                    "flex w-12 flex-col items-center rounded-lg border px-1 py-1 leading-tight max-md:w-full max-md:px-0 transition-colors active:scale-95 disabled:pointer-events-none disabled:opacity-40",
                     selected ? "border-blue-600 bg-blue-600 text-white shadow-[0_4px_12px_rgb(37_99_235/25%)]" : "border-transparent hover:bg-neutral-100",
                     !selected && d === today && "border-blue-300 text-blue-800",
                   )}>
@@ -98,11 +103,13 @@ export function DayPicker({ date, today, week, onChange }: Props) {
             );
           })}
         </ol>
-        <button type="button" onClick={() => onChange(addCalendarDays(date, 7))} aria-label={t("board.nextWeek")} className={ARROW}>
+        <button type="button" disabled={afterYear(nextSunday)}
+          onClick={() => onChange(yearEnd && nextWeek > yearEnd ? yearEnd : nextWeek)} aria-label={t("board.nextWeek")}
+          className={cn(ARROW, "disabled:pointer-events-none disabled:opacity-40")}>
           <ChevronLeft aria-hidden="true" className="size-4 ltr:rotate-180" />
         </button>
       </div>
-      <DateJump date={date} today={today} onChange={onChange} className="max-md:hidden" />
+      <DateJump date={date} today={today} yearEnd={yearEnd} onChange={onChange} className="max-md:hidden" />
     </div>
   );
 }

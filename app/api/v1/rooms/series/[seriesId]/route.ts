@@ -3,17 +3,19 @@ import { hasPermission } from "@/lib/permissions";
 import { withRoomsErrors } from "@/lib/rooms/errors";
 import { invalidInput, notFoundResponse, requireRoomsPermission } from "@/lib/rooms/guard";
 import { getSeries, updateSeries } from "@/lib/rooms/series";
-import { BookSeriesResponseSchema, RoomIdSchema, SeriesRuleSchema, SeriesUpdateSchema } from "@/lib/validations/rooms";
+import { BookSeriesResponseSchema, DateSchema, RoomIdSchema, SeriesRuleSchema, SeriesUpdateSchema } from "@/lib/validations/rooms";
 
 type RouteContext = { params: Promise<{ seriesId: string }> };
 
-/** GET — a live series' rule, to pre-fill the edit form (rooms.book). */
-export async function GET(_request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+/** GET ?date=YYYY-MM-DD — a live series' rule as it stands on that date, to pre-fill the edit form (rooms.book). */
+export async function GET(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const guard = await requireRoomsPermission("rooms.book", false);
   if (!guard.ok) return guard.response;
   const id = RoomIdSchema.safeParse((await params).seriesId);
   if (!id.success) return notFoundResponse();
-  const series = await getSeries(guard.user, id.data);
+  const date = DateSchema.optional().safeParse(request.nextUrl.searchParams.get("date") ?? undefined);
+  if (!date.success) return invalidInput();
+  const series = await getSeries(guard.user, id.data, date.data);
   return series ? NextResponse.json(SeriesRuleSchema.parse(series)) : notFoundResponse();
 }
 

@@ -14,11 +14,14 @@ import { getSupportStaffUser } from "@/lib/db/platform-support";
  * Returns the authenticated Supabase auth user or null.
  * Uses getUser() (validates JWT against Supabase Auth server) — NEVER getSession()
  * which only reads the cookie locally (Pitfall 2 — research RESEARCH.md line 557).
+ * A token issued to an AI agent carries `client_id` and is no site session: accepting it here
+ * would let the agent publish through the ordinary routes. Unreadable claims are refused too.
  */
 export async function getSession(): Promise<User | null> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.getUser();
+  const [{ data, error }, claims] = await Promise.all([supabase.auth.getUser(), supabase.auth.getClaims()]);
   if (error || !data?.user) return null;
+  if (!claims.data || claims.data.claims.client_id) return null;
   return data.user;
 }
 

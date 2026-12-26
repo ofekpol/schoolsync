@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarClock } from "lucide-react";
 import type { Week } from "@/lib/rooms/week-schema";
+import { cn } from "@/lib/utils";
 import { MAX_BULK_CANCEL } from "@/lib/validations/rooms";
 import { ConfirmButton } from "./ConfirmButton";
 import { MyBookingGroup, TriCheckbox } from "./MyBookingGroup";
@@ -42,8 +43,14 @@ export function MyBookings({ bookings, week, onOpen, onChanged }: Props) {
   const t = useTranslations("rooms");
   const [room, setRoom] = useState<string>("");
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  /** Groups the user opened or folded; the rest follow `OPEN_UP_TO`. */
+  const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [status, setStatus] = useState<Status>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  // The canceled row, with its button, is gone.
+  useEffect(() => {
+    if (status) statusRef.current?.focus();
+  }, [status]);
 
   const rooms = useMemo(() => roomsOf(bookings), [bookings]);
   // A room whose last booking was canceled falls back to all rooms.
@@ -54,16 +61,21 @@ export function MyBookings({ bookings, week, onOpen, onChanged }: Props) {
   // Only what is still listed and shown counts as selected: canceled or filtered-out bookings drop out.
   const selected = useMemo(() => new Set(shownIds.filter((id) => picked.has(id))), [shownIds, picked]);
 
+  function open(booking: MyBooking) {
+    setStatus(null);
+    onOpen(booking);
+  }
+
   function select(ids: string[], on: boolean) {
+    setStatus(null);
     setPicked((prev) => {
       const next = new Set(prev);
       for (const id of ids) if (on) next.add(id); else next.delete(id);
       return next;
     });
   }
-  const isOpen = (key: string, size: number) => (size <= OPEN_UP_TO) !== toggled.has(key);
-  const toggle = (key: string) =>
-    setToggled((prev) => { const next = new Set(prev); if (!next.delete(key)) next.add(key); return next; });
+  const isOpen = (key: string, size: number) => chosen.get(key) ?? size <= OPEN_UP_TO;
+  const toggle = (key: string, size: number) => setChosen((prev) => new Map(prev).set(key, !isOpen(key, size)));
 
   async function cancel(items: MyBooking[], scope: "one" | "series") {
     const result = scope === "series" || items.length === 1
@@ -76,12 +88,22 @@ export function MyBookings({ bookings, week, onOpen, onChanged }: Props) {
     setStatus({ error: false, text });
   }
 
+  const statusLine = (
+    <p ref={statusRef} tabIndex={-1} role={status?.error ? "alert" : "status"}
+      className={cn("sticky top-2 z-10 rounded-xl px-3 py-2.5 text-sm outline-none ring-1 ring-inset empty:hidden",
+        status?.error ? "bg-red-50 text-red-800 ring-red-200" : "bg-emerald-50 text-emerald-900 ring-emerald-200")}>
+      {status?.text}
+    </p>
+  );
   if (bookings.length === 0) {
     return (
-      <p className="flex items-center gap-2 rounded-xl border border-dashed border-neutral-300 px-4 py-5 text-sm text-neutral-600">
-        <CalendarClock aria-hidden="true" className="size-5 shrink-0 text-neutral-400" />
-        {t("board.noBookings")}
-      </p>
+      <div className="space-y-3">
+        {statusLine}
+        <p className="flex items-center gap-2 rounded-xl border border-dashed border-neutral-300 px-4 py-5 text-sm text-neutral-600">
+          <CalendarClock aria-hidden="true" className="size-5 shrink-0 text-neutral-400" />
+          {t("board.noBookings")}
+        </p>
+      </div>
     );
   }
   const toCancel = shown.filter((b) => selected.has(b.groupId));
@@ -107,10 +129,10 @@ export function MyBookings({ bookings, week, onOpen, onChanged }: Props) {
           {toCancel.length > 0 && (
             <span className="ms-auto flex flex-wrap items-center gap-2">
               <span className="font-medium text-blue-900">{t("mineList.selected", { count: toCancel.length })}</span>
-              <button type="button" onClick={() => setPicked(new Set())} className="rounded-md px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-100">
+              <button type="button" onClick={() => setPicked(new Set())} className="min-h-8 rounded-md px-2 text-sm text-neutral-700 hover:bg-neutral-100 pointer-coarse:min-h-10">
                 {t("mineList.clearSelection")}
               </button>
-              <ConfirmButton className="bg-red-50" question={t("mineList.cancelSelectedQuestion", { count: toCancel.length })}
+              <ConfirmButton className="min-h-8 bg-red-50 text-sm pointer-coarse:min-h-10" question={t("mineList.cancelSelectedQuestion", { count: toCancel.length })}
                 confirmLabel={t("cancelYes")} onConfirm={() => cancel(toCancel, "one")}>
                 {t("mineList.cancelSelected", { count: toCancel.length })}
               </ConfirmButton>
@@ -118,16 +140,14 @@ export function MyBookings({ bookings, week, onOpen, onChanged }: Props) {
           )}
         </div>
       )}
+      {statusLine}
       <ul className="space-y-2">
         {groups.map((g) => (
           <MyBookingGroup key={g.key} group={g} week={week} selected={selected} expanded={isOpen(g.key, g.bookings.length)}
-            onToggleExpanded={() => toggle(g.key)} onSelect={select} onOpen={onOpen} onCancel={cancel}
+            onToggleExpanded={() => toggle(g.key, g.bookings.length)} onSelect={select} onOpen={open} onCancel={cancel}
             only={bookings.length === 1} />
         ))}
       </ul>
-      <p role={status?.error ? "alert" : "status"} className={status?.error ? "text-sm text-red-700" : "text-sm text-emerald-800"}>
-        {status?.text}
-      </p>
     </div>
   );
 }

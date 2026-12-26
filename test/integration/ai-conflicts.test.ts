@@ -38,7 +38,6 @@ function cand(overrides: Partial<CandidateEvent> = {}): CandidateEvent {
     title: `${PREFIX}טיול שנתי`,
     startDate: "2031-03-12",
     endDate: null,
-    dateHint: null,
     startTime: "10:00",
     endTime: "11:00",
     allDay: null,
@@ -46,7 +45,6 @@ function cand(overrides: Partial<CandidateEvent> = {}): CandidateEvent {
     eventTypeId: null,
     location: "",
     description: "",
-    warnings: [],
     ...overrides,
   };
 }
@@ -148,7 +146,7 @@ describe.skipIf(skipIfNoTestDb)("AI-CONFLICTS: findConflicts", () => {
   it("skips candidates without a date", async () => {
     if (shouldSkip()) return;
     await publish(testSchoolA, staffA, typeA, `${PREFIX}טיול שנתי`, "2031-03-12T10:00:00+02:00", "2031-03-12T11:00:00+02:00", [8]);
-    const c = cand({ startDate: null, dateHint: { day: 12, month: 3 } });
+    const c = cand({ startDate: null });
     expect((await findConflicts(testSchoolA, [c])).get(c.clientId) ?? []).toEqual([]);
   });
 });

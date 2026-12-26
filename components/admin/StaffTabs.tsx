@@ -45,7 +45,10 @@ export function StaffTabs({
 
   // The strip scrolls sideways on narrow screens; keep the chosen tab visible.
   useEffect(() => {
-    tabRefs.current[active]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const show = () => tabRefs.current[active]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    show();
+    window.addEventListener("resize", show);
+    return () => window.removeEventListener("resize", show);
   }, [active]);
 
   function select(id: string, focus = false) {
@@ -54,7 +57,8 @@ export function StaffTabs({
     const url = new URL(window.location.href);
     if (id === first) url.searchParams.delete("tab");
     else url.searchParams.set("tab", id);
-    window.history.replaceState(window.history.state, "", url);
+    // Null, not the current state: Next then keeps its own, and learns the URL, so a refresh stays on this tab.
+    window.history.replaceState(null, "", url);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -74,7 +78,7 @@ export function StaffTabs({
         role="tablist"
         aria-label={label ?? t("tabsLabel")}
         onKeyDown={onKeyDown}
-        className="-mx-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-neutral-200 px-4 [scrollbar-width:none] md:mx-0 md:px-0"
+        className="-mx-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-neutral-200 px-4 [scrollbar-width:thin] md:[scrollbar-width:none] md:mx-0 md:px-0"
       >
         {tabs.map((tab) => {
           const selected = tab.id === active;

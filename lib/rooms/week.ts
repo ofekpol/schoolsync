@@ -55,7 +55,10 @@ export async function saveWeek(schoolId: string, week: Week): Promise<void> {
     const has = (day: number, period: number) =>
       week.days.some((d) => d.day === day && d.periods.some((p) => p.period === period));
     const blockers = used.filter((cell) => !has(cell.day, cell.period));
-    if (blockers.length > 0) throw new RoomsError("period_in_use", { blockers: blockers.slice(0, MAX_BLOCKERS) });
+    if (blockers.length > 0) throw new RoomsError("period_in_use", {
+      blockers: blockers.slice(0, MAX_BLOCKERS),
+      more: Math.max(0, blockers.length - MAX_BLOCKERS),
+    });
     await tx
       .insert(roomsWeek)
       .values({ schoolId, week })
@@ -69,17 +72,17 @@ const MAX_BLOCKERS = 5;
 async function usedCells(tx: Tx, yearId: string | null, today: string): Promise<PeriodBlocker[]> {
   const slots = yearId
     ? await tx
-        .select({ day: roomWeeklySlots.day, period: roomWeeklySlots.period, room: rooms.name, label: roomWeeklySlots.label })
+        .select({ day: roomWeeklySlots.day, period: roomWeeklySlots.period, roomId: rooms.id, room: rooms.name, label: roomWeeklySlots.label })
         .from(roomWeeklySlots)
         .innerJoin(rooms, eq(rooms.id, roomWeeklySlots.roomId))
         .where(eq(roomWeeklySlots.academicYearId, yearId))
         .orderBy(asc(roomWeeklySlots.day), asc(roomWeeklySlots.period))
     : [];
   const bookings = await tx
-    .selectDistinct({ date: roomBookings.date, period: roomBookings.period, room: rooms.name })
+    .selectDistinct({ date: roomBookings.date, period: roomBookings.period, roomId: rooms.id, room: rooms.name })
     .from(roomBookings)
     .innerJoin(rooms, eq(rooms.id, roomBookings.roomId))
     .where(and(gte(roomBookings.date, today), isNull(roomBookings.canceledAt)))
     .orderBy(asc(roomBookings.date), asc(roomBookings.period));
-  return [...slots, ...bookings.map((b) => ({ day: dayOfDate(b.date), period: b.period, room: b.room, date: b.date }))];
+  return [...slots, ...bookings.map((b) => ({ day: dayOfDate(b.date), period: b.period, roomId: b.roomId, room: b.room, date: b.date }))];
 }

@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import type { WeeklyEventBar, WeeklyModel } from "@/lib/views/gantt-weekly";
+import { utcDateString } from "@/lib/datetime";
 import { eventColorScheme, type GradeColorMap } from "@/lib/grade-colors";
 import { GradeDots } from "@/components/Gantt/WeeklyEventBar";
 
@@ -48,9 +49,9 @@ export function GanttWeeklyMobileList({
         >
           <button
             type="button"
-            onClick={() => onDayClick?.(isoDate(day.date))}
+            onClick={() => onDayClick?.(utcDateString(day.date))}
             disabled={!onDayClick}
-            aria-label={t("mobileNewEventOnDate", { date: isoDate(day.date) })}
+            aria-label={t("mobileNewEventOnDate", { date: utcDateString(day.date) })}
             className="flex w-full items-center justify-between gap-3 rounded-lg text-start disabled:pointer-events-none"
           >
             <span className="flex items-baseline gap-2">
@@ -160,11 +161,4 @@ function MobileEventButton({
       )}
     </button>
   );
-}
-
-function isoDate(d: Date): string {
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(d.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
 }

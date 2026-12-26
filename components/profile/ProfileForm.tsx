@@ -29,6 +29,8 @@ interface Props {
   saveLabel?: "save" | "saveContinue";
   /** The staff member's own profile: admin-assigned categories are read-only and never sent. */
   lockAdminAssigned?: boolean;
+  /** Whose labels these are, when not the caller's. */
+  staffName?: string;
   /** A Cancel button beside Save (the admin's labels dialog). */
   onCancel?: () => void;
 }
@@ -73,10 +75,21 @@ function nextPicked(current: Set<string>, category: ProfileCategory, optionId: s
   return next;
 }
 
+/** Puts back the labels with permissions that were unticked; every other change stays. */
+function withGrantsBack(picked: Set<string>, selected: string[], categories: ProfileCategory[]): Set<string> {
+  let next = picked;
+  for (const category of categories) {
+    for (const option of category.options) {
+      if (option.permissions.length > 0 && selected.includes(option.id) && !next.has(option.id)) next = nextPicked(next, category, option.id);
+    }
+  }
+  return next;
+}
+
 /** The school's categories as pill groups (checkboxes for multi-select, radios for single). */
 export function ProfileForm({
   categories, selected, submitUrl, onSaved, savedHref, backHref, variant = "dialog", saveLabel = "save",
-  lockAdminAssigned = false, onCancel,
+  lockAdminAssigned = false, staffName, onCancel,
 }: Props) {
   const t = useTranslations("profile");
   const router = useRouter();
@@ -157,8 +170,8 @@ export function ProfileForm({
         </div>
       )}
       {loss && (
-        <RoomAccessLossPrompt loss={loss} busy={saving} returnTo={saveRef}
-          onConfirm={() => void submit(true)} onKeep={() => setLoss(null)} />
+        <RoomAccessLossPrompt loss={loss} name={staffName} busy={saving} returnTo={saveRef}
+          onConfirm={() => void submit(true)} onKeep={() => { setLoss(null); setPicked((current) => withGrantsBack(current, selected, categories)); }} />
       )}
     </form>
   );

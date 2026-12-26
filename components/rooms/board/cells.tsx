@@ -35,6 +35,8 @@ function spanPeriods(span: CellSpan, t: T): string {
   return t("periodRange", { first: span.first, last: span.last, count: span.last - span.first + 1 });
 }
 
+const withDetail = (label: string, detail: string | null) => (detail ? `${label}, ${detail}` : label);
+
 /** The full sentence a screen reader hears for a span. */
 export function spanLabel(span: CellSpan, room: string, t: T): string {
   const cell = span.cells[0];
@@ -43,9 +45,9 @@ export function spanLabel(span: CellSpan, room: string, t: T): string {
     if (cell.over) return t("board.cellOver", { room, periods });
     return t(cell.released ? "board.cellFreeReleased" : "board.cellFree", { room, periods });
   }
-  if (cell.state === "weekly") return t("board.cellWeekly", { room, periods, label: cell.label });
-  if (cell.mine) return t("board.cellMine", { room, periods });
-  return t("board.cellBooked", { room, periods, name: cell.staffName });
+  if (cell.state === "weekly") return withDetail(t("board.cellWeekly", { room, periods, label: cell.label }), cell.staffName);
+  if (cell.mine) return withDetail(withDetail(t("board.cellMine", { room, periods }), cell.seriesId ? t("seriesTag") : null), cell.note);
+  return withDetail(t("board.cellBooked", { room, periods, name: cell.staffName }), cell.note);
 }
 
 const ICON = "size-3.5 shrink-0";
@@ -67,21 +69,22 @@ export function SpanBody({ cell, t }: { cell: Cell; t: T }) {
   if (cell.state === "weekly") {
     return (
       <>
-        <span className="flex min-w-0 items-center gap-1 font-semibold">
+        <span className="flex max-w-full min-w-0 items-center gap-1 font-semibold">
           <Repeat aria-hidden="true" className={ICON} />
           <span className="truncate">{cell.label}</span>
         </span>
-        {cell.staffName && <span className="truncate text-xs opacity-80">{cell.staffName}</span>}
+        {cell.staffName && <span className="max-w-full truncate text-xs opacity-80">{cell.staffName}</span>}
       </>
     );
   }
   return (
     <>
-      <span className="flex min-w-0 items-center gap-1 font-semibold">
+      <span className="flex max-w-full min-w-0 items-center gap-1 font-semibold">
         {cell.mine ? <Check aria-hidden="true" className={ICON} /> : <UserRound aria-hidden="true" className={ICON} />}
         <span className="truncate">{cell.mine ? t("mine") : cell.staffName}</span>
+        {cell.mine && cell.seriesId && <Repeat aria-hidden="true" className={ICON} />}
       </span>
-      {cell.note && <span className="truncate text-xs opacity-85">{cell.note}</span>}
+      {cell.note && <span className="max-w-full truncate text-xs opacity-85">{cell.note}</span>}
     </>
   );
 }
@@ -90,7 +93,13 @@ export function SpanBody({ cell, t }: { cell: Cell; t: T }) {
 export function SpanGlyph({ cell }: { cell: Cell }) {
   if (cell.state === "weekly") return <Repeat aria-hidden="true" className="size-3" />;
   if (cell.state === "booked") {
-    return cell.mine ? <Check aria-hidden="true" className="size-3" /> : <UserRound aria-hidden="true" className="size-3" />;
+    const Who = cell.mine ? Check : UserRound;
+    return (
+      <span className="flex items-center">
+        <Who aria-hidden="true" className="size-3" />
+        {cell.mine && cell.seriesId && <Repeat aria-hidden="true" className="size-3" />}
+      </span>
+    );
   }
   return null;
 }

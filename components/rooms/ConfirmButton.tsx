@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+
+const ASKING = "rooms:asking";
 
 interface Props {
   /** The trigger's visible text (or icon) and its accessible name. */
@@ -28,6 +30,17 @@ export function ConfirmButton({ children, label, question, confirmLabel, onConfi
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasAsking = useRef(false);
 
+  // One question at a time: asking here closes any other.
+  const id = useId();
+  useEffect(() => {
+    if (!asking) return;
+    document.dispatchEvent(new CustomEvent(ASKING, { detail: id }));
+    const close = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== id) setAsking(false);
+    };
+    document.addEventListener(ASKING, close);
+    return () => document.removeEventListener(ASKING, close);
+  }, [asking, id]);
   useEffect(() => {
     if (asking) yesRef.current?.focus();
     else if (wasAsking.current) triggerRef.current?.focus();
@@ -44,14 +57,19 @@ export function ConfirmButton({ children, label, question, confirmLabel, onConfi
   }
   return (
     <span role="group" aria-label={question} className="inline-flex flex-wrap items-center gap-1.5 rounded-md bg-red-50 px-2 py-1 text-xs"
-      onKeyDown={(e) => { if (e.key === "Escape") setAsking(false); }}>
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        // Only the question closes, not the panel it is in.
+        e.stopPropagation();
+        setAsking(false);
+      }}>
       <span className="text-red-900">{question}</span>
       {extra && <span className="basis-full">{extra}</span>}
       <button ref={yesRef} type="button" onClick={async () => { setAsking(false); await onConfirm(); }}
-        className="rounded bg-red-700 px-2 py-0.5 font-semibold text-white hover:bg-red-800">
+        className="min-h-7 rounded bg-red-700 px-2.5 font-semibold text-white hover:bg-red-800 pointer-coarse:min-h-10">
         {confirmLabel}
       </button>
-      <button type="button" onClick={() => setAsking(false)} className="rounded px-2 py-0.5 text-neutral-700 hover:bg-white">
+      <button type="button" onClick={() => setAsking(false)} className="min-h-7 rounded px-2.5 text-neutral-700 hover:bg-white pointer-coarse:min-h-10">
         {t("keep")}
       </button>
     </span>

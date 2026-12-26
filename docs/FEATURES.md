@@ -21,11 +21,12 @@ Tests: U = unit, I = integration (real Postgres), E = Playwright e2e.
 | 13 | Per-school services (`gantt` = events calendar, `rooms`) | `lib/services.ts`, `lib/auth/service-guard.ts` | 0021 | — | I: school-services | prod |
 | 14 | Platform admin: provision schools, list links, enter a school as support admin | `app/(platform)/platform/schools`, `app/api/v1/platform/*`, `lib/auth/act-session.ts`, `lib/db/platform-support.ts` | 0018, 0031 | `DEMO_SESSION_SECRET` (act key derives from it) | I: platform-admins, platform-support | prod |
 | 15 | Public demo sandbox + daily cleanup cron | `app/demo`, `app/api/v1/demo`, `app/api/cron/demo-cleanup`, `lib/auth/demo-*`, `lib/db/demo*.ts` | 0019, 0020 | `DEMO_SESSION_SECRET`, `CRON_SECRET` | I: demo · E: demo | prod |
-| 16 | AI: staff chat, smart adder, conflict check, quota | `app/api/v1/ai/*`, `lib/ai/*`, `components/ai` | — | `GROQ_API_KEY`, `AI_MODEL` | I: ai-chat-tools, ai-conflicts, ai-quota · E: ai-smart-adder | **off** in prod (no `GROQ_API_KEY`) |
+| 16 | AI: staff chat, conflict check, quota | `app/api/v1/ai/*`, `lib/ai/*`, `components/ai` | — | `GROQ_API_KEY`, `AI_MODEL` | I: ai-chat-tools, ai-conflicts, ai-quota | **off** in prod (no `GROQ_API_KEY`) |
 | 17 | Help / bug reports → GitHub issues, server-error issues | `app/(staff)/support`, `app/api/v1/support`, `lib/support/*`, `instrumentation.ts` | — | `GITHUB_SUPPORT_REPO`, `GITHUB_SUPPORT_TOKEN` | U | prod |
 | 18 | Health probe + uptime workflow | `app/api/health`, `.github/workflows/uptime.yml` | — | — | — | prod |
 | 19 | Legal pages: privacy, accessibility statement | `app/(public)/privacy`, `app/(public)/accessibility`, `lib/legal.ts` | — | — | — | prod |
 | 20 | Hebrew/English UI | `messages/*.json`, `lib/i18n` | — | — | — | prod |
+| 21 | AI agents (MCP): a teacher's own agent prepares event drafts, the teacher publishes from a link; connect and disconnect | `app/api/mcp`, `app/.well-known/oauth-protected-resource`, `app/oauth/consent`, `app/profile/agents`, `lib/mcp/*`, `lib/events/agent-draft.ts`, `components/agents` | — | Supabase OAuth server (OPERATIONS.md §2) | U: mcp, agents · I: mcp-prepare-event · E: agent-draft | PR |
 | — | Timetable (מערכת שעות) | branch `feature/timetable` | 0023–0028 | — | — | parked |
 
 ## Found while mapping (input for phases 3–5)

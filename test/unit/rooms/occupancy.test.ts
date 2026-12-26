@@ -129,4 +129,28 @@ describe("filterDay", () => {
     const now = { date: "2026-12-01", time: "08:50" };
     expect(filterDay(buildDay(full, {}, ME, now), filter)).toEqual(buildDay(full, filter, ME, now));
   });
+
+  // Expected values are written out: buildDay calls filterDay, so comparing the two cannot catch a filter bug.
+  const taken = (roomId: string, period: number, staffUserId = "x") =>
+    ({ roomId, groupId: `${roomId}${period}`, period, staffUserId, staffName: "x", note: null, canceled: false });
+  const roomIds = (filter: DayFilter, bookings: DayInput["bookings"] = []) =>
+    filterDay(buildDay(input({ bookings }), {}, ME), filter).rooms.map((r) => r.id);
+
+  it("mine leaves out rooms booked only by someone else", () => {
+    expect(roomIds({ mine: true }, [taken("gym", 1), taken("art", 2, ME)])).toEqual(["art"]);
+  });
+
+  it("freeOnly without periods keeps a partly free room and drops a fully booked one", () => {
+    const bookings = [...[1, 2, 3, 4].map((period) => taken("gym", period)), taken("art", 1)];
+    expect(roomIds({ freeOnly: true }, bookings)).toEqual(["art", "lab"]);
+  });
+
+  it("keeps only the chosen periods' cells in every room", () => {
+    const day = filterDay(buildDay(input(), {}, ME), { periods: [2] });
+    expect(day.rooms.map((r) => r.cells.map((c) => c.period))).toEqual([[2], [2], [2]]);
+  });
+
+  it("freeOnly finds no room for a period that does not exist that day", () => {
+    expect(roomIds({ periods: [9], freeOnly: true })).toEqual([]);
+  });
 });

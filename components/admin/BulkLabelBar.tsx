@@ -108,7 +108,7 @@ export function BulkLabelBar({ people, categories, onRemove, onClear, onAssigned
                     </optgroup>
                   ))}
                 </select>
-                <Button ref={assignRef} type="button" className="h-10 shrink-0 px-4" disabled={busy || !optionId} onClick={() => void submit(false)}>
+                <Button ref={assignRef} type="button" className="sg-button-primary h-10 shrink-0 px-4" disabled={busy || !optionId} onClick={() => void submit(false)}>
                   {t("bulk.assign")}
                 </Button>
               </div>

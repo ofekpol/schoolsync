@@ -18,7 +18,7 @@ Staff editors create events in a single-page event form (`components/wizard/Wiza
 - Drizzle ORM + `pg` (service-role client only inside `lib/db/`)
 - `next-intl` (Hebrew + English, `he` default)
 - Hand-written RFC 5545 iCal serializer (`lib/ical/serializer.ts`)
-- Groq via `ai` SDK (staff AI chat + smart adder; hidden when `GROQ_API_KEY` is unset)
+- Groq via `ai` SDK (staff AI chat; hidden when `GROQ_API_KEY` is unset)
 - Zod (all API boundary validation)
 - Vitest (unit + integration) + Playwright (e2e)
 
@@ -56,7 +56,7 @@ lib/
   db/                        — Drizzle schema, RLS client wrapper, invites, staff, schools, provision, platform-admins, ban-deactivated
   auth/                      — session.ts, admin.ts, platform-admin.ts, public-request.ts (middleware allowlist), scopes.ts
   events/                    — Domain logic: approval (state machine), crud, queries, revisions
-  ai/                        — chat/ (staff chat tools), adder/ (smart adder: parse + conflict check), model.ts, quota.ts
+  ai/                        — chat/ (staff chat tools), adder/ (event checks for AI agents: completeness + conflicts), model.ts, quota.ts
   ical/                      — VEVENT serializer + subscriptions
   views/                     — Event → Gantt / calendar / agenda projections
   datetime.ts                — Timezone helpers (Asia/Jerusalem)

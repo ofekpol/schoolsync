@@ -11,6 +11,7 @@
  * the color fill and reveals the glyph + border style instead.
  */
 
+import { calendarDaysBetween, utcDateString } from "@/lib/datetime";
 import {
   createCalendarDateStatusResolver,
   eventJerusalemDateRange,
@@ -150,8 +151,8 @@ function getVisibleDateRange(start: Date, end: Date): VisibleDateRange {
   const endMs = lastMonthEnd.getTime() + (7 - lastMonthEnd.getUTCDay()) * DAY_MS;
 
   return {
-    startDate: isoDate(new Date(startMs)),
-    endDate: isoDate(new Date(endMs - 1)),
+    startDate: utcDateString(new Date(startMs)),
+    endDate: utcDateString(new Date(endMs - 1)),
   };
 }
 
@@ -236,8 +237,8 @@ function toWeekSegmentCandidate(
   return [
     {
       event,
-      startColumn: dateDistance(weekStart, startDate),
-      endColumn: dateDistance(weekStart, endDate),
+      startColumn: calendarDaysBetween(weekStart, startDate),
+      endColumn: calendarDaysBetween(weekStart, endDate),
       continuesBefore: range.startDate < weekStart,
       continuesAfter: range.endDate > weekEnd,
     },
@@ -261,7 +262,7 @@ function toCalendarChip(event: CalendarInputEvent): CalendarChip {
 }
 
 function buildDay(value: Date, month: number, context: BuildContext): CalendarDay {
-  const date = isoDate(value);
+  const date = utcDateString(value);
   const status = context.resolveStatus(new Date(`${date}T12:00:00Z`));
 
   return {
@@ -278,14 +279,6 @@ function buildDay(value: Date, month: number, context: BuildContext): CalendarDa
 function parseIsoDate(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d));
-}
-
-function isoDate(d: Date): string {
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
-}
-
-function dateDistance(from: string, to: string): number {
-  return (parseIsoDate(to).getTime() - parseIsoDate(from).getTime()) / DAY_MS;
 }
 
 function maxDate(first: string, second: string): string {

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import type { Route } from "next";
+import { postLoginTarget } from "@/lib/auth/redirects";
 
-export function EmailPasswordSignInForm({ school }: { school?: string }) {
+export function EmailPasswordSignInForm({ school, next }: { school?: string; next?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,7 +56,7 @@ export function EmailPasswordSignInForm({ school }: { school?: string }) {
         return;
       }
       // Keep loading=true — page unmounts on navigation, no need to reset.
-      router.replace(target);
+      router.replace(postLoginTarget(target, next) as Route);
       router.refresh();
     } catch {
       setLoading(false);

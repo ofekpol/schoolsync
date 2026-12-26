@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { incrementLoginAttempts } from "@/lib/db/staff";
+import { getStaffUserByEmail, incrementLoginAttempts } from "@/lib/db/staff";
 import { shouldSkip, skipIfNoTestDb, testDb, testSchoolA } from "./setup";
 
 const LOCK_THRESHOLD = 10;
@@ -54,5 +54,26 @@ describe.skipIf(skipIfNoTestDb)("login lockout counter", () => {
     expect(attempts).toBe(1);
     expect(row.loginAttempts).toBe(1);
     expect(row.lockedUntil).toBeNull();
+  });
+
+  it("finds the locked account whatever the letter case of the typed email", async () => {
+    if (shouldSkip()) return;
+    const id = await insertStaff(LOCK_THRESHOLD, new Date(Date.now() + 60_000));
+    const { email } = await readStaff(id);
+
+    const found = await getStaffUserByEmail(email.toUpperCase());
+
+    expect(found?.id).toBe(id);
+  });
+
+  it("finds an account that was stored with capital letters", async () => {
+    if (shouldSkip()) return;
+    const id = await insertStaff(0, null);
+    const email = `Lockout-${id.slice(0, 8)}@Test`;
+    await testDb!.update(schema.staffUsers).set({ email }).where(eq(schema.staffUsers.id, id));
+
+    const found = await getStaffUserByEmail(email.toLowerCase());
+
+    expect(found?.id).toBe(id);
   });
 });

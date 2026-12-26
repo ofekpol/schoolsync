@@ -7,6 +7,12 @@ const LANE_H = 26;
 const LANE_GAP = 4;
 const ROW_PAD = 12;
 
+/** Height a grade row needs to hold all its stacked bars. */
+export function lanesHeight(bars: WeeklyEventBarModel[]): number {
+  const lanes = Math.max(0, ...bars.map((bar) => bar.lane + 1));
+  return ROW_PAD * 2 + lanes * (LANE_H + LANE_GAP) - LANE_GAP;
+}
+
 const CANCELED_BAR: CSSProperties = {
   background: "repeating-linear-gradient(135deg, #fee2e2 0 8px, #fecaca 8px 10px)",
   color: "#991b1b",
@@ -53,7 +59,6 @@ export function WeeklyEventBar({ bar, gradeColors, onSelect }: Props) {
         position: "absolute",
         insetInlineStart: `${bar.startPct}%`,
         width: `${bar.widthPct}%`,
-        minWidth: 76,
         top: ROW_PAD + bar.lane * (LANE_H + LANE_GAP),
         height: LANE_H,
         borderRadius: 6,

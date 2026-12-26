@@ -203,14 +203,15 @@ export function releaseSlot(schoolId: string, slotId: string, date: string, acto
   });
 }
 
-/** Takes a release back; `slot_taken` when someone already booked that date and period. */
+/** Takes a release back; `release_booked` (with who) when someone already booked that date and period. */
 export function unreleaseSlot(schoolId: string, slotId: string, date: string): Promise<boolean> {
   return withSchool(schoolId, async (tx) => {
     const slot = await lockSlot(tx, slotId);
     if (!slot) return false;
     const [booked] = await tx
-      .select({ id: roomBookings.id })
+      .select({ name: staffUsers.fullName })
       .from(roomBookings)
+      .innerJoin(staffUsers, eq(staffUsers.id, roomBookings.staffUserId))
       .where(
         and(
           eq(roomBookings.roomId, slot.roomId),
@@ -220,7 +221,7 @@ export function unreleaseSlot(schoolId: string, slotId: string, date: string): P
         ),
       )
       .limit(1);
-    if (booked) throw new RoomsError("slot_taken");
+    if (booked) throw new RoomsError("release_booked", { booker: booked.name });
     await tx.delete(roomSlotReleases).where(and(eq(roomSlotReleases.slotId, slotId), eq(roomSlotReleases.date, date)));
     return true;
   });

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   createCalendarDateStatusResolver,
   eventJerusalemDateRange,
-  jerusalemDateKey,
   type CalendarDateStatusDetail,
   type CalendarStatusEvent,
 } from "@/lib/views/date-status";
+import { jerusalemDateString } from "@/lib/datetime";
 
 /**
  * Verbatim copy of the original per-day implementation (every call re-filtered
@@ -18,12 +18,12 @@ const weekdayFormatter = new Intl.DateTimeFormat("en-US", {
 });
 
 function legacyDetail(date: Date, events: CalendarStatusEvent[]): CalendarDateStatusDetail {
-  const dateKey = jerusalemDateKey(date);
+  const dateKey = jerusalemDateString(date);
   const canceled = (e: CalendarStatusEvent) => e.isCanceled === true || e.status === "canceled";
   const touches = (e: CalendarStatusEvent) => {
     if (e.endAt <= e.startAt) return false;
-    const first = jerusalemDateKey(e.startAt);
-    const last = jerusalemDateKey(new Date(e.endAt.getTime() - 1));
+    const first = jerusalemDateString(e.startAt);
+    const last = jerusalemDateString(new Date(e.endAt.getTime() - 1));
     return first <= dateKey && dateKey <= last;
   };
   const kind = (e: CalendarStatusEvent, k: string) => e.eventTypeKey.split(/[-_.]/).includes(k);

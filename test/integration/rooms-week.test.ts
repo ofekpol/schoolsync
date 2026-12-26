@@ -86,7 +86,7 @@ describe.skipIf(skipIfNoTestDb)("rooms guard and school week", () => {
     expect(refused.status).toBe(409);
     expect(await refused.json()).toEqual({
       error: "period_in_use",
-      details: { blockers: [{ day: 0, period: 6, room: expect.any(String), label: "ז1" }] },
+      details: { blockers: [{ day: 0, period: 6, roomId: expect.any(String), room: expect.any(String), label: "ז1" }], more: 0 },
     });
 
     await testDb!.delete(roomWeeklySlots).where(eq(roomWeeklySlots.id, slot.id));

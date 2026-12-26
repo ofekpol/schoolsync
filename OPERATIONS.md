@@ -14,7 +14,7 @@ Copy `.env.example` to `.env.local` and fill these in:
 | `DATABASE_URL` | Postgres connection. On Vercel use the Supabase **transaction pooler** (port 6543): the session pooler caps at 15 clients and each function instance opens up to 10 (`EMAXCONNSESSION`). Used by migrations + the `db` pool | `lib/db/client.ts` |
 | `TEST_DATABASE_URL` | Separate Postgres for integration tests; tests skip if absent | `test/integration/setup.ts` |
 | `NEXT_PUBLIC_APP_URL` | Public base URL; unset on Preview (links use the request origin) | email links, provisioning |
-| `GROQ_API_KEY` / `AI_MODEL` | Staff AI chat + smart adder. Unset = AI hidden (Production today) | `lib/ai/` |
+| `GROQ_API_KEY` / `AI_MODEL` | Staff AI chat. Unset = AI hidden (Production today) | `lib/ai/` |
 | `GITHUB_SUPPORT_REPO` / `GITHUB_SUPPORT_TOKEN` | Staff "עזרה" form → issues in the private support repo. Unset = Help link hidden. Setup: §9 "Support reports" | `lib/support/` |
 | `TEST_LOGIN_ENABLED` | Enables the e2e test login route. Never on Production | `app/api/v1/auth/login` |
 | `PLAYWRIGHT_BASE_URL` / `VERCEL_AUTOMATION_BYPASS_SECRET` | Run e2e against a deployment (bypass needed for protected previews). | `playwright.config.ts` |
@@ -32,6 +32,24 @@ Never commit `.env.local`. The `.env.example` file is the canonical list of expe
 5. Copy a Postgres URL into `DATABASE_URL`:
    - Prefer **Project Settings → Database → Connection pooling → URI** for local development and IPv4-only hosts. Supabase direct DB hosts are often IPv6-only.
    - Direct URLs from **Connection String → URI** are fine only when the runtime has IPv6 connectivity.
+
+### AI agents (OAuth server)
+
+Teachers connect their own AI agent to `/api/mcp`; Supabase signs them in. Per environment, in the Supabase dashboard:
+
+1. Authentication → URL Configuration: **Site URL** is the app's public address. Supabase sends teachers to Site URL + the path below.
+2. Authentication → OAuth Server: turn it on, set **Authorization Path** to `/oauth/consent`, and turn on **Dynamic Client Registration** (agents register themselves, so anyone can register one under any name; the consent page therefore shows the address that receives the access).
+3. The app must be reachable without a Vercel login, otherwise agents cannot connect.
+
+| Environment | OAuth server |
+|---|---|
+| Staging | on since 2026-12-25; tested with a real Claude on 2026-12-26 (staging answered without a Vercel login) |
+| Production | off |
+
+- **Turn it off:** switch OAuth Server off in the same screen. New connections stop. Check with a connected agent that its next call fails, because a token can live up to an hour.
+- **Disconnect one agent:** the teacher does it at `/profile/agents`. Deactivating a teacher also blocks their agents.
+- **Test an agent:** `docs/runbooks/agent-scenarios.md`.
+- **Limit:** 50 prepared drafts per teacher per day (`lib/ai/quota.ts`).
 
 ## 3. Migrations
 

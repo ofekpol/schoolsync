@@ -209,3 +209,17 @@ export async function listEventTypes(
   );
 }
 
+/** The event types `user` may use, by the same rule as `isEventTypeAllowed`. */
+export async function listAllowedEventTypes(
+  user: { id: string; schoolId: string; role: string },
+): Promise<EventTypeListItem[]> {
+  const types = await listEventTypes(user.schoolId);
+  if (user.role === "admin") return types;
+  const scopes = await withSchool(user.schoolId, (tx) =>
+    tx
+      .select({ key: editorScopes.scopeValue })
+      .from(editorScopes)
+      .where(and(eq(editorScopes.staffUserId, user.id), eq(editorScopes.scopeKind, "event_type"))),
+  );
+  return scopes.length === 0 ? types : types.filter((type) => scopes.some((scope) => scope.key === type.key));
+}

@@ -34,8 +34,6 @@ import { GET as listPending, POST as reviewPending } from "@/app/api/v1/admin/st
 import { POST as changePassword } from "@/app/api/v1/auth/change-password/route";
 import { POST as support } from "@/app/api/v1/support/route";
 import { POST as aiChat } from "@/app/api/v1/ai/chat/route";
-import { POST as aiCheck } from "@/app/api/v1/ai/check-conflicts/route";
-import { POST as aiParse } from "@/app/api/v1/ai/parse-events/route";
 import { POST as register } from "@/app/api/v1/auth/register/route";
 import { POST as forgotPassword } from "@/app/api/v1/auth/forgot-password/route";
 import { signDemoSession } from "@/lib/auth/demo-session";
@@ -67,8 +65,6 @@ const ROUTES: [string, () => Promise<Response>][] = [
   ["POST /auth/change-password", () => changePassword(request())],
   ["POST /support", () => support(request())],
   ["POST /ai/chat", () => aiChat(request())],
-  ["POST /ai/check-conflicts", () => aiCheck(request())],
-  ["POST /ai/parse-events", () => aiParse(request())],
   ["POST /auth/register", () => register(request())],
   ["POST /auth/forgot-password", () => forgotPassword(request())],
 ];

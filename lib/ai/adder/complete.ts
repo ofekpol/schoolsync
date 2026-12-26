@@ -1,9 +1,9 @@
 import { buildEventTimeRange, type EventTimeRange } from "@/lib/events/date-range";
 import type { EventQuickPublishInput } from "@/lib/validations/events";
-import { DATE_CODES, INFORMATIONAL_CODES, type AdderWarning, type CandidateEvent } from "./types";
+import type { CandidateEvent } from "./types";
 import { hasValidTimes } from "./fields";
 
-/** Client-safe rules for whether a reviewed candidate can be published. */
+/** Rules for whether a prepared event can be published. */
 
 function timesOk(c: CandidateEvent): boolean {
   return hasValidTimes(c.allDay, c.startTime, c.endTime, c.endDate !== null && c.endDate !== c.startDate);
@@ -30,7 +30,7 @@ export function isCandidateComplete(c: CandidateEvent, allowedGrades: number[]):
   );
 }
 
-/** Body for POST /api/v1/events/publish. Out-of-scope grades are dropped. */
+/** The candidate as the event routes take it. Out-of-scope grades are dropped. */
 export function toPublishPayload(c: CandidateEvent, allowedGrades: number[]): EventQuickPublishInput {
   const range = candidateTimeRange(c);
   if (!range || !isCandidateComplete(c, allowedGrades) || !c.eventTypeId) {
@@ -46,22 +46,4 @@ export function toPublishPayload(c: CandidateEvent, allowedGrades: number[]): Ev
     ...(c.location.trim() ? { location: c.location.trim() } : {}),
     ...(c.description.trim() ? { description: c.description.trim() } : {}),
   };
-}
-
-/**
- * Warnings that apply to the candidate as it is now — field warnings are
- * recomputed after the user's edits; calendar warnings are carried over.
- */
-export function currentWarnings(c: CandidateEvent, allowedGrades: number[]): AdderWarning[] {
-  const out: AdderWarning[] = [];
-  if (!c.title.trim()) out.push({ code: "missing_title" });
-  if (!c.startDate) {
-    out.push(c.warnings.find((w) => DATE_CODES.has(w.code)) ?? { code: "missing_date" });
-  }
-  if (!timesOk(c)) out.push({ code: "missing_time" });
-  if (c.grades.length === 0) out.push({ code: "missing_grades" });
-  const outOfScope = c.grades.filter((g) => !allowedGrades.includes(g));
-  if (outOfScope.length > 0) out.push({ code: "grade_out_of_scope", grades: outOfScope });
-  if (!c.eventTypeId) out.push({ code: "uncertain_type" });
-  return [...out, ...c.warnings.filter((w) => INFORMATIONAL_CODES.has(w.code))];
 }

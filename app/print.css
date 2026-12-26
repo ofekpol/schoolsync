@@ -73,6 +73,24 @@
     min-height: 28mm !important;
   }
 
+  /* The sheet first appears when printing starts, so an entrance animation is caught at opacity 0. */
+  .print-calendar-sheet * {
+    animation: none !important;
+  }
+
+  .print-calendar-sheet .calendar-month {
+    box-shadow: none;
+  }
+
+  /* On screen the grid lines are a background, which browsers do not print by default. */
+  .print-calendar-sheet .calendar-day {
+    outline: 1px solid #bbb;
+  }
+
+  .print-calendar-sheet .sg-rise {
+    overflow: visible;
+  }
+
   body[data-print-mode="monochrome"] .print-calendar-sheet [data-date-status="weekend"] {
     background: #fff !important;
   }

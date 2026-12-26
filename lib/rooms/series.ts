@@ -1,10 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, ne, or } from "drizzle-orm";
 import { withSchool } from "@/lib/db/client";
 import { getActiveAcademicYearId } from "@/lib/db/schools";
 import { academicYears } from "@/lib/db/schema";
-import { roomBookingSeries, roomBookings, roomSlotReleases, roomWeeklySlots } from "@/lib/db/schema-rooms";
+import { roomBookingSeries, roomBookings, roomSlotReleases, roomWeeklySlots, rooms } from "@/lib/db/schema-rooms";
 import { addCalendarDays, jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import { expandWeekly, weekdayOf, type WeeklyRule } from "@/lib/recurrence";
 import type { SchoolUser } from "./guard";
@@ -39,6 +39,8 @@ export interface SeriesRule {
   until: string;
   /** Dates canceled on their own: an edit of the series does not book them again. */
   canceledDates: string[];
+  /** The first later date booked in other periods, or with another note, than the asked one: saving from here moves it too. */
+  later: { date: string; periods: number[]; note: string | null } | null;
 }
 
 /** What a cancel from one of a series' dates applies to beside that date itself. */
@@ -79,6 +81,8 @@ async function slotDates(tx: Tx, roomId: string, yearId: string, periods: number
 /** Why each date cannot be booked; dates missing from the map are free. */
 async function classify(
   tx: Tx, roomId: string, yearId: string, week: Week, input: SeriesBookingInput, dates: string[], now: Date,
+  /** Its bookings don't count: an edit replaces them. */
+  ownSeriesId?: string,
 ): Promise<Map<string, SkipReason>> {
   const today = jerusalemDateString(now);
   const time = jerusalemTimeString(now);
@@ -87,7 +91,13 @@ async function classify(
     .selectDistinct({ date: roomBookings.date })
     .from(roomBookings)
     .where(
-      and(eq(roomBookings.roomId, roomId), inArray(roomBookings.date, dates), inArray(roomBookings.period, input.periods), isNull(roomBookings.canceledAt)),
+      and(
+        eq(roomBookings.roomId, roomId),
+        inArray(roomBookings.date, dates),
+        inArray(roomBookings.period, input.periods),
+        isNull(roomBookings.canceledAt),
+        ownSeriesId ? or(isNull(roomBookings.seriesId), ne(roomBookings.seriesId, ownSeriesId)) : undefined,
+      ),
     );
   const booked = new Set(taken.map((row) => row.date));
   const reasons = new Map<string, SkipReason>();
@@ -148,6 +158,30 @@ async function bookDates(
     }),
   );
   return { booked: free, skipped: [...reasons].map(([date, reason]) => ({ date, reason })) };
+}
+
+/**
+ * What booking the rule would do, without booking: its dates, and why some would be skipped.
+ * `seriesId` previews an edit of that series. Null when the room or the series is unknown.
+ */
+export function previewSeries(
+  user: SchoolUser, roomId: string, input: SeriesBookingInput, canManage: boolean, seriesId?: string,
+): Promise<Omit<BookSeriesResult, "seriesId"> | null> {
+  const now = new Date();
+  return inSchoolYear(user, async (tx, yearId) => {
+    const [room] = await tx.select({ id: rooms.id }).from(rooms).where(and(eq(rooms.id, roomId), isNull(rooms.archivedAt)));
+    const series = seriesId ? await ownSeries(tx, seriesId, user, canManage) : null;
+    if (!room || (seriesId && !series)) return null;
+    const week = await readWeek(tx, user.schoolId);
+    if (!week) throw new RoomsError("no_week");
+    const except = series ? await canceledDates(tx, series.id, series.until) : [];
+    const dates = (await planDates(tx, input, yearId, jerusalemDateString(now))).filter((date) => !except.includes(date));
+    const reasons = dates.length ? await classify(tx, roomId, yearId, week, input, dates, now, series?.id) : new Map<string, SkipReason>();
+    return {
+      booked: dates.filter((date) => !reasons.has(date)),
+      skipped: [...reasons].map(([date, reason]) => ({ date, reason })),
+    };
+  });
 }
 
 async function inSchoolYear<T>(user: SchoolUser, fn: (tx: Tx, yearId: string) => Promise<T>): Promise<T> {
@@ -268,15 +302,35 @@ export function updateSeries(
   });
 }
 
-/** A live series' rule, for pre-filling the edit form. */
-export async function getSeries(user: SchoolUser, seriesId: string): Promise<SeriesRule | null> {
+/**
+ * A live series' rule, for pre-filling the edit form. An earlier edit may have changed the periods and
+ * note from a later date on, so they come from the bookings on `date`, the one being edited.
+ */
+export async function getSeries(user: SchoolUser, seriesId: string, date?: string): Promise<SeriesRule | null> {
   return withSchool(user.schoolId, async (tx) => {
     const [series] = await tx
       .select()
       .from(roomBookingSeries)
       .where(and(eq(roomBookingSeries.id, seriesId), isNull(roomBookingSeries.canceledAt)));
     if (!series) return null;
-    const { id, roomId, startDate, periods, note, days, intervalWeeks, until } = series;
-    return { id, roomId, startDate, periods, note, days, intervalWeeks, until, canceledDates: await canceledDates(tx, id, until) };
+    const { id, roomId, startDate, days, intervalWeeks, until } = series;
+    const byDate = new Map<string, { periods: number[]; note: string | null }>();
+    if (date) {
+      const rows = await tx
+        .select({ date: roomBookings.date, period: roomBookings.period, note: roomBookings.note })
+        .from(roomBookings)
+        .where(and(eq(roomBookings.seriesId, id), gte(roomBookings.date, date), isNull(roomBookings.canceledAt)))
+        .orderBy(asc(roomBookings.date), asc(roomBookings.period));
+      for (const row of rows) {
+        const seen = byDate.get(row.date);
+        if (seen) seen.periods.push(row.period);
+        else byDate.set(row.date, { periods: [row.period], note: row.note });
+      }
+    }
+    const onDate = date ? byDate.get(date) : undefined;
+    const { periods, note } = onDate ?? series;
+    const differs = onDate && [...byDate].find(([, booked]) => booked.periods.join() !== periods.join() || (booked.note ?? "") !== (note ?? ""));
+    const later = differs ? { date: differs[0], periods: differs[1].periods, note: differs[1].note } : null;
+    return { id, roomId, startDate, periods, note, days, intervalWeeks, until, canceledDates: await canceledDates(tx, id, until), later };
   });
 }

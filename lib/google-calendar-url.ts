@@ -12,6 +12,8 @@
  *              ctz=Asia/Jerusalem so Google renders them in school-local time.
  */
 
+import { addCalendarDays, jerusalemDateString } from "@/lib/datetime";
+
 const TIMEZONE = "Asia/Jerusalem";
 const RENDER_BASE = "https://calendar.google.com/calendar/render";
 
@@ -31,9 +33,9 @@ export function buildGoogleCalendarUrl(event: GoogleCalendarEvent): string {
   });
 
   if (event.allDay) {
-    const start = jerusalemDateCompact(event.start);
-    const end = jerusalemDateCompact(addDays(event.end, 1));
-    params.set("dates", `${start}/${end}`);
+    const start = jerusalemDateString(event.start);
+    const end = addCalendarDays(jerusalemDateString(event.end), 1);
+    params.set("dates", `${start}/${end}`.replace(/-/g, ""));
   } else {
     params.set("dates", `${utcCompact(event.start)}/${utcCompact(event.end)}`);
     params.set("ctz", TIMEZONE);
@@ -48,35 +50,4 @@ export function buildGoogleCalendarUrl(event: GoogleCalendarEvent): string {
 /** "YYYYMMDDTHHmmssZ" from a Date's UTC instant. */
 function utcCompact(d: Date): string {
   return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-}
-
-/** "YYYYMMDD" for the date's calendar day in Asia/Jerusalem. */
-function jerusalemDateCompact(d: Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIMEZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  })
-    .formatToParts(d)
-    .reduce<Record<string, string>>((acc, part) => {
-      if (part.type !== "literal") acc[part.type] = part.value;
-      return acc;
-    }, {});
-  return `${parts.year}${parts.month}${parts.day}`;
-}
-
-/**
- * Returns a Date one day later in Jerusalem-local terms. We shift by the
- * Jerusalem calendar day (resolve to a noon-UTC anchor on that day, then add
- * 24h) so the exclusive all-day end never lands on the wrong side of a DST
- * transition or a UTC day boundary.
- */
-function addDays(d: Date, days: number): Date {
-  const ymd = jerusalemDateCompact(d);
-  const year = Number(ymd.slice(0, 4));
-  const month = Number(ymd.slice(4, 6));
-  const day = Number(ymd.slice(6, 8));
-  // Noon UTC anchor keeps the calendar day stable under ±2/3h offsets.
-  return new Date(Date.UTC(year, month - 1, day + days, 12));
 }

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DashboardCalendar } from "@/components/dashboard/DashboardCalendar";
@@ -68,7 +68,7 @@ vi.mock("@/components/Gantt/EventDrawer", () => ({
 }));
 
 vi.mock("@/components/dashboard/QuickEventDialog", () => ({
-  QuickEventDialog: () => <div />,
+  QuickEventDialog: ({ dateIso }: { dateIso: string | null }) => <div data-testid="new-event-date">{dateIso}</div>,
 }));
 
 const allGrades = [7, 8, 9, 10, 11, 12];
@@ -99,6 +99,7 @@ function renderWeekly(overrides: { canCreateEvents?: boolean } = {}) {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   window.history.replaceState(null, "", "/dashboard");
 });
@@ -182,6 +183,15 @@ describe("DashboardCalendar read-only mode", () => {
     expect(screen.getByText("grade-12")).toBeInTheDocument();
     expect(window.location.search).toBe("");
     expect(screen.queryByRole("button", { name: "newEvent" })).not.toBeInTheDocument();
+  });
+
+  it("opens a new event on today in Jerusalem just after midnight, when UTC is still on the day before", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-07-14T22:30:00Z") });
+    renderWeekly({ canCreateEvents: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "newEvent" }));
+
+    expect(screen.getByTestId("new-event-date")).toHaveTextContent("2026-07-15");
   });
 
   it("hides event creation controls for viewers", () => {

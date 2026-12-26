@@ -8,7 +8,7 @@ import { getActiveAcademicYearId, getSchoolById } from "@/lib/db/schools";
 import { listEventTypes } from "@/lib/events/queries";
 import { getAgendaForSchool } from "@/lib/views/agenda";
 import type { AgendaItem } from "@/lib/views/agenda-model";
-import { jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
+import { calendarDaysBetween, jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import { formatGradeLabel } from "@/lib/grades";
 import { GradeSchema } from "@/lib/validations/grade";
 
@@ -40,7 +40,7 @@ interface ChatEvent {
 }
 
 function rangeTooLong({ fromDate, toDate }: { fromDate: string; toDate: string }): boolean {
-  const days = (Date.parse(`${toDate}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86_400_000;
+  const days = calendarDaysBetween(fromDate, toDate);
   return days < 0 || days > MAX_RANGE_DAYS;
 }
 

@@ -53,7 +53,6 @@ export function WeeklyEventBar({ bar, gradeColors, onSelect }: Props) {
         position: "absolute",
         insetInlineStart: `${bar.startPct}%`,
         width: `${bar.widthPct}%`,
-        minWidth: 76,
         top: ROW_PAD + bar.lane * (LANE_H + LANE_GAP),
         height: LANE_H,
         borderRadius: 6,

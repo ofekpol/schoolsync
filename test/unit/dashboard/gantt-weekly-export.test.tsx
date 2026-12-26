@@ -132,6 +132,20 @@ describe("GanttWeekly toolbar", () => {
     expect(onDayClick.mock.calls).toEqual([["2026-09-01"], ["2026-09-01"]]);
   });
 
+  it("draws a bar exactly as wide as the model says, so it cannot spill into the next day", () => {
+    const weekStart = new Date(Date.UTC(2026, 7, 30));
+    const evening = {
+      id: "evening", title: "Parents evening", startAt: new Date("2026-09-01T19:00:00+03:00"), endAt: new Date("2026-09-01T20:30:00+03:00"),
+      allDay: false, description: null, location: null, eventTypeKey: "trip", eventTypeLabelHe: "trip", eventTypeColor: "#000", eventTypeGlyph: "T", grades: [7],
+    };
+    const model = buildWeeklyModel(weekStart, [evening], [7], weekStart);
+    const { container } = render(<GanttWeekly model={model} events={[]} navigationMode="local" />);
+
+    const bar = container.querySelector<HTMLElement>("button[data-color-kind]")!;
+    expect(bar.style.width).toBe(`${model.rows[0].bars[0].widthPct}%`);
+    expect(bar.style.minWidth).toBe("");
+  });
+
   it("centers the weekly date label between previous and next week buttons", () => {
     const model = buildWeeklyModel(
       new Date(Date.UTC(2026, 6, 7)),

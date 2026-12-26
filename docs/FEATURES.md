@@ -27,6 +27,7 @@ Tests: U = unit, I = integration (real Postgres), E = Playwright e2e.
 | 19 | Legal pages: privacy, accessibility statement | `app/(public)/privacy`, `app/(public)/accessibility`, `lib/legal.ts` | — | — | — | prod |
 | 20 | Hebrew/English UI | `messages/*.json`, `lib/i18n` | — | — | — | prod |
 | 21 | AI agents (MCP): a teacher's own agent prepares event drafts, the teacher publishes from a link; connect and disconnect | `app/api/mcp`, `app/.well-known/oauth-protected-resource`, `app/oauth/consent`, `app/profile/agents`, `lib/mcp/*`, `lib/events/agent-draft.ts`, `components/agents` | — | Supabase OAuth server (OPERATIONS.md §2) | U: mcp, agents · I: mcp-prepare-event · E: agent-draft | PR |
+| 22 | Review drafts: a teacher checks all of their own drafts on one page and publishes the chosen ones together | `app/(staff)/events/drafts`, `app/api/v1/events/publish-drafts`, `components/drafts`, `lib/events/draft-review.ts` | — | — | U: drafts, events/publish-drafts-route · I: publish-drafts | Branch |
 | — | Timetable (מערכת שעות) | branch `feature/timetable` | 0023–0028 | — | — | parked |
 
 ## Found while mapping (input for phases 3–5)

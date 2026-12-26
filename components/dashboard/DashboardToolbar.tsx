@@ -72,7 +72,7 @@ export function DashboardToolbar({
           <ViewSwitchStatus pending={isSwitchingView} />
         </div>
         {gradeFilter}
-        <div className="flex items-center gap-2 sm:ms-auto">{fileActions}</div>
+        <div className="flex flex-wrap items-center gap-2 sm:ms-auto">{fileActions}</div>
       </div>
     </div>
   );

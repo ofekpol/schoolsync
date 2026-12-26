@@ -14,10 +14,10 @@ const TYPE = { id: "t1", key: "trip", labelHe: "טיול", labelEn: "Trip", colo
 const DRAFT = { title: "טיול", eventTypeId: "t1", grades: [8], startAt: "2027-03-09T08:00:00+02:00", endAt: "2027-03-09T15:00:00+02:00", allDay: false };
 const fetchMock = vi.fn();
 
-function open(draft: Record<string, unknown>) {
+function open(draft: Record<string, unknown>, returnTo?: "/events/drafts") {
   render(
     <NextIntlClientProvider locale="he" messages={{ common, grades, wizard, recurrence }}>
-      <WizardShell eventTypes={[TYPE] as never} allowedGrades={[8]} resumeDraft={draft} resumeId="d1" maxRepeatUntil="2027-07-31" />
+      <WizardShell eventTypes={[TYPE] as never} allowedGrades={[8]} resumeDraft={draft} resumeId="d1" maxRepeatUntil="2027-07-31" returnTo={returnTo} />
     </NextIntlClientProvider>,
   );
 }
@@ -44,4 +44,10 @@ it("publishes without a description the teacher cleared", async () => {
 it("sends empty fields too, so text added to the draft meanwhile is not published unseen", async () => {
   open(DRAFT);
   expect(await publish()).toMatchObject({ description: "", location: "" });
+});
+
+it("goes back to the list of drafts it was opened from", async () => {
+  open(DRAFT, "/events/drafts");
+  await publish();
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/events/drafts"));
 });

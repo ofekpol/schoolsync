@@ -35,7 +35,7 @@ export interface PrepareWarning {
 
 export type PrepareResult =
   | { status: "needs_details"; problems: Problem[]; instruction: string }
-  | { status: "ready_for_review"; draftId: string; reviewUrl: string; summary: EventSummary; warnings: PrepareWarning[] }
+  | { status: "ready_for_review"; draftId: string; reviewUrl: string; reviewAllUrl: string; summary: EventSummary; warnings: PrepareWarning[] }
   | { status: "refused"; reason: "not_a_draft" | "daily_limit" };
 
 function weekday(date: string, locale: string): string {
@@ -97,6 +97,7 @@ export async function prepareEvent(
     status: "ready_for_review",
     draftId: saved.id,
     reviewUrl: `${origin}/events/new?resumeId=${saved.id}`,
+    reviewAllUrl: `${origin}/events/drafts`,
     summary: summarize(candidate, payload, options),
     warnings: saved.status === "existing"
       ? [{ message: "An identical draft was already waiting, so no second one was created." }, ...warnings]

@@ -130,14 +130,16 @@ export async function replaceEventGrades(
   eventId: string,
   grades: number[],
 ): Promise<void> {
-  await withSchool(schoolId, async (tx) => {
-    await tx.delete(eventGrades).where(eq(eventGrades.eventId, eventId));
-    if (grades.length > 0) {
-      await tx.insert(eventGrades).values(
-        grades.map((grade) => ({ eventId, grade, schoolId })),
-      );
-    }
-  });
+  await withSchool(schoolId, (tx) => replaceGradesInTx(tx, schoolId, eventId, grades));
+}
+
+async function replaceGradesInTx(tx: SchoolTx, schoolId: string, eventId: string, grades: number[]): Promise<void> {
+  await tx.delete(eventGrades).where(eq(eventGrades.eventId, eventId));
+  if (grades.length > 0) {
+    await tx.insert(eventGrades).values(
+      grades.map((grade) => ({ eventId, grade, schoolId })),
+    );
+  }
 }
 
 type EventUpdate = {
@@ -167,7 +169,7 @@ export async function updateDraft(
 ): Promise<UpdateDraftResult> {
   const { grades, ...eventFields } = fields;
 
-  const result = await withSchool(schoolId, async (tx) => {
+  return withSchool(schoolId, async (tx) => {
     const [current] = await tx
       .select({
         version: events.version,
@@ -228,16 +230,10 @@ export async function updateDraft(
       });
     }
 
+    // Same transaction as the version bump: publishing a version must publish the grades it was shown with.
+    if (grades !== undefined) await replaceGradesInTx(tx, schoolId, eventId, grades);
     return { status: "ok" as const, version: updated.version };
   });
-
-  // Replace grades after the event update transaction completes.
-  // replaceEventGrades opens its own withSchool — nesting is not allowed (Pitfall 5).
-  if (result.status === "ok" && grades !== undefined) {
-    await replaceEventGrades(schoolId, eventId, grades);
-  }
-
-  return result;
 }
 
 /**

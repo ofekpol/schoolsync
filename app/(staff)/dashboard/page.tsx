@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bot, ChevronDown } from "lucide-react";
+import { Bot, ChevronDown, ListChecks } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getStaffUser } from "@/lib/auth/session";
@@ -72,6 +72,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   const tc = await getTranslations("common");
   const tAgents = await getTranslations("agents");
 
+  const draftCount = myEvents.filter((event) => event.status === "draft").length;
   const editableEventIds = new Set(myEvents.map((event) => event.id));
   const serializedEvents = agendaItems.map((e) => ({
     id: e.id,
@@ -127,6 +128,15 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           }
           exportActions={
             <>
+              {user.role !== "viewer" && draftCount > 0 && (
+                <Link href="/events/drafts" className={TOOLBAR_BUTTON_CLASS}>
+                  <ListChecks className="size-4 text-[var(--sg-studio-blue)]" aria-hidden="true" />
+                  {t("reviewDrafts")}
+                  <span className="rounded-full bg-[var(--sg-studio-blue-soft)] px-2 text-xs font-semibold text-[var(--sg-accent-ink)] tabular-nums">
+                    {draftCount}
+                  </span>
+                </Link>
+              )}
               {user.role === "admin" && (
                 <CalendarImportButton
                   template={importTemplateCsv()}

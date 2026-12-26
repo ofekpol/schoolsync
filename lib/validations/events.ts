@@ -36,6 +36,30 @@ export const EventQuickPublishSchema = z.object({
 
 export type EventQuickPublishInput = z.infer<typeof EventQuickPublishSchema>;
 
+/** Most drafts the review page lists, and so the most one request publishes. */
+export const MAX_REVIEW_DRAFTS = 100;
+
+/** The drafts to publish, each at the version the teacher saw. */
+export const PublishDraftsSchema = z.object({
+  drafts: z
+    .array(z.object({ id: z.string().uuid(), version: z.number().int().min(1) }))
+    .min(1)
+    .max(MAX_REVIEW_DRAFTS)
+    .refine((drafts) => new Set(drafts.map((draft) => draft.id)).size === drafts.length, "duplicate id"),
+});
+
+export const PublishDraftsResponseSchema = z.object({
+  results: z.array(
+    z.object({
+      id: z.string().uuid(),
+      /** `gone`: no longer this user's draft (published, deleted, or never theirs). */
+      status: z.enum(["published", "changed", "gone", "incomplete", "not_allowed", "failed"]),
+    }),
+  ),
+});
+
+export type PublishDraftResult = z.infer<typeof PublishDraftsResponseSchema>["results"][number];
+
 /**
  * Filters captured when a staff user creates an iCal subscription.
  * Empty arrays mean "no filter on this axis" (i.e. include all).

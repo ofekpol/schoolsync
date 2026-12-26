@@ -1119,7 +1119,7 @@
     "copyFailed": "ההעתקה נחסמה. הטקסט מסומן, אפשר להעתיק אותו ידנית.",
     "connected": "סוכנים מחוברים",
     "none": "אין סוכנים מחוברים",
-    "connectedOn": "חובר ב-{date}",
+    "connectedOn": "חובר ב-{date} בשעה {time}",
     "disconnect": "ניתוק",
     "disconnectNamed": "ניתוק {name}",
     "errorList": "לא הצלחנו לטעון את הסוכנים המחוברים. רעננו את הדף.",

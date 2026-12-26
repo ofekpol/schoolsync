@@ -40,7 +40,8 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
   const inflight = useRef(new Map<string, Promise<DayView>>());
   const [shown, setShown] = useState<DayView>(initial);
   const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  /** The date that could not be loaded. */
+  const [failed, setFailed] = useState<string | null>(null);
   const wanted = useRef(date);
   wanted.current = date;
 
@@ -60,13 +61,13 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
   }, []);
 
   const show = useCallback(
-    async (target: string, force: boolean) => {
+    async (target: string, force: boolean, /** A drawn day is known to be wrong, so failing to replace it matters. */ required = false) => {
       const hit = cache.current.get(target);
       const current = wanted.current === target;
       if (hit && current) {
         setShown(hit.day);
-        setFailed(false);
       }
+      if (current) setFailed(null);
       if (hit && !force && Date.now() - hit.at < FRESH_MS) return setLoading(false);
       if (current) setLoading(!hit);
       try {
@@ -75,10 +76,10 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
         const latest = cache.current.get(target);
         if (wanted.current === target && latest) {
           setShown(latest.day);
-          setFailed(false);
         }
       } catch {
-        if (wanted.current === target) setFailed(true);
+        // A refresh in the background that fails leaves the day as it was.
+        if (wanted.current === target && (!hit || required)) setFailed(target);
       } finally {
         if (wanted.current === target) setLoading(false);
       }
@@ -102,7 +103,7 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
     (target = wanted.current) => {
       for (const d of [...cache.current.keys()]) if (d !== target) cache.current.delete(d);
       inflight.current.clear();
-      return show(target, true);
+      return show(target, true, true);
     },
     [show],
   );
@@ -120,5 +121,5 @@ export function useRoomDays(initial: DayView, date: string): RoomDays {
     }
   }, []);
 
-  return { day: shown, loading: loading || shown.date !== date, failed, reload, prefetch, forget };
+  return { day: shown, loading: loading || shown.date !== date, failed: failed === date, reload, prefetch, forget };
 }

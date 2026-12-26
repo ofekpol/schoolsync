@@ -58,7 +58,7 @@ export function DayGrid({ day, nowPeriod, onOpen }: GridProps) {
   const t = useTranslations("rooms");
   return (
     <div className="sg-card hidden overflow-x-auto rounded-2xl md:block">
-      <table className="w-full border-separate border-spacing-1.5 p-1.5 text-sm">
+      <table style={{ minWidth: `${9 + day.periods.length * 6}rem` }} className="w-full table-fixed border-separate border-spacing-1.5 p-1.5 text-sm">
         <thead>
           <tr>
             <th scope="col" className="sticky start-0 z-10 w-36 bg-[var(--sg-surface-raised)] px-2 text-start text-xs font-medium text-neutral-500">
@@ -68,7 +68,7 @@ export function DayGrid({ day, nowPeriod, onOpen }: GridProps) {
               const now = p.period === nowPeriod;
               return (
                 <th key={p.period} scope="col" aria-current={now ? "time" : undefined}
-                  className={cn("min-w-[5.5rem] rounded-lg px-2 py-1.5 text-start align-bottom font-semibold", now ? "bg-blue-50 text-blue-800" : "text-neutral-800")}>
+                  className={cn("rounded-lg px-2 py-1.5 text-start align-bottom font-semibold", now ? "bg-blue-50 text-blue-800" : "text-neutral-800")}>
                   <span className="flex flex-wrap items-center gap-x-1.5">
                     {t("period", { number: p.period })}
                     {now && <span className="rounded-full bg-blue-600 px-1.5 text-[11px] font-semibold leading-4 text-white">{t("board.now")}</span>}

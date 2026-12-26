@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LeaveGuard } from "@/components/rooms/LeaveGuard";
 
@@ -29,5 +29,20 @@ describe("LeaveGuard", () => {
     fireEvent.click(screen.getByText("new"));
     fireEvent.click(screen.getByText("skip"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("asks before the browser's Back leaves, where the Navigation API exists", () => {
+    const navigation = Object.assign(new EventTarget(), { traverseTo: vi.fn() });
+    vi.stubGlobal("navigation", navigation);
+    render(<LeaveGuard />);
+    const back = Object.assign(new Event("navigate", { cancelable: true }), {
+      navigationType: "traverse",
+      destination: { key: "previous", url: "http://localhost/rooms" },
+    });
+    act(() => void navigation.dispatchEvent(back));
+    expect(back.defaultPrevented).toBe(true);
+    fireEvent.click(screen.getByText("manage.leaveYes"));
+    expect(navigation.traverseTo).toHaveBeenCalledWith("previous");
+    vi.unstubAllGlobals();
   });
 });

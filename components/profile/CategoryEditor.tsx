@@ -62,7 +62,7 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
     initial.options.map((option, key) => ({ key, ...option, permissions: option.permissions ?? [] })),
   );
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<CategoryErrorKey | "errorDuplicateOption" | null>(null);
+  const [error, setError] = useState<CategoryErrorKey | "errorDuplicateOption" | "errorNameRequired" | null>(null);
   // Flipping "admin only" on an existing category changes people's labels or rights: ask once before saving,
   // with the room permission prompt instead of this question when staff would also lose those.
   const flipped = !isNew && adminAssigned !== (initial.adminAssigned ?? false);
@@ -73,6 +73,7 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!name.trim()) return setError("errorNameRequired");
     const input = toInput({ name, multiSelect, required, adminAssigned }, rows);
     if (new Set(input.options.map((o) => o.label)).size !== input.options.length) {
       return setError("errorDuplicateOption");
@@ -93,7 +94,7 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
   }
 
   return (
-    <form onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && onCancel()}
+    <form onSubmit={submit} onChange={() => setError(null)} onKeyDown={(e) => e.key === "Escape" && onCancel()}
       aria-label={isNew ? t("create") : t("editNamed", { name: initial.name })}
       className="bg-neutral-50 px-3 py-3">
       <fieldset disabled={loss !== null} className="space-y-3">
@@ -126,7 +127,7 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
         withPermissions={adminAssigned} />
       <div className="flex items-center gap-2">
         <Button ref={saveRef} type="submit" size="sm" className="sg-button-primary pointer-coarse:h-10" disabled={saving}>{saving ? tc("saving") : t("save")}</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel} disabled={saving}>
+        <Button type="button" size="sm" variant="ghost" className="pointer-coarse:h-10" onClick={onCancel} disabled={saving}>
           {t("cancel")}
         </Button>
         {error && <span role="alert" className="text-xs text-destructive">{t(error)}</span>}
@@ -135,8 +136,8 @@ export function CategoryEditor({ initial, isNew, holderCount = 0, onSave, onCanc
         <div role="alert" className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
           <p>{t(adminAssigned ? "flipOnWarning" : "flipOffWarning", { count: holderCount })}</p>
           <div className="flex gap-2">
-            <Button type="submit" size="sm" variant="destructive" autoFocus>{t("flipConfirm")}</Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmFlip(false)}>{t("flipKeep")}</Button>
+            <Button type="submit" size="sm" variant="destructive" className="pointer-coarse:h-10" autoFocus>{t("flipConfirm")}</Button>
+            <Button type="button" size="sm" variant="ghost" className="pointer-coarse:h-10" onClick={() => setConfirmFlip(false)}>{t("flipKeep")}</Button>
           </div>
         </div>
       )}
@@ -207,7 +208,7 @@ function OptionList({ rows, onChange, newKey, withPermissions }: {
         );
       })}
       {rows.length < MAX_OPTIONS_PER_CATEGORY && (
-        <Button type="button" size="sm" variant="outline" onClick={add}>
+        <Button type="button" size="sm" variant="outline" className="pointer-coarse:h-10" onClick={add}>
           <Plus aria-hidden="true" />
           {t("addOption")}
         </Button>

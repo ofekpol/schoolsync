@@ -44,7 +44,12 @@ export function ConfirmButton({ children, label, question, confirmLabel, onConfi
   }
   return (
     <span role="group" aria-label={question} className="inline-flex flex-wrap items-center gap-1.5 rounded-md bg-red-50 px-2 py-1 text-xs"
-      onKeyDown={(e) => { if (e.key === "Escape") setAsking(false); }}>
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        // Only the question closes, not the panel it is in.
+        e.stopPropagation();
+        setAsking(false);
+      }}>
       <span className="text-red-900">{question}</span>
       {extra && <span className="basis-full">{extra}</span>}
       <button ref={yesRef} type="button" onClick={async () => { setAsking(false); await onConfirm(); }}

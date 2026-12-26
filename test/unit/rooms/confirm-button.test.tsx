@@ -15,4 +15,17 @@ describe("ConfirmButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "cancel" }));
     expect(onAsk).toHaveBeenCalledTimes(2);
   });
+
+  it("closes only the question on Escape, not the panel around it", () => {
+    const onOuterKey = vi.fn();
+    render(
+      <div onKeyDown={onOuterKey}>
+        <ConfirmButton question="cancel?" confirmLabel="yes" onConfirm={vi.fn()}>cancel</ConfirmButton>
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "cancel" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "keep" }), { key: "Escape" });
+    expect(screen.queryByText("cancel?")).toBeNull();
+    expect(onOuterKey).not.toHaveBeenCalled();
+  });
 });

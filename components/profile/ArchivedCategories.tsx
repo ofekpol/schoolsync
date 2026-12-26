@@ -62,7 +62,7 @@ function ArchivedRow({ row, readOnly, onRestore }: {
           </p>
         </div>
         {!readOnly && !confirming && (
-          <Button size="sm" variant="ghost" aria-label={t("restoreNamed", { name: row.name })}
+          <Button size="sm" variant="ghost" className="pointer-coarse:h-10" aria-label={t("restoreNamed", { name: row.name })}
             onClick={() => { setError(null); setConfirming(true); }}>
             <ArchiveRestore aria-hidden="true" />
             {t("restore")}
@@ -74,8 +74,8 @@ function ArchivedRow({ row, readOnly, onRestore }: {
           <p>{t("restoreWarning", { count: row.holderCount })}</p>
           {grants && <p>{t("restorePermissions")}</p>}
           <div className="flex gap-2">
-            <Button size="sm" autoFocus disabled={busy} onClick={restore}>{t("restore")}</Button>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>{t("cancel")}</Button>
+            <Button size="sm" className="sg-button-primary pointer-coarse:h-10" autoFocus disabled={busy} onClick={restore}>{t("restore")}</Button>
+            <Button size="sm" variant="ghost" className="pointer-coarse:h-10" disabled={busy} onClick={() => setConfirming(false)}>{t("cancel")}</Button>
           </div>
         </div>
       )}

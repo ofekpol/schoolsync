@@ -18,6 +18,8 @@ import type { EventStatus } from "@/lib/events/queries";
 export const WEEK_DAY_START_HOUR = 7;
 export const WEEK_DAY_END_HOUR = 21;
 const HOUR_RANGE = WEEK_DAY_END_HOUR - WEEK_DAY_START_HOUR; // 14
+/** Narrowest bar, as a share of its day column. Set here, not in CSS, so lanes and day edges account for it. */
+const MIN_BAR_DAY_SHARE = 0.55;
 const TZ = "Asia/Jerusalem";
 
 export const HEBREW_GRADE_LABELS: Record<number, string> = {
@@ -166,7 +168,7 @@ function buildBar(
   const startHour = e.allDay || startClamped ? WEEK_DAY_START_HOUR : hourInJerusalem(e.startAt);
   const endHour = e.allDay || endClamped ? WEEK_DAY_END_HOUR : hourInJerusalem(e.endAt);
 
-  const minWidth = (1 / 7) * 0.3 * 100; // 30% of a day column
+  const minWidth = (1 / 7) * MIN_BAR_DAY_SHARE * 100;
   // An evening start leaves room for the minimum width, so the bar stays in its own day.
   const startPct = Math.min(wkPos(startDayIdx, startHour), ((startDayIdx + 1) / 7) * 100 - minWidth);
   const endPct = wkPos(endDayIdx, endHour);

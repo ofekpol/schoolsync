@@ -366,6 +366,17 @@ describe("buildWeeklyModel: lane assignment for collision avoidance", () => {
     expect(bars[0].lane).not.toBe(bars[1].lane);
   });
 
+  it("bars drawn over each other on the same day get different lanes, even when their hours do not overlap", () => {
+    const at = (id: string, hour: number) => makeEvent({
+      id,
+      allDay: false,
+      startAt: new Date(`2026-11-17T${hour}:00:00+02:00`),
+      endAt: new Date(`2026-11-17T${hour + 1}:00:00+02:00`),
+    });
+    const bars = buildWeeklyModel(WEEK_START, [at("noon", 12), at("evening", 19)], [9], TODAY).rows[0].bars;
+    expect(new Set(bars.map((bar) => bar.lane)).size).toBe(2);
+  });
+
   it("two non-overlapping events on different days share lane 0", () => {
     // event1 = Sunday all-day; event2 = Thursday all-day — no overlap
     const event1 = makeEvent({

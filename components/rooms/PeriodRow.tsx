@@ -22,21 +22,23 @@ export interface CancelAction {
 }
 
 const TEXT_BUTTON = "min-h-8 rounded-md px-2 text-sm font-medium pointer-coarse:min-h-10";
-const ROW = "flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2 text-sm";
+const ROW = "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-1 text-sm leading-tight";
 
-function PeriodHeading({ period }: { period: WeekPeriod }) {
+function PeriodHeading({ period, last = period }: { period: WeekPeriod; last?: WeekPeriod }) {
   const t = useTranslations("rooms");
   return (
     <span className="w-20 shrink-0">
-      <span className="block font-semibold">{t("period", { number: period.period })}</span>
-      <span className="text-xs text-neutral-600"><bdi dir="ltr" className="tabular-nums">{period.start}–{period.end}</bdi></span>
+      <span className="block font-semibold">{t("periodRange", { first: period.period, last: last.period, count: last.period - period.period + 1 })}</span>
+      <span className="text-xs text-neutral-600"><bdi dir="ltr" className="tabular-nums">{period.start}–{last.end}</bdi></span>
     </span>
   );
 }
 
 /** One period of the room's day: a checkbox while it can be booked, else what holds it. */
-export function PeriodRow({ period, cell, checked, onToggle, cancel, readOnly }: {
+export function PeriodRow({ period, last, cell, checked, onToggle, cancel, readOnly }: {
   period: WeekPeriod;
+  /** The last period of a booking that spans several. */
+  last?: WeekPeriod;
   cell: Cell;
   checked: boolean;
   onToggle: () => void;
@@ -77,7 +79,7 @@ export function PeriodRow({ period, cell, checked, onToggle, cancel, readOnly }:
   }
   return (
     <div className={cn(ROW, cell.mine ? "border-blue-200 bg-blue-50 text-blue-950" : "border-amber-200 bg-amber-50 text-amber-950")}>
-      <PeriodHeading period={period} />
+      <PeriodHeading period={period} last={last} />
       {cell.mine ? <Check aria-hidden="true" className="size-4 shrink-0" /> : <UserRound aria-hidden="true" className="size-4 shrink-0" />}
       <span className="min-w-0 grow">
         <span className="font-medium">

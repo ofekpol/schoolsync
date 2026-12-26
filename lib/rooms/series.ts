@@ -39,8 +39,8 @@ export interface SeriesRule {
   until: string;
   /** Dates canceled on their own: an edit of the series does not book them again. */
   canceledDates: string[];
-  /** The first later date booked in other periods than the asked one: saving from here moves it too. */
-  later: { date: string; periods: number[] } | null;
+  /** The first later date booked in other periods, or with another note, than the asked one: saving from here moves it too. */
+  later: { date: string; periods: number[]; note: string | null } | null;
 }
 
 /** What a cancel from one of a series' dates applies to beside that date itself. */
@@ -329,8 +329,8 @@ export async function getSeries(user: SchoolUser, seriesId: string, date?: strin
     }
     const onDate = date ? byDate.get(date) : undefined;
     const { periods, note } = onDate ?? series;
-    const differs = onDate && [...byDate].find(([, booked]) => booked.periods.join() !== periods.join());
-    const later = differs ? { date: differs[0], periods: differs[1].periods } : null;
+    const differs = onDate && [...byDate].find(([, booked]) => booked.periods.join() !== periods.join() || (booked.note ?? "") !== (note ?? ""));
+    const later = differs ? { date: differs[0], periods: differs[1].periods, note: differs[1].note } : null;
     return { id, roomId, startDate, periods, note, days, intervalWeeks, until, canceledDates: await canceledDates(tx, id, until), later };
   });
 }

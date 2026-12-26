@@ -80,7 +80,7 @@ export function BookingSheet({ target: openTarget, day, canManage, readOnly, yea
               <Dialog.Title className="truncate text-lg font-bold text-neutral-900">
                 {!room ? t("loading") : editing ? t(editing.kind === "series" ? "editSeriesTitle" : "editBookingTitle", { room: room.name }) : room.name}
               </Dialog.Title>
-              <Dialog.Description className="text-sm text-neutral-600">{editing?.owner ? `${dateLabel} · ${editing.owner}` : dateLabel}</Dialog.Description>
+              <Dialog.Description className="text-sm text-neutral-600">{[dateLabel, editing?.owner, editing?.oneDate && t("onlyThisDate")].filter(Boolean).join(" · ")}</Dialog.Description>
             </div>
             <Dialog.Close aria-label={t("board.close")}
               className="grid size-9 shrink-0 place-items-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 active:scale-95">

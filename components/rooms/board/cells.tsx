@@ -93,7 +93,13 @@ export function SpanBody({ cell, t }: { cell: Cell; t: T }) {
 export function SpanGlyph({ cell }: { cell: Cell }) {
   if (cell.state === "weekly") return <Repeat aria-hidden="true" className="size-3" />;
   if (cell.state === "booked") {
-    return cell.mine ? <Check aria-hidden="true" className="size-3" /> : <UserRound aria-hidden="true" className="size-3" />;
+    const Who = cell.mine ? Check : UserRound;
+    return (
+      <span className="flex items-center">
+        <Who aria-hidden="true" className="size-3" />
+        {cell.mine && cell.seriesId && <Repeat aria-hidden="true" className="size-3" />}
+      </span>
+    );
   }
   return null;
 }

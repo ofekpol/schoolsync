@@ -110,7 +110,7 @@ describe("RoomDayBooking", () => {
     // What is edited is the opened date, and the repeat itself stays on.
     expect(fetchMock.mock.calls[0][0]).toBe(`/api/v1/rooms/series/${SERIES}?date=${DATE}`);
     expect(screen.getByRole("checkbox", { name: "repeat" })).toBeDisabled();
-    expect(onEditing).toHaveBeenLastCalledWith({ kind: "series", owner: null });
+    expect(onEditing).toHaveBeenLastCalledWith({ kind: "series", owner: null, oneDate: false });
   });
 
   it("changes one booking: saving waits for a change, then patches that booking only", async () => {
@@ -118,7 +118,7 @@ describe("RoomDayBooking", () => {
     const onBooked = vi.fn();
     renderForm([{ ...inSeries, seriesId: undefined }, free(2)], onBooked);
     fireEvent.click(screen.getByRole("button", { name: "editBooking" }));
-    expect(onEditing).toHaveBeenCalledWith({ kind: "booking", owner: null });
+    expect(onEditing).toHaveBeenCalledWith({ kind: "booking", owner: null, oneDate: false });
     expect(screen.getByRole("button", { name: "saveBooking" })).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "מבחן" } });
     fireEvent.click(screen.getByRole("button", { name: "saveBooking" }));

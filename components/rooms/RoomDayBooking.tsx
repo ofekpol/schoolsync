@@ -41,6 +41,8 @@ export interface EditInfo {
   kind: "booking" | "series";
   /** Whose it is, when it is not the caller's. */
   owner: string | null;
+  /** One date of a series is being changed: the others stay as they are. */
+  oneDate?: boolean;
 }
 
 interface Edit {
@@ -49,6 +51,8 @@ interface Edit {
   id: string;
   /** The form as it was loaded: saving waits for a change. */
   original: string;
+  /** The loaded periods, to say what a later date differs in. */
+  periods: number[];
   later: SeriesRule["later"];
 }
 
@@ -107,7 +111,8 @@ export function RoomDayBooking({
   /** What takes the focus once an edit has opened or closed, since the pressed button is gone. */
   const focusNext = useRef<string | null>(null);
   useEffect(() => {
-    if (focusNext.current) formRef.current?.querySelector<HTMLElement>(focusNext.current)?.focus();
+    // A series edit starts at the top, where the repeat settings are.
+    if (focusNext.current) formRef.current?.querySelector<HTMLElement>(focusNext.current)?.focus({ preventScroll: editing?.kind === "series" });
     focusNext.current = null;
   }, [editing]);
   // What was acted on may disappear, so the message about it takes focus once it is drawn.
@@ -175,7 +180,7 @@ export function RoomDayBooking({
     if (!result.ok) return setStatus({ kind: "error", text: t(`errors.${result.error}`) });
     const { periods: seriesPeriods, note: seriesNote, days, intervalWeeks, until, canceledDates: canceled, later } = result.data;
     const rule = { days, intervalWeeks, until };
-    openEdit({ kind: "series", id: seriesId, later, original: formKey(seriesPeriods, seriesNote, withStartDay(rule, date)) }, owner);
+    openEdit({ kind: "series", id: seriesId, later, periods: seriesPeriods, original: formKey(seriesPeriods, seriesNote, withStartDay(rule, date)) }, owner);
     setCanceledDates(canceled);
     setPicked(seriesPeriods);
     setNote(seriesNote ?? "");
@@ -186,16 +191,16 @@ export function RoomDayBooking({
     const own = dayCells.flatMap((c) => (c.state === "booked" && c.groupId === groupId ? [c] : []));
     const ownPeriods = own.map((c) => c.period);
     setStatus(null);
-    openEdit({ kind: "booking", id: groupId, later: null, original: formKey(ownPeriods, own[0].note, null) }, owner);
+    openEdit({ kind: "booking", id: groupId, later: null, periods: ownPeriods, original: formKey(ownPeriods, own[0].note, null) }, owner, Boolean(own[0].seriesId));
     setPicked(ownPeriods);
     setNote(own[0].note ?? "");
     setRecurrence(null);
   }
 
-  function openEdit(edit: Edit, owner: string | null) {
+  function openEdit(edit: Edit, owner: string | null, oneDate = false) {
     focusNext.current = "input[data-period]:checked";
     setEditing(edit);
-    onEditing({ kind: edit.kind, owner });
+    onEditing({ kind: edit.kind, owner, oneDate });
   }
 
   function stopEdit() {
@@ -243,11 +248,10 @@ export function RoomDayBooking({
   const cancelFor = (cell: Cell): CancelAction | null => {
     if (cell.state !== "booked" || cell.over || readOnly || !(cell.mine || canManage)) return null;
     const span = spans.get(cell.groupId)!;
-    if (span.first !== cell.period) return null;
     return {
       question: cell.mine
-        ? t("cancelQuestionMine", { room: roomName, periods: range(span) })
-        : t("cancelQuestionOther", { name: cell.staffName, periods: range(span) }),
+        ? t("cancelQuestionMine", { room: roomName, date: shortDate(date), periods: range(span) })
+        : t("cancelQuestionOther", { name: cell.staffName, date: shortDate(date), periods: range(span) }),
       label: cell.mine ? t("cancelMineRange", { periods: range(span) }) : t("cancelBooking", { name: cell.staffName, periods: range(span) }),
       extra: cell.seriesId ? <ScopeChoice legend={t("cancelWhat")} value={scope} onChange={setScope} options={scopeOptions} /> : undefined,
       onAsk: () => setScope("one"),
@@ -266,7 +270,7 @@ export function RoomDayBooking({
       )}
       {editing?.later && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-inset ring-amber-200">
-          {t("seriesDiffers", {
+          {editing.later.periods.join() === editing.periods.join() ? t("seriesNoteDiffers", { date: shortDate(editing.later.date) }) : t("seriesDiffers", {
             date: shortDate(editing.later.date),
             periods: range({ first: editing.later.periods[0], last: editing.later.periods.at(-1)! }),
           })}
@@ -276,8 +280,11 @@ export function RoomDayBooking({
         <legend className="mb-2 text-sm font-medium text-neutral-700">{readOnly ? t("dayTitle") : t("pickPeriods")}</legend>
         {periods.map((p) => {
           const cell = cells.find((c) => c.period === p.period)!;
+          // A booking of several periods is one card, at its first period.
+          const span = cell.state === "booked" ? spans.get(cell.groupId)! : null;
+          if (span && span.first !== p.period) return null;
           return (
-            <PeriodRow key={p.period} period={p} cell={cell} checked={sorted.includes(p.period)} onToggle={() => toggle(p.period)}
+            <PeriodRow key={p.period} period={p} last={span ? timesOf(span.last) : p} cell={cell} checked={sorted.includes(p.period)} onToggle={() => toggle(p.period)}
               cancel={cancelFor(cell)} readOnly={readOnly} />
           );
         })}
@@ -290,11 +297,6 @@ export function RoomDayBooking({
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200}
               className="mt-1 h-9 w-full rounded-lg border border-neutral-300 px-2.5 text-neutral-900" />
           </label>
-          {editing && (
-            <button type="button" onClick={abandonEdit} className="h-9 w-full rounded-lg text-sm text-neutral-700 hover:bg-neutral-100">
-              {t("cancelEditSeries")}
-            </button>
-          )}
         </>
       )}
       {/* Only what must stay in sight is pinned: the last message, the summary and the button. */}
@@ -308,10 +310,17 @@ export function RoomDayBooking({
             <p className="text-sm text-neutral-700 empty:hidden" aria-live="polite">
               {sorted.length === 0 ? null : (summary ?? <span className="text-red-700">{t("notConsecutive")}</span>)}
             </p>
+            <div className="flex gap-2">
+            {editing && (
+              <button type="button" onClick={abandonEdit} className="h-10 shrink-0 rounded-lg px-3 text-sm text-neutral-700 hover:bg-neutral-100">
+                {t("cancelEditSeries")}
+              </button>
+            )}
             <button type="submit" disabled={busy || !valid || !changed}
-              className="sg-button-primary h-10 w-full rounded-lg text-sm font-semibold transition-transform active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100">
+              className="sg-button-primary h-10 grow rounded-lg text-sm font-semibold transition-transform active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100">
               {busy ? t("booking") : !editing ? t("book") : editing.kind === "series" ? t("saveSeries", { date: shortDate(date) }) : t("saveBooking")}
             </button>
+            </div>
           </>
         )}
       </div>

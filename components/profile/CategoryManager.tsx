@@ -256,7 +256,7 @@ function CategoryRow(props: RowProps) {
       </div>
       {loss && (
         <RoomAccessLossPrompt loss={loss} busy={archiving} returnTo={archiveRef}
-          title={t("confirmArchive", { name: row.name })} onConfirm={() => archive("confirmed")} onKeep={() => setLoss(null)} />
+          title={t("confirmArchive", { name: row.name })} confirmLabel={t("archive")} onConfirm={() => archive("confirmed")} onKeep={() => setLoss(null)} />
       )}
       {error && <p role="alert" className="pb-1 ps-9 text-xs text-destructive">{t(error)}</p>}
     </div>

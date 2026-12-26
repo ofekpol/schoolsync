@@ -120,9 +120,7 @@ export default async function AdminStaffPage({
             {tCategories("demoNote")}
           </p>
         )}
-        <div className="max-w-2xl">
-          <CategoryManager initial={categories} archived={archivedCategories} readOnly={demo} holders={holders} />
-        </div>
+        <CategoryManager initial={categories} archived={archivedCategories} readOnly={demo} holders={holders} />
       </div>
     ),
   });

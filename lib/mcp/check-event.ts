@@ -107,7 +107,6 @@ function toCandidate(input: AgentEvent, options: EventOptions): CandidateEvent {
     title: input.title?.trim() ?? "",
     startDate: input.startDate ?? null,
     endDate: input.endDate || null,
-    dateHint: null,
     startTime: normalizeTime(input.startTime ?? null),
     endTime: normalizeTime(input.endTime ?? null),
     allDay: input.allDay === true,
@@ -115,7 +114,6 @@ function toCandidate(input: AgentEvent, options: EventOptions): CandidateEvent {
     eventTypeId: options.eventTypes.find((type) => type.key === input.eventTypeKey)?.id ?? null,
     location: input.responsible?.trim() ?? "",
     description: input.description?.trim() ?? "",
-    warnings: [],
   };
 }
 

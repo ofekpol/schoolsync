@@ -61,7 +61,6 @@ function toWarning(warning: AdderWarning): PrepareWarning[] {
   if (warning.code === "duplicate") {
     return [{ message: `An event with the same title is already published on ${warning.date}.`, eventTitle: warning.title }];
   }
-  if (warning.code !== "overlap") return [];
   const [start, end] = [new Date(warning.startAt), new Date(warning.endAt)];
   const [from, to] = [jerusalemDateString(start), jerusalemDateString(end)];
   const days = from === to ? from : `${from} to ${to}`;

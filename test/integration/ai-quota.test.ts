@@ -62,16 +62,16 @@ describe.skipIf(skipIfNoTestDb)("AI-QUOTA: consumeAiQuota", () => {
 
   it("allows up to the limit then refuses", async () => {
     if (shouldSkip()) return;
-    await seedRows(testSchoolA, staffId, "ai_parse_events", AI_DAILY_LIMITS.ai_parse_events - 1, NOW);
-    const last = await consumeAiQuota(testSchoolA, staffId, "ai_parse_events", { chars: 10 }, NOW);
+    await seedRows(testSchoolA, staffId, "mcp_prepare_event", AI_DAILY_LIMITS.mcp_prepare_event - 1, NOW);
+    const last = await consumeAiQuota(testSchoolA, staffId, "mcp_prepare_event", { chars: 10 }, NOW);
     expect(last).toEqual({ ok: true, remaining: 0 });
-    const over = await consumeAiQuota(testSchoolA, staffId, "ai_parse_events", { chars: 10 }, NOW);
-    expect(over).toEqual({ ok: false, limit: 20 });
+    const over = await consumeAiQuota(testSchoolA, staffId, "mcp_prepare_event", { chars: 10 }, NOW);
+    expect(over).toEqual({ ok: false, limit: AI_DAILY_LIMITS.mcp_prepare_event });
   });
 
   it("counts per action", async () => {
     if (shouldSkip()) return;
-    await seedRows(testSchoolA, staffId, "ai_parse_events", 20, NOW);
+    await seedRows(testSchoolA, staffId, "mcp_prepare_event", AI_DAILY_LIMITS.mcp_prepare_event, NOW);
     const chat = await consumeAiQuota(testSchoolA, staffId, "ai_chat", { chars: 5 }, NOW);
     expect(chat).toEqual({ ok: true, remaining: 49 });
   });
@@ -79,16 +79,16 @@ describe.skipIf(skipIfNoTestDb)("AI-QUOTA: consumeAiQuota", () => {
   it("resets on the next Jerusalem day", async () => {
     if (shouldSkip()) return;
     // 23:30 Jerusalem on 26 Oct = 21:30Z — the previous Jerusalem day.
-    await seedRows(testSchoolA, staffId, "ai_parse_events", 20, new Date("2026-10-26T21:30:00Z"));
-    const res = await consumeAiQuota(testSchoolA, staffId, "ai_parse_events", { chars: 1 }, NOW);
-    expect(res).toEqual({ ok: true, remaining: 19 });
+    await seedRows(testSchoolA, staffId, "mcp_prepare_event", AI_DAILY_LIMITS.mcp_prepare_event, new Date("2026-10-26T21:30:00Z"));
+    const res = await consumeAiQuota(testSchoolA, staffId, "mcp_prepare_event", { chars: 1 }, NOW);
+    expect(res).toEqual({ ok: true, remaining: AI_DAILY_LIMITS.mcp_prepare_event - 1 });
   });
 
   it("does not count another school's rows", async () => {
     if (shouldSkip()) return;
-    await seedRows(testSchoolB, staffId, "ai_parse_events", 20, NOW);
-    const res = await consumeAiQuota(testSchoolA, staffId, "ai_parse_events", { chars: 1 }, NOW);
-    expect(res).toEqual({ ok: true, remaining: 19 });
+    await seedRows(testSchoolB, staffId, "mcp_prepare_event", AI_DAILY_LIMITS.mcp_prepare_event, NOW);
+    const res = await consumeAiQuota(testSchoolA, staffId, "mcp_prepare_event", { chars: 1 }, NOW);
+    expect(res).toEqual({ ok: true, remaining: AI_DAILY_LIMITS.mcp_prepare_event - 1 });
   });
 
   it("writes an audit_log row with action and chars", async () => {
@@ -106,7 +106,7 @@ describe.skipIf(skipIfNoTestDb)("AI-QUOTA: consumeAiQuota", () => {
 
   it("lets only one of several simultaneous requests take the last slot", async () => {
     if (shouldSkip()) return;
-    await seedRows(testSchoolA, staffId, "ai_parse_events", AI_DAILY_LIMITS.ai_parse_events - 1, NOW);
+    await seedRows(testSchoolA, staffId, "mcp_prepare_event", AI_DAILY_LIMITS.mcp_prepare_event - 1, NOW);
     const racers = 10;
     let pending: Promise<QuotaResult[]> = Promise.resolve([]);
     // Block inserts (not reads) on audit_log until every request is waiting, so all of them
@@ -115,7 +115,7 @@ describe.skipIf(skipIfNoTestDb)("AI-QUOTA: consumeAiQuota", () => {
       await tx.execute(sql`LOCK TABLE audit_log IN SHARE ROW EXCLUSIVE MODE`);
       pending = Promise.all(
         Array.from({ length: racers }, () =>
-          consumeAiQuota(testSchoolA, staffId, "ai_parse_events", { chars: 1 }, NOW),
+          consumeAiQuota(testSchoolA, staffId, "mcp_prepare_event", { chars: 1 }, NOW),
         ),
       );
       await waitForBlockedSessions(racers);

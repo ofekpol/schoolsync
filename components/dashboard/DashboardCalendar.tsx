@@ -65,10 +65,8 @@ interface Props {
   canCreateEvents?: boolean;
   /** Hide "remove from my calendar" on canceled events (guests have no account to remove it from). */
   canDismiss?: boolean;
-  /** Opens this event's dialog on first render (deep link from the smart adder). */
+  /** Opens this event's dialog on first render. */
   initialEventId?: string;
-  /** Extra creation actions (e.g. the smart adder) shown beside "new event". */
-  createActions?: ReactNode;
   /** Extra actions shown beside the export button (e.g. admin calendar import). */
   exportActions?: ReactNode;
 }
@@ -93,7 +91,6 @@ export function DashboardCalendar({
   canCreateEvents = true,
   canDismiss = true,
   initialEventId,
-  createActions,
   exportActions,
 }: Props) {
   const router = useRouter();
@@ -335,7 +332,6 @@ export function DashboardCalendar({
         onNewEvent={
           canCreateEvents ? () => openNewEvent(jerusalemDateString(new Date())) : undefined
         }
-        createActions={createActions}
       />
 
       {currentView === "weekly" && displayWeeklyModel && (

@@ -396,6 +396,7 @@
     "editNamed": "Edit {title}",
     "complete": "Complete",
     "completeNamed": "Complete: {title}",
+    "changedField": "Changed:",
     "missing": "Missing: {fields}",
     "fields": {
       "title": "name",

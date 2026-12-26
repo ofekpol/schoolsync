@@ -42,41 +42,43 @@ export function DraftRow({ draft, selected, disabled, onToggle, failure, before 
   const ready = isReady(draft);
   const title = draft.title.trim() || tc("unnamed");
   const time = (times: ReviewDraft) => (times.allDay ? t("allDay") : `${times.startTime}–${times.endTime}`);
-  const mark = (read: (value: ReviewDraft) => string | null) =>
-    before && (read(before) ?? "") !== (read(draft) ?? "") ? "rounded bg-amber-100 px-1.5 text-amber-950" : undefined;
+  const changed = (read: (value: ReviewDraft) => string | null) =>
+    before !== undefined && (read(before) ?? "") !== (read(draft) ?? "");
+  // Two drafts can share a name; the details tell their controls apart.
+  const detailsId = `draft-${draft.id}`;
 
   return (
     <li className={cn("flex items-start gap-3 px-4 py-4 sm:px-6", selected && "bg-[var(--sg-studio-blue-soft)]")}>
       <span className="grid size-6 shrink-0 place-items-center">
         {ready && (
-          <input type="checkbox" className="size-5" checked={selected} disabled={disabled} onChange={onToggle} aria-label={title} />
+          <input type="checkbox" className="size-5" checked={selected} disabled={disabled} onChange={onToggle} aria-label={title} aria-describedby={detailsId} />
         )}
       </span>
       <div className="min-w-0 flex-1 space-y-1.5">
-        <p className="font-semibold break-words text-[var(--sg-ink)]"><span className={mark((d) => d.title)}>{title}</span></p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--sg-ink-mute)] tabular-nums">
+        <p className="font-semibold break-words text-[var(--sg-ink)]"><Marked changed={changed((d) => d.title)}>{title}</Marked></p>
+        <div id={detailsId} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--sg-ink-mute)] tabular-nums">
           {!draft.missing.includes("time") && (
             <>
-              <Detail icon={CalendarDays} className={mark((d) => dateText(d, locale))}>{dateText(draft, locale)}</Detail>
-              <Detail icon={Clock} className={mark(time)}><bdi>{time(draft)}</bdi></Detail>
+              <Detail icon={CalendarDays} changed={changed((d) => dateText(d, locale))}>{dateText(draft, locale)}</Detail>
+              <Detail icon={Clock} changed={changed(time)}><bdi>{time(draft)}</bdi></Detail>
             </>
           )}
           {draft.grades.length > 0 && (
-            <Detail icon={UsersRound} className={mark((d) => gradesText(d.grades))}>{gradesText(draft.grades)}</Detail>
+            <Detail icon={UsersRound} changed={changed((d) => gradesText(d.grades))}>{gradesText(draft.grades)}</Detail>
           )}
-          <span className={cn("inline-flex items-center gap-1.5", mark((d) => d.eventType.id))}>
+          <Marked changed={changed((d) => d.eventType.id)} className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="grid size-5 place-items-center rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: draft.eventType.colorHex }}>
               {draft.eventType.glyph}
             </span>
             {draft.eventType.labelHe}
-          </span>
+          </Marked>
           {(draft.responsible || before?.responsible) && (
-            <Detail icon={UserRound} className={mark((d) => d.responsible)}>{draft.responsible || "—"}</Detail>
+            <Detail icon={UserRound} changed={changed((d) => d.responsible)}>{draft.responsible || "—"}</Detail>
           )}
         </div>
         {(draft.description || before?.description) && (
           <p className="text-sm break-words whitespace-pre-line text-[var(--sg-ink-mute)]">
-            <span className={mark((d) => d.description)}>{draft.description || "—"}</span>
+            <Marked changed={changed((d) => d.description)}>{draft.description || "—"}</Marked>
           </p>
         )}
         <Conflicts conflicts={draft.conflicts} sameDay={draft.startDate} />
@@ -88,6 +90,7 @@ export function DraftRow({ draft, selected, disabled, onToggle, failure, before 
       </div>
       <Link
         href={`/events/new?resumeId=${draft.id}&from=drafts`}
+        aria-describedby={detailsId}
         aria-label={t(ready ? "editNamed" : "completeNamed", { title })}
         className="sg-press inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-black/[0.12] bg-white px-3 text-sm font-medium text-[var(--sg-ink)] hover:bg-[var(--sg-surface-2)]"
       >
@@ -98,12 +101,23 @@ export function DraftRow({ draft, selected, disabled, onToggle, failure, before 
   );
 }
 
-function Detail({ icon: Icon, className, children }: { icon: typeof Clock; className?: string; children: React.ReactNode }) {
+/** Text that is marked, by color, underline and for screen readers, when it changed since it was last on screen. */
+function Marked({ changed, className, children }: { changed: boolean; className?: string; children: React.ReactNode }) {
+  const t = useTranslations("draftReview");
   return (
-    <span className={cn("inline-flex items-center gap-1.5", className)}>
-      <Icon className="size-4 shrink-0" aria-hidden="true" />
+    <span className={cn(className, changed && "rounded bg-amber-100 px-1.5 text-amber-950 underline decoration-2 underline-offset-4")}>
+      {changed && <span className="sr-only">{t("changedField")}</span>}
       {children}
     </span>
+  );
+}
+
+function Detail({ icon: Icon, changed, children }: { icon: typeof Clock; changed: boolean; children: React.ReactNode }) {
+  return (
+    <Marked changed={changed} className="inline-flex items-center gap-1.5">
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
+      {children}
+    </Marked>
   );
 }
 

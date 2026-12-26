@@ -1,6 +1,7 @@
 import "server-only";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { findDraftConflicts, type DraftConflict } from "@/lib/ai/adder/conflicts";
+import { demoLimitResponse } from "@/lib/auth/demo-guard";
 import { jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import { withSchool } from "@/lib/db/client";
 import { eventGrades, events } from "@/lib/db/schema";
@@ -155,9 +156,12 @@ export async function publishDrafts(user: ReviewUser, refs: DraftRef[]): Promise
       const status = await withSchool(user.schoolId, (tx) => publishOne(tx, user, ref, isAllowed));
       results.push({ id: ref.id, status });
     } catch (error) {
-      console.error("[publish-drafts] draft not published", error);
-      const path = "/api/v1/events/publish-drafts";
-      await reportServerError(error, { method: "POST", path, routePath: path, routeType: "route" });
+      // A demo school's own limit is not a fault of ours.
+      if (!demoLimitResponse(error)) {
+        console.error("[publish-drafts] draft not published", error);
+        const path = "/api/v1/events/publish-drafts";
+        await reportServerError(error, { method: "POST", path, routePath: path, routeType: "route" });
+      }
       results.push({ id: ref.id, status: "failed" });
     }
   }

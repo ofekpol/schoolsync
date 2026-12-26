@@ -396,6 +396,7 @@
     "editNamed": "עריכת {title}",
     "complete": "השלמה",
     "completeNamed": "השלמה: {title}",
+    "changedField": "השתנה:",
     "missing": "חסר: {fields}",
     "fields": {
       "title": "שם",

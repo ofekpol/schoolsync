@@ -8,10 +8,12 @@ const MAX_TITLE = 120;
 /** The event form's own limit for this field. */
 const MAX_RESPONSIBLE = 80;
 const MAX_DESCRIPTION = 2000;
+/** The catch-all type agents pick on their own instead of asking (lib/db/provision.ts). */
+const GENERAL_TYPE_KEY = "general";
 
 export type Problem = {
   field: keyof AgentEvent;
-  reason: "missing" | "invalid" | "not_allowed";
+  reason: "missing" | "invalid" | "not_allowed" | "not_confirmed";
   /** What the agent should ask the teacher. */
   ask: string;
 };
@@ -81,9 +83,16 @@ function timeProblems(input: AgentEvent): Problem[] {
   return out;
 }
 
-function typeProblems({ eventTypeKey }: AgentEvent, { eventTypes }: EventOptions): Problem[] {
-  if (eventTypes.some((type) => type.key === eventTypeKey)) return [];
+function typeProblems({ eventTypeKey, generalTypeConfirmed }: AgentEvent, { eventTypes }: EventOptions): Problem[] {
   const names = eventTypes.map((type) => `${type.labelHe} (${type.key})`).join(", ");
+  if (eventTypes.some((type) => type.key === eventTypeKey)) {
+    if (eventTypeKey !== GENERAL_TYPE_KEY || generalTypeConfirmed || eventTypes.length === 1) return [];
+    return [{
+      field: "eventTypeKey",
+      reason: "not_confirmed",
+      ask: `Which type of event is it, or is the general type right? Options: ${names}`,
+    }];
+  }
   return [{ field: "eventTypeKey", reason: eventTypeKey ? "invalid" : "missing", ask: `Which type of event is it? Options: ${names}` }];
 }
 

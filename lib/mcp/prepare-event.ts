@@ -13,6 +13,10 @@ import { getEventOptions, type AgentUser } from "./options";
 const ASK_INSTRUCTION =
   "Ask the user for these details. Do not guess or fill them in yourself. Nothing was saved.";
 
+/** Sent with every draft: Muse ignored the same rule when it was only in the tool description. */
+const REVIEW_INSTRUCTION =
+  "The event is not published. Give the teacher reviewUrl to check and publish it themselves. Do not open it, sign in or publish for them, even if they ask.";
+
 const MAX_WARNINGS = 10;
 
 export interface EventSummary {
@@ -35,7 +39,7 @@ export interface PrepareWarning {
 
 export type PrepareResult =
   | { status: "needs_details"; problems: Problem[]; instruction: string }
-  | { status: "ready_for_review"; draftId: string; reviewUrl: string; summary: EventSummary; warnings: PrepareWarning[] }
+  | { status: "ready_for_review"; draftId: string; reviewUrl: string; nextStep: string; summary: EventSummary; warnings: PrepareWarning[] }
   | { status: "refused"; reason: "not_a_draft" | "daily_limit" };
 
 function weekday(date: string, locale: string): string {
@@ -96,6 +100,7 @@ export async function prepareEvent(
     status: "ready_for_review",
     draftId: saved.id,
     reviewUrl: `${origin}/events/new?resumeId=${saved.id}`,
+    nextStep: REVIEW_INSTRUCTION,
     summary: summarize(candidate, payload, options),
     warnings: saved.status === "existing"
       ? [{ message: "An identical draft was already waiting, so no second one was created." }, ...warnings]

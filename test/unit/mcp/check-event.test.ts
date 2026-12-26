@@ -24,6 +24,31 @@ function payload(input: AgentEvent) {
   return result.payload;
 }
 
+describe("the general event type", () => {
+  const GENERAL = { id: "22222222-2222-4222-8222-222222222222", key: "general", labelHe: "כללי", labelEn: "General" };
+  const withGeneral: EventOptions = { ...options, eventTypes: [TRIP, GENERAL] };
+  const general: AgentEvent = { ...valid, eventTypeKey: "general" };
+
+  it("is asked about until the teacher has chosen it", () => {
+    const result = checkEvent(general, withGeneral);
+    expect(reason(result, "eventTypeKey")).toBe("not_confirmed");
+    expect(problems(result)[0].ask).toContain("טיול (trip)");
+    expect(checkEvent({ ...general, generalTypeConfirmed: false }, withGeneral).ok).toBe(false);
+  });
+
+  it("is accepted once the teacher chose it", () => {
+    expect(checkEvent({ ...general, generalTypeConfirmed: true }, withGeneral).ok).toBe(true);
+  });
+
+  it("is not asked about when it is the only type the teacher may use", () => {
+    expect(checkEvent(general, { ...options, eventTypes: [GENERAL] }).ok).toBe(true);
+  });
+
+  it("leaves other types alone", () => {
+    expect(checkEvent(valid, withGeneral).ok).toBe(true);
+  });
+});
+
 describe("checkEvent", () => {
   it("accepts a complete timed event", () => {
     expect(payload(valid)).toMatchObject({
@@ -89,7 +114,7 @@ describe("agent input schema", () => {
   it("describes exactly the fields the validator accepts", () => {
     const sample = {
       draftId: TRIP.id, title: "x", startDate: "x", endDate: "x", allDay: true, startTime: "x", endTime: "x",
-      eventTypeKey: "x", grades: [], description: "x", responsible: "x",
+      eventTypeKey: "x", generalTypeConfirmed: true, grades: [], description: "x", responsible: "x",
     };
     expect(AgentEventSchema.parse(sample)).toEqual(sample);
     expect(Object.keys(AGENT_EVENT_JSON_SCHEMA.properties as object).sort()).toEqual(Object.keys(sample).sort());

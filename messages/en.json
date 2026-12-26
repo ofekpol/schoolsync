@@ -1131,8 +1131,9 @@
     "bookingUpdatedOk": "Booking updated.",
     "seriesDiffers": "From {date} the series is in {periods}. Saving changes those dates too.",
     "roomUnavailable": "This room is not available. Pick another one.",
-    "seriesNoteDiffers": "From {date} the series has another note. Saving changes those dates too.",
-    "onlyThisDate": "Only this date changes"
+    "seriesNoteDiffers": "From {date} the series has another note. Saving writes “{note}” on all of them.",
+    "onlyThisDate": "Only this date changes",
+    "seriesNoteCleared": "From {date} the series has another note. Saving removes it from all of them."
   },
   "recurrence": {
     "repeat": "Repeats weekly",

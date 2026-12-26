@@ -51,8 +51,9 @@ interface Edit {
   id: string;
   /** The form as it was loaded: saving waits for a change. */
   original: string;
-  /** The loaded periods, to say what a later date differs in. */
+  /** The loaded periods and note, to say what a later date differs in. */
   periods: number[];
+  note: string | null;
   later: SeriesRule["later"];
 }
 
@@ -180,7 +181,7 @@ export function RoomDayBooking({
     if (!result.ok) return setStatus({ kind: "error", text: t(`errors.${result.error}`) });
     const { periods: seriesPeriods, note: seriesNote, days, intervalWeeks, until, canceledDates: canceled, later } = result.data;
     const rule = { days, intervalWeeks, until };
-    openEdit({ kind: "series", id: seriesId, later, periods: seriesPeriods, original: formKey(seriesPeriods, seriesNote, withStartDay(rule, date)) }, owner);
+    openEdit({ kind: "series", id: seriesId, later, periods: seriesPeriods, note: seriesNote, original: formKey(seriesPeriods, seriesNote, withStartDay(rule, date)) }, owner);
     setCanceledDates(canceled);
     setPicked(seriesPeriods);
     setNote(seriesNote ?? "");
@@ -191,7 +192,7 @@ export function RoomDayBooking({
     const own = dayCells.flatMap((c) => (c.state === "booked" && c.groupId === groupId ? [c] : []));
     const ownPeriods = own.map((c) => c.period);
     setStatus(null);
-    openEdit({ kind: "booking", id: groupId, later: null, periods: ownPeriods, original: formKey(ownPeriods, own[0].note, null) }, owner, Boolean(own[0].seriesId));
+    openEdit({ kind: "booking", id: groupId, later: null, periods: ownPeriods, note: own[0].note, original: formKey(ownPeriods, own[0].note, null) }, owner, Boolean(own[0].seriesId));
     setPicked(ownPeriods);
     setNote(own[0].note ?? "");
     setRecurrence(null);
@@ -269,12 +270,24 @@ export function RoomDayBooking({
           summary={(count) => <SeriesPreviewLine preview={preview} fallbackCount={count} />} />
       )}
       {editing?.later && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-inset ring-amber-200">
-          {editing.later.periods.join() === editing.periods.join() ? t("seriesNoteDiffers", { date: shortDate(editing.later.date) }) : t("seriesDiffers", {
-            date: shortDate(editing.later.date),
-            periods: range({ first: editing.later.periods[0], last: editing.later.periods.at(-1)! }),
-          })}
-        </p>
+        <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950 ring-1 ring-inset ring-amber-200">
+          {editing.later.periods.join() !== editing.periods.join() && (
+            <p>
+              {t("seriesDiffers", {
+                date: shortDate(editing.later.date),
+                periods: range({ first: editing.later.periods[0], last: editing.later.periods.at(-1)! }),
+              })}
+            </p>
+          )}
+          {/* The note field is below, so the warning quotes what will be written on every later date. */}
+          {(editing.later.note ?? "") !== (editing.note ?? "") && (
+            <p>
+              {note.trim()
+                ? t("seriesNoteDiffers", { date: shortDate(editing.later.date), note: note.trim() })
+                : t("seriesNoteCleared", { date: shortDate(editing.later.date) })}
+            </p>
+          )}
+        </div>
       )}
       <fieldset className="space-y-1.5" disabled={busy}>
         <legend className="mb-2 text-sm font-medium text-neutral-700">{readOnly ? t("dayTitle") : t("pickPeriods")}</legend>

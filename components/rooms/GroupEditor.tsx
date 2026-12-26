@@ -47,7 +47,7 @@ export function GroupEditor({ group: { days, periods }, daysLabel, onToggleDay, 
   return (
     <div className="space-y-4">
       <DayChips days={days} label={daysLabel} onToggle={onToggleDay} />
-      <div aria-hidden="true" className="-mb-2 flex w-fit items-center gap-1 text-xs text-neutral-600">
+      <div aria-hidden="true" className="flex w-fit items-center gap-1 text-xs text-neutral-600">
         <span className="w-8" />
         <span dir="ltr" className="flex items-center gap-0.5 *:w-16 *:text-center">
           <span>{t("manage.start")}</span>

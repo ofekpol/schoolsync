@@ -127,4 +127,15 @@ describe("RoomDayBooking", () => {
     expect([url, init.method]).toEqual([`/api/v1/rooms/bookings/${GROUP}`, "PATCH"]);
     expect(JSON.parse(init.body)).toEqual({ periods: [1], note: "מבחן" });
   });
+
+  it("warns that saving a series from a date with its own note writes that note on the later ones", async () => {
+    fetchMock.mockResolvedValue(json({
+      id: SERIES, roomId: ROOM, startDate: DATE, periods: [1], note: "מבחן", days: [3], intervalWeeks: 1,
+      until: "2027-01-20", canceledDates: [], later: { date: "2026-12-30", periods: [1], note: null },
+    }));
+    renderForm([inSeries, free(2)]);
+    fireEvent.click(screen.getByRole("button", { name: "editSeries" }));
+    expect(await screen.findByText("seriesNoteDiffers")).toBeInTheDocument();
+    expect(screen.queryByText("seriesDiffers")).toBeNull();
+  });
 });

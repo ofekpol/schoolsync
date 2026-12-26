@@ -1131,8 +1131,9 @@
     "bookingUpdatedOk": "ההזמנה עודכנה.",
     "seriesDiffers": "מ־{date} הסדרה ב{periods}. השמירה תשנה גם את התאריכים האלה.",
     "roomUnavailable": "החדר הזה לא זמין. בחרו חדר אחר.",
-    "seriesNoteDiffers": "מ־{date} ההערה בסדרה שונה. השמירה תשנה גם את התאריכים האלה.",
-    "onlyThisDate": "רק התאריך הזה ישתנה"
+    "seriesNoteDiffers": "מ־{date} ההערה בסדרה שונה. השמירה תכתוב בכל התאריכים „{note}”.",
+    "onlyThisDate": "רק התאריך הזה ישתנה",
+    "seriesNoteCleared": "מ־{date} ההערה בסדרה שונה. השמירה תמחק אותה בכל התאריכים."
   },
   "recurrence": {
     "repeat": "חוזר כל שבוע",

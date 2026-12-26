@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+
+const ASKING = "rooms:asking";
 
 interface Props {
   /** The trigger's visible text (or icon) and its accessible name. */
@@ -28,6 +30,17 @@ export function ConfirmButton({ children, label, question, confirmLabel, onConfi
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasAsking = useRef(false);
 
+  // One question at a time: asking here closes any other.
+  const id = useId();
+  useEffect(() => {
+    if (!asking) return;
+    document.dispatchEvent(new CustomEvent(ASKING, { detail: id }));
+    const close = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== id) setAsking(false);
+    };
+    document.addEventListener(ASKING, close);
+    return () => document.removeEventListener(ASKING, close);
+  }, [asking, id]);
   useEffect(() => {
     if (asking) yesRef.current?.focus();
     else if (wasAsking.current) triggerRef.current?.focus();

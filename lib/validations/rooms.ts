@@ -98,7 +98,7 @@ export const SeriesRuleSchema = z.object({
   intervalWeeks: z.number().int(),
   until: z.string(),
   canceledDates: z.array(z.string()),
-  later: z.object({ date: z.string(), periods: z.array(z.number().int()) }).nullable(),
+  later: z.object({ date: z.string(), periods: z.array(z.number().int()), note: z.string().nullable() }).nullable(),
 });
 
 /** DELETE /rooms/bookings/[groupId]?scope=: this date, this date and later ones, or the whole series. */

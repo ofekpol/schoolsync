@@ -12,6 +12,8 @@ interface Props {
   name?: string;
   /** The question this prompt replaces, when the action needs one anyway (e.g. archiving). */
   title?: string;
+  /** What the confirm button says when no booking is canceled. */
+  confirmLabel?: string;
   /** Gets focus when the prompt closes and focus would otherwise be lost. */
   returnTo: RefObject<HTMLElement | null>;
   onConfirm: () => void;
@@ -19,7 +21,7 @@ interface Props {
 }
 
 /** The one question every admin screen asks before a change that takes room permissions away from staff. */
-export function RoomAccessLossPrompt({ loss, busy, name, title, returnTo, onConfirm, onKeep }: Props) {
+export function RoomAccessLossPrompt({ loss, busy, name, title, confirmLabel, returnTo, onConfirm, onKeep }: Props) {
   const t = useTranslations("roomAccessLoss");
   const boxRef = useRef<HTMLDivElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
@@ -41,7 +43,7 @@ export function RoomAccessLossPrompt({ loss, busy, name, title, returnTo, onConf
       <p>{name ? t("warningNamed", { name, bookings: loss.bookingCount }) : t("warning", { staff: loss.staffCount, bookings: loss.bookingCount })}</p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={onConfirm}>
-          {t("confirm", { bookings: loss.bookingCount })}
+          {(loss.bookingCount === 0 && confirmLabel) || t("confirm", { bookings: loss.bookingCount })}
         </Button>
         <Button ref={keepRef} type="button" size="sm" variant="ghost" disabled={busy} onClick={onKeep}>
           {t("keep")}

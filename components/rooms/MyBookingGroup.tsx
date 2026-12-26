@@ -169,7 +169,7 @@ function BookingRow({ booking: b, week, checked, onCheck, onOpen, onCancel, room
         {b.note && <span className="block text-neutral-600">{b.note}</span>}
       </button>
       <ConfirmButton label={t("cancelBookingIn", { room: b.roomName, date, periods })}
-        question={t("cancelQuestionMine", { room: b.roomName, periods })} confirmLabel={t("cancelYes")} onConfirm={onCancel}
+        question={t("cancelQuestionMine", { room: b.roomName, date, periods })} confirmLabel={t("cancelYes")} onConfirm={onCancel}
         className={CANCEL_BUTTON}>
         <CancelFace text={t("cancel")} />
       </ConfirmButton>

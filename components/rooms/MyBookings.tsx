@@ -61,7 +61,13 @@ export function MyBookings({ bookings, week, onOpen, onChanged }: Props) {
   // Only what is still listed and shown counts as selected: canceled or filtered-out bookings drop out.
   const selected = useMemo(() => new Set(shownIds.filter((id) => picked.has(id))), [shownIds, picked]);
 
+  function open(booking: MyBooking) {
+    setStatus(null);
+    onOpen(booking);
+  }
+
   function select(ids: string[], on: boolean) {
+    setStatus(null);
     setPicked((prev) => {
       const next = new Set(prev);
       for (const id of ids) if (on) next.add(id); else next.delete(id);
@@ -138,7 +144,7 @@ export function MyBookings({ bookings, week, onOpen, onChanged }: Props) {
       <ul className="space-y-2">
         {groups.map((g) => (
           <MyBookingGroup key={g.key} group={g} week={week} selected={selected} expanded={isOpen(g.key, g.bookings.length)}
-            onToggleExpanded={() => toggle(g.key, g.bookings.length)} onSelect={select} onOpen={onOpen} onCancel={cancel}
+            onToggleExpanded={() => toggle(g.key, g.bookings.length)} onSelect={select} onOpen={open} onCancel={cancel}
             only={bookings.length === 1} />
         ))}
       </ul>

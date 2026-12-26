@@ -1029,8 +1029,8 @@
     "keep": "לא",
     "cancel": "ביטול",
     "cancelYes": "כן, לבטל",
-    "cancelQuestionMine": "לבטל את ההזמנה שלך ב{room}, {periods}?",
-    "cancelQuestionOther": "לבטל את ההזמנה של {name}, {periods}?",
+    "cancelQuestionMine": "לבטל את ההזמנה שלך ב{room}, {date}, {periods}?",
+    "cancelQuestionOther": "לבטל את ההזמנה של {name}, {date}, {periods}?",
     "cancelMineRange": "ביטול ההזמנה שלי ({periods})",
     "periodRange": "{count, plural, one {שיעור {first}} other {שיעורים ⁦{first}–{last}⁩}}",
     "summary": "{room} · {date} · {periods} ({times})",
@@ -1112,10 +1112,10 @@
     },
     "dismiss": "סגירת ההודעה",
     "scope": {
-      "one": "רק המועד הזה",
+      "one": "רק התאריך הזה",
       "following": "מכאן והלאה",
       "series": "כל הסדרה",
-      "followingOk": "ההזמנות מהמועד הזה והלאה בוטלו.",
+      "followingOk": "ההזמנות מהתאריך הזה והלאה בוטלו.",
       "seriesOk": "הסדרה בוטלה."
     },
     "repeats": "{days}, כל {weeks}, עד {until}",
@@ -1130,7 +1130,9 @@
     "saveBooking": "שמירה",
     "bookingUpdatedOk": "ההזמנה עודכנה.",
     "seriesDiffers": "מ־{date} הסדרה ב{periods}. השמירה תשנה גם את התאריכים האלה.",
-    "roomUnavailable": "החדר הזה לא זמין. בחרו חדר אחר."
+    "roomUnavailable": "החדר הזה לא זמין. בחרו חדר אחר.",
+    "seriesNoteDiffers": "מ־{date} ההערה בסדרה שונה. השמירה תשנה גם את התאריכים האלה.",
+    "onlyThisDate": "רק התאריך הזה ישתנה"
   },
   "recurrence": {
     "repeat": "חוזר כל שבוע",

@@ -86,7 +86,7 @@ export function WeeklySlotsGrid({ week, rooms, staff, initial }: Props) {
           {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </label>
-      <div role="group" aria-label={t("manage.pickDay")} className="flex flex-wrap gap-1 md:hidden">
+      <div role="group" aria-label={t("manage.pickDay")} className="grid grid-cols-3 gap-1 md:hidden">
         {week.days.map((d) => (
           <button key={d.day} type="button" aria-pressed={d.day === shownDay.day}
             onClick={() => { setPickedDay(d.day); setCell(null); }}
@@ -126,7 +126,7 @@ export function WeeklySlotsGrid({ week, rooms, staff, initial }: Props) {
                           onClick={() => setCell({ day: d.day, period })}
                           className={cn(
                             "flex min-h-11 w-full flex-col items-start rounded-md border px-2 py-1 text-start text-xs",
-                            slot ? "border-neutral-300 bg-neutral-100 font-medium hover:bg-neutral-200" : "border-dashed border-neutral-300 text-neutral-400 hover:border-blue-400 hover:text-blue-700",
+                            slot ? "border-neutral-400 bg-neutral-100 font-medium hover:bg-neutral-200" : "border-dashed border-neutral-400 text-neutral-600 hover:border-blue-500 hover:text-blue-700",
                             selected && "ring-2 ring-blue-600",
                           )}
                         >

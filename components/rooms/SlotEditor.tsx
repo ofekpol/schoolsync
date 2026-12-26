@@ -96,7 +96,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
   return (
     <section aria-label={title} className="sg-card space-y-4 rounded-xl p-4" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold">{title}</h3>
+        <h3 className="text-balance font-semibold">{title}</h3>
         <button type="button" onClick={onClose} aria-label={t("manage.close")} className="-me-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-md text-neutral-600 hover:bg-neutral-100 pointer-coarse:size-10">
           <X aria-hidden="true" className="size-4" />
         </button>
@@ -110,7 +110,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           {t("manage.slotStaff")}
           <select value={staffUserId} onChange={(e) => setStaffUserId(e.target.value)} className={INPUT}>
             <option value="">{t("manage.noStaff")}</option>
-            {staff.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.email}</option>)}
+            {staff.map((s) => <option key={s.id} value={s.id}>{s.name}{staff.some((o) => o.id !== s.id && o.name === s.name) && ` · ${s.email}`}</option>)}
           </select>
         </label>
         <div className="flex flex-wrap items-center gap-2">
@@ -145,9 +145,9 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           {slot.releasedDates.length > 0 && (
             <div className="space-y-1 text-sm">
               <p className="text-neutral-600">{t("manage.releasedOn")}</p>
-              <ul className="flex flex-wrap gap-1.5">
+              <ul className="space-y-1">
                 {slot.releasedDates.map((date) => (
-                  <li key={date} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 ps-3 text-sm text-emerald-900">
+                  <li key={date} className="flex flex-wrap items-center justify-between gap-1 rounded-lg bg-emerald-50 ps-3 text-sm text-emerald-900">
                     {shortDate(date)}
                     <ConfirmButton label={t("manage.undoRelease", { date: shortDate(date) })} question={t("manage.undoConfirm", { date: shortDate(date) })}
                       confirmLabel={t("manage.undoYes")} disabled={busy} className="grid size-8 place-items-center p-0 pointer-coarse:size-10"

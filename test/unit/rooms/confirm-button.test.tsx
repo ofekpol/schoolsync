@@ -28,4 +28,17 @@ describe("ConfirmButton", () => {
     expect(screen.queryByText("cancel?")).toBeNull();
     expect(onOuterKey).not.toHaveBeenCalled();
   });
+
+  it("asks one question at a time", () => {
+    render(
+      <>
+        <ConfirmButton question="first?" confirmLabel="yes" onConfirm={vi.fn()}>one</ConfirmButton>
+        <ConfirmButton question="second?" confirmLabel="yes" onConfirm={vi.fn()}>two</ConfirmButton>
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "one" }));
+    fireEvent.click(screen.getByRole("button", { name: "two" }));
+    expect(screen.queryByText("first?")).toBeNull();
+    expect(screen.getByText("second?")).toBeInTheDocument();
+  });
 });

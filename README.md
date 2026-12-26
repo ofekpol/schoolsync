@@ -48,7 +48,7 @@ lib/
   db/                      — Drizzle schema, withSchool RLS wrapper, schools/staff/invites/provision
   auth/                    — session, admin + platform-admin guards, editor scopes
   events/                  — publish state machine, CRUD, queries, revisions
-  ai/                      — staff chat + smart adder (Groq)
+  ai/                      — staff chat (Groq) + event checks for AI agents
   ical/                    — VEVENT serializer + subscriptions
   views/                   — agenda, gantt, calendar pure projections
   validations/             — Zod schemas

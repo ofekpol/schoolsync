@@ -36,6 +36,10 @@ describe("checkEvent", () => {
     });
   });
 
+  it("uses Israel's summer clock for a summer date", () => {
+    expect(payload({ ...valid, startDate: "2027-05-04" }).startAt).toBe("2027-05-04T08:00:00+03:00");
+  });
+
   it("asks for every required detail when nothing was given", () => {
     expect(fields(checkEvent({}, options))).toEqual(["title", "startDate", "allDay", "eventTypeKey", "grades"]);
   });

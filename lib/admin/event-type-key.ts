@@ -1,6 +1,6 @@
 /**
  * Builds a stable, unique event-type key from its English label.
- * Keys are internal identifiers (AI adder, demo content) that staff never
+ * Keys are internal identifiers (AI agents, demo content) that staff never
  * see, so they are derived once at creation and never edited afterwards.
  */
 export function slugifyEventTypeKey(labelEn: string): string {

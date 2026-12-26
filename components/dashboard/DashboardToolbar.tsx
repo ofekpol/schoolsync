@@ -18,8 +18,6 @@ interface Props {
   /** Export / import buttons, kept together at the row's end. */
   fileActions: ReactNode;
   onNewEvent?: () => void;
-  /** Extra creation actions (e.g. the smart adder) shown beside "new event". */
-  createActions?: ReactNode;
 }
 
 /**
@@ -35,7 +33,6 @@ export function DashboardToolbar({
   gradeFilter,
   fileActions,
   onNewEvent,
-  createActions,
 }: Props) {
   const t = useTranslations("dashboard");
 
@@ -44,17 +41,14 @@ export function DashboardToolbar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-[var(--sg-ink)]">{title}</h1>
         {onNewEvent && (
-          <div className="flex items-center gap-2">
-            {createActions}
-            <button
-              type="button"
-              onClick={onNewEvent}
-              className="sg-button-primary sg-press inline-flex h-10 items-center gap-1.5 rounded-xl ps-3.5 pe-4 text-sm font-semibold"
-            >
-              <Plus className="size-4" strokeWidth={2.5} aria-hidden="true" />
-              {t("newEvent")}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onNewEvent}
+            className="sg-button-primary sg-press inline-flex h-10 items-center gap-1.5 rounded-xl ps-3.5 pe-4 text-sm font-semibold"
+          >
+            <Plus className="size-4" strokeWidth={2.5} aria-hidden="true" />
+            {t("newEvent")}
+          </button>
         )}
       </div>
 

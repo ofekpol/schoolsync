@@ -64,6 +64,15 @@ describe("/api/mcp", () => {
     expect(tools[1].annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
   });
 
+  // Each line answers something a real agent did wrong; see docs/runbooks/agent-scenarios.md.
+  it("tells agents to leave publishing to the teacher, ask about an unclear type, and send repeating events to the site", async () => {
+    const { body } = await rpc("tools/list");
+    const { description } = body.result.tools[1] as { description: string };
+    expect(description).toMatch(/never open reviewUrl yourself.*never.*sign-in details/i);
+    expect(description).toMatch(/no event type clearly fits.*ask/i);
+    expect(description).toMatch(/repeating events.*on the site/i);
+  });
+
   it("returns the questions to ask when details are missing", async () => {
     const answer = { status: "needs_details", problems: [{ field: "title", reason: "missing", ask: "?" }], instruction: "Ask" };
     prepareEvent.mockResolvedValue(answer);

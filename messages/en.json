@@ -1119,7 +1119,7 @@
     "copyFailed": "Copying was blocked. The text is selected, so you can copy it yourself.",
     "connected": "Connected agents",
     "none": "No connected agents",
-    "connectedOn": "Connected {date}",
+    "connectedOn": "Connected {date} at {time}",
     "disconnect": "Disconnect",
     "disconnectNamed": "Disconnect {name}",
     "errorList": "We couldn't load your connected agents. Refresh the page.",

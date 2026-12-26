@@ -41,4 +41,15 @@ describe("useRoomDays", () => {
     rerender({ date: "2026-12-08" });
     await waitFor(() => expect(result.current.day.rooms[0].name).toBe("next week, booked"));
   });
+
+  it("keeps a drawn day as it was when a background refresh fails, but says so when a reload does", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
+    const { result } = renderHook(() => useRoomDays(day("2026-12-01", "today"), "2026-12-01"));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(result.current.failed).toBe(false);
+    await act(() => result.current.reload());
+    expect(result.current.failed).toBe(true);
+  });
 });

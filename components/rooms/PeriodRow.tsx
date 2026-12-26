@@ -15,10 +15,13 @@ export interface CancelAction {
   /** Runs when the question opens: each cancel starts with "only this date". */
   onAsk: () => void;
   onConfirm: () => Promise<void>;
-  /** Set on the first period of a series booking: reopen the form to change the whole series. */
+  /** Reopen the form to change this booking on this date. */
+  onEdit?: () => void;
+  /** Set on a series booking: reopen the form to change the series from this date on. */
   onEditSeries?: () => void;
 }
 
+const TEXT_BUTTON = "min-h-8 rounded-md px-2 text-sm font-medium pointer-coarse:min-h-10";
 const ROW = "flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2 text-sm";
 
 function PeriodHeading({ period }: { period: WeekPeriod }) {
@@ -52,7 +55,7 @@ export function PeriodRow({ period, cell, checked, onToggle, cancel, readOnly }:
     }
     return (
       <label className={cn(ROW, "cursor-pointer border-emerald-200 bg-emerald-50/60 transition-colors hover:border-emerald-400 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50")}>
-        <input type="checkbox" checked={checked} onChange={onToggle} className="size-4 accent-blue-600" />
+        <input type="checkbox" checked={checked} onChange={onToggle} data-period={period.period} className="size-4 scroll-mb-36 accent-blue-600" />
         <PeriodHeading period={period} />
         <span className="text-emerald-800">{t("free")}</span>
         {cell.released && <span className="text-xs font-medium text-emerald-700">{t("releasedTag")}</span>}
@@ -84,13 +87,18 @@ export function PeriodRow({ period, cell, checked, onToggle, cancel, readOnly }:
         {cell.note && <span className="block text-xs opacity-80">{cell.note}</span>}
       </span>
       {cancel?.onEditSeries && (
-        <button type="button" onClick={cancel.onEditSeries} className="rounded-md px-2 py-1 text-xs font-medium text-blue-800 hover:bg-blue-100">
+        <button type="button" data-edit="series" onClick={cancel.onEditSeries} className={cn(TEXT_BUTTON, "text-blue-800 hover:bg-blue-100")}>
           {t("editSeries")}
+        </button>
+      )}
+      {cancel?.onEdit && (
+        <button type="button" data-edit="booking" onClick={cancel.onEdit} className={cn(TEXT_BUTTON, "text-blue-800 hover:bg-blue-100")}>
+          {t(cell.seriesId ? "editOneDate" : "editBooking")}
         </button>
       )}
       {cancel && (
         <ConfirmButton question={cancel.question} confirmLabel={t("cancelYes")} onConfirm={cancel.onConfirm} extra={cancel.extra}
-          onAsk={cancel.onAsk}>
+          onAsk={cancel.onAsk} className={TEXT_BUTTON}>
           {cancel.label}
         </ConfirmButton>
       )}

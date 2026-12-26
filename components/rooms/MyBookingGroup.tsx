@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, Repeat, X } from "lucide-react";
+import { CalendarX2, ChevronDown, Repeat, X, type LucideIcon } from "lucide-react";
 import { formatShortCalendarDate } from "@/lib/datetime";
 import { periodRangeTimes, type Week } from "@/lib/rooms/week-schema";
 import { cn } from "@/lib/utils";
@@ -14,12 +14,14 @@ import type { MyBooking } from "./board/types";
 /** A finger-sized target around a small checkbox. */
 const CHECK_TARGET = "-my-2 -ms-2 grid size-10 shrink-0 cursor-pointer place-items-center";
 /** On a phone a cancel is one icon, so the row stays one line; the label still says what it cancels. */
-const CANCEL_BUTTON = "grid size-10 place-items-center px-0 md:block md:size-auto md:px-2";
+const CANCEL_BUTTON = "grid size-10 place-items-center px-0 md:block md:size-auto md:min-h-8 md:px-2 md:text-sm";
+/** Facts side by side; a line breaks between them, never inside one. */
+const FACTS = "flex flex-wrap gap-x-3 *:whitespace-nowrap";
 
-function CancelFace({ text }: { text: string }) {
+function CancelFace({ text, icon: Icon = X }: { text: string; icon?: LucideIcon }) {
   return (
     <>
-      <X aria-hidden="true" className="size-4 md:hidden" />
+      <Icon aria-hidden="true" className="size-4 md:hidden" />
       <span className="max-md:hidden">{text}</span>
     </>
   );
@@ -67,10 +69,10 @@ export function MyBookingGroup({ group, week, selected, expanded, onToggleExpand
   const pattern = groupPattern(group.bookings);
   const when = group.seriesId
     ? [
-        new Intl.ListFormat(locale).format(pattern.days.map(dayName)),
+        ...pattern.days.map(dayName),
         pattern.periods && t("periodRange", { ...pattern.periods, count: pattern.periods.last - pattern.periods.first + 1 }),
-      ].filter(Boolean).join(" · ")
-    : null;
+      ].filter((fact) => fact !== null)
+    : [];
   const listId = `my-bookings-${group.key}`;
 
   if (group.bookings.length === 1) {
@@ -93,9 +95,10 @@ export function MyBookingGroup({ group, week, selected, expanded, onToggleExpand
               {group.seriesId && <Repeat aria-label={t("seriesTag")} className="me-1 inline size-3.5" />}
               {group.roomName}
             </span>
-            <span className="block text-neutral-600">
-              {when && <span className="block text-neutral-800">{when}</span>}
-              {t("mineList.count", { count: group.bookings.length })} · {range}
+            {when.length > 0 && <span className={cn(FACTS, "text-neutral-800")}>{when.map((fact) => <span key={fact}>{fact}</span>)}</span>}
+            <span className={cn(FACTS, "text-neutral-600")}>
+              <span>{t("mineList.count", { count: group.bookings.length })}</span>
+              <span>{range}</span>
             </span>
           </span>
           <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-neutral-500 transition-transform", expanded && "rotate-180")} />
@@ -105,7 +108,7 @@ export function MyBookingGroup({ group, week, selected, expanded, onToggleExpand
           <ConfirmButton label={t("mineList.cancelSeriesIn", { room: group.roomName })}
             question={t("mineList.cancelSeriesQuestion", { room: group.roomName })} confirmLabel={t("cancelYes")}
             className={CANCEL_BUTTON} onConfirm={() => onCancel(group.bookings, "series")}>
-            <CancelFace text={t("mineList.cancelSeries")} />
+            <CancelFace text={t("mineList.cancelSeries")} icon={CalendarX2} />
           </ConfirmButton>
         )}
       </div>
@@ -153,16 +156,15 @@ function BookingRow({ booking: b, week, checked, onCheck, onOpen, onCancel, room
       )}
       <button type="button" onClick={onOpen} className="min-h-10 min-w-0 grow basis-0 rounded-md text-start hover:underline md:min-h-0">
         {room && (
-          <span className="font-semibold text-neutral-900">
+          <span className="block font-semibold text-neutral-900">
             {b.seriesId && <Repeat aria-label={t("seriesTag")} className="me-1 inline size-3.5" />}
             {b.roomName}
-            {" · "}
           </span>
         )}
-        <span className="font-medium text-neutral-900">{date}</span>
-        <span className="text-neutral-600">
-          {" · "}{periods}
-          {times && <> · <bdi dir="ltr" className="whitespace-nowrap tabular-nums">{times}</bdi></>}
+        <span className={cn(FACTS, "text-neutral-600")}>
+          <span className="font-medium text-neutral-900">{date}</span>
+          <span>{periods}</span>
+          {times && <bdi dir="ltr" className="tabular-nums">{times}</bdi>}
         </span>
         {b.note && <span className="block text-neutral-600">{b.note}</span>}
       </button>

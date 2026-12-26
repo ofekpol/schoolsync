@@ -97,7 +97,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
     <section aria-label={title} className="sg-card space-y-4 rounded-xl p-4" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold">{title}</h3>
-        <button type="button" onClick={onClose} aria-label={t("manage.close")} className="rounded p-1 text-neutral-500 hover:bg-neutral-100">
+        <button type="button" onClick={onClose} aria-label={t("manage.close")} className="-me-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-md text-neutral-600 hover:bg-neutral-100 pointer-coarse:size-10">
           <X aria-hidden="true" className="size-4" />
         </button>
       </div>
@@ -130,7 +130,7 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
           <div className="flex flex-wrap gap-1.5">
             {upcoming.map((date) => (
               <button key={date} type="button" disabled={busy} onClick={() => release(date)}
-                className="rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-xs hover:border-blue-500 hover:text-blue-700">
+                className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-sm hover:border-blue-500 hover:text-blue-700">
                 {shortDate(date)}
               </button>
             ))}
@@ -147,12 +147,12 @@ export function SlotEditor({ roomId, day, dayName, period, title, slot, staff, o
               <p className="text-neutral-600">{t("manage.releasedOn")}</p>
               <ul className="flex flex-wrap gap-1.5">
                 {slot.releasedDates.map((date) => (
-                  <li key={date} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-900">
+                  <li key={date} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 ps-3 text-sm text-emerald-900">
                     {shortDate(date)}
                     <ConfirmButton label={t("manage.undoRelease", { date: shortDate(date) })} question={t("manage.undoConfirm", { date: shortDate(date) })}
-                      confirmLabel={t("manage.undoYes")} disabled={busy} className="p-0.5"
+                      confirmLabel={t("manage.undoYes")} disabled={busy} className="grid size-8 place-items-center p-0 pointer-coarse:size-10"
                       onConfirm={async () => { await run(`/api/v1/rooms/slots/${slot.id}/releases?date=${date}`, "DELETE", undefined, t("manage.undone")); }}>
-                      <X aria-hidden="true" className="size-3" />
+                      <X aria-hidden="true" className="size-4" />
                     </ConfirmButton>
                   </li>
                 ))}

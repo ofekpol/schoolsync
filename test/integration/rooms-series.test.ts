@@ -157,6 +157,8 @@ describe.skipIf(skipIfNoTestDb)("room booking series", () => {
     const rule = async (date: string) => (await getSeries({ ...teacher, schoolId: testSchoolA }, body.seriesId, date))!.periods;
     expect(await rule("2026-12-08")).toEqual([2]);
     expect(await rule("2026-12-15")).toEqual([3]);
+    const later = (await getSeries({ ...teacher, schoolId: testSchoolA }, body.seriesId, "2026-12-08"))!.later;
+    expect(later).toEqual({ date: "2026-12-15", periods: [3] });
   });
 
   it("previews what would be booked, without booking, and leaves out the edited series' own bookings", async () => {

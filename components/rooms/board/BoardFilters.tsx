@@ -57,7 +57,7 @@ export function BoardFilters({ filters, today, yearEnd, periods, onChange }: Pro
       </button>
       <div id="rooms-filters" className={cn("contents", !open && "max-md:hidden")}>
         <DateJump date={filters.date} today={today} yearEnd={yearEnd} onChange={(date) => onChange({ date })} className="basis-full md:hidden" />
-        <label className="relative flex min-w-48 grow basis-56 items-center">
+        <label className="relative flex min-w-48 grow basis-48 items-center">
           <span className="sr-only">{t("search")}</span>
           <Search aria-hidden="true" className="pointer-events-none absolute start-2.5 size-4 text-neutral-500" />
           <input type="search" dir="auto" value={filters.q} maxLength={60} placeholder={t("searchHint")}
@@ -81,16 +81,16 @@ export function BoardFilters({ filters, today, yearEnd, periods, onChange }: Pro
         </fieldset>
 
         {periods.length > 0 && (
-          <fieldset className="flex min-w-0 items-center gap-2">
-            <legend className="float-start me-1 text-sm text-neutral-600">{t("periodsLabel")}</legend>
-            <div className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]">
+          <fieldset className="flex min-w-0 items-center gap-2 max-md:order-1 max-md:basis-full max-md:flex-wrap">
+            <legend className="float-start me-1 text-sm text-neutral-600 max-md:basis-full">{t("periodsLabel")}</legend>
+            <div className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] max-md:w-full max-md:flex-wrap">
               {periods.map((p) => {
                 const on = filters.periods.includes(p.period);
                 return (
                   <button key={p.period} type="button" aria-pressed={on} onClick={() => togglePeriod(p.period)}
                     aria-label={t("period", { number: p.period })} title={`${p.start}–${p.end}`}
                     className={cn(
-                      "grid size-9 shrink-0 place-items-center rounded-lg border text-sm font-semibold tabular-nums transition-colors active:scale-95",
+                      "grid size-9 shrink-0 place-items-center rounded-lg max-md:h-10 max-md:min-w-8 max-md:grow border text-sm font-semibold tabular-nums transition-colors active:scale-95",
                       on ? "border-blue-600 bg-blue-600 text-white" : "border-neutral-300 bg-white text-neutral-700 hover:border-neutral-400",
                     )}>
                     {p.period}

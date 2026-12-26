@@ -8,6 +8,8 @@ import type { RoomAccessLoss } from "@/lib/validations/room-access";
 interface Props {
   loss: RoomAccessLoss;
   busy: boolean;
+  /** The one staff member the change is about, when it is about one. */
+  name?: string;
   /** The question this prompt replaces, when the action needs one anyway (e.g. archiving). */
   title?: string;
   /** Gets focus when the prompt closes and focus would otherwise be lost. */
@@ -17,7 +19,7 @@ interface Props {
 }
 
 /** The one question every admin screen asks before a change that takes room permissions away from staff. */
-export function RoomAccessLossPrompt({ loss, busy, title, returnTo, onConfirm, onKeep }: Props) {
+export function RoomAccessLossPrompt({ loss, busy, name, title, returnTo, onConfirm, onKeep }: Props) {
   const t = useTranslations("roomAccessLoss");
   const boxRef = useRef<HTMLDivElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
@@ -36,7 +38,7 @@ export function RoomAccessLossPrompt({ loss, busy, title, returnTo, onConfirm, o
   return (
     <div ref={boxRef} role="alert" className="mt-3 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
       {title && <p className="font-semibold">{title}</p>}
-      <p>{t("warning", { staff: loss.staffCount, bookings: loss.bookingCount })}</p>
+      <p>{name ? t("warningNamed", { name, bookings: loss.bookingCount }) : t("warning", { staff: loss.staffCount, bookings: loss.bookingCount })}</p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={onConfirm}>
           {t("confirm", { bookings: loss.bookingCount })}

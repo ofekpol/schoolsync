@@ -42,7 +42,7 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
   const [busy, setBusy] = useState(false);
   const [rowError, setRowError] = useState<{ id: string; key: CategoryErrorKey } | null>(null);
 
-  /** An archived or restored row leaves its list, so the message about it takes the focus. */
+  /** The form or row that was acted on is gone, so the message about it takes the focus. */
   const [done, setDone] = useState<{ text: string } | null>(null);
   const doneRef = useRef<HTMLParagraphElement>(null);
 
@@ -51,11 +51,28 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
     if (done) doneRef.current?.focus();
   }, [done]);
 
+  /** The button that opens the form again, once a canceled form has closed. */
+  const reopenId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!editing && reopenId.current) document.getElementById(reopenId.current)?.focus();
+    reopenId.current = null;
+  }, [editing]);
+
+  function openEditor(next: Editing) {
+    setDone(null);
+    setEditing(next);
+  }
+  function cancelEdit(buttonId: string) {
+    reopenId.current = buttonId;
+    setEditing(null);
+  }
+
   async function saveNew(input: CategoryInput) {
     const res = await api.createCategory(input);
     if (!res.ok) return res;
     setRows((r) => [...r, res.data]);
     setEditing(null);
+    setDone({ text: t("saved", { name: res.data.name }) });
     router.refresh();
     return null;
   }
@@ -66,6 +83,7 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
     if (mode === "preview") return null;
     setRows((r) => r.map((row) => (row.id === id ? res.data : row)));
     setEditing(null);
+    setDone({ text: t("saved", { name: res.data.name }) });
     router.refresh();
     return null;
   }
@@ -95,6 +113,7 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
   }
 
   async function move(index: number, direction: -1 | 1) {
+    if (busy || !rows[index + direction]) return;
     const previous = rows;
     const next = moved(rows, index, direction);
     setRows(next);
@@ -120,12 +139,12 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
         <li key={row.id}>
           {editing?.kind === "row" && editing.id === row.id ? (
             <CategoryEditor initial={row} isNew={false} holderCount={holders[row.id] ?? 0}
-              onSave={(input, mode) => saveEdit(row.id, input, mode)} onCancel={() => setEditing(null)} />
+              onSave={(input, mode) => saveEdit(row.id, input, mode)} onCancel={() => cancelEdit(`edit-category-${row.id}`)} />
           ) : (
             <CategoryRow row={row} readOnly={readOnly} isFirst={index === 0}
               isLast={index === rows.length - 1} disabled={busy}
               error={rowError?.id === row.id ? rowError.key : null}
-              onEdit={() => setEditing({ kind: "row", id: row.id })}
+              onEdit={() => openEditor({ kind: "row", id: row.id })}
               onMove={(direction) => move(index, direction)} onArchive={(mode) => archive(row, mode)} />
           )}
         </li>
@@ -133,9 +152,9 @@ export function CategoryManager({ initial, archived, readOnly, holders = {} }: P
       {!readOnly && (
         <li>
           {editing?.kind === "new" ? (
-            <CategoryEditor initial={NEW_CATEGORY} isNew onSave={saveNew} onCancel={() => setEditing(null)} />
+            <CategoryEditor initial={NEW_CATEGORY} isNew onSave={saveNew} onCancel={() => cancelEdit("create-category")} />
           ) : (
-            <button type="button" onClick={() => setEditing({ kind: "new" })}
+            <button id="create-category" type="button" onClick={() => openEditor({ kind: "new" })}
               className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
               <Plus aria-hidden="true" className="size-4" />
               {t("create")}
@@ -216,14 +235,14 @@ function CategoryRow(props: RowProps) {
         {!readOnly && !loss && (confirming ? (
           <span className="flex flex-wrap items-center gap-1 text-xs max-sm:basis-full">
             {t("confirmArchive", { name: row.name })}
-            <Button size="xs" variant="destructive" disabled={archiving} onClick={() => archive("save")}>
+            <Button size="xs" variant="destructive" className="pointer-coarse:h-10" disabled={archiving} onClick={() => archive("save")}>
               {t("archive")}
             </Button>
-            <Button ref={cancelRef} size="xs" variant="ghost" onClick={() => setConfirming(false)}>{t("cancel")}</Button>
+            <Button ref={cancelRef} size="xs" variant="ghost" className="pointer-coarse:h-10" onClick={() => setConfirming(false)}>{t("cancel")}</Button>
           </span>
         ) : (
           <span className="flex gap-0.5 text-neutral-600">
-            <Button size="icon-sm" variant="ghost" aria-label={t("editNamed", { name: row.name })}
+            <Button id={`edit-category-${row.id}`} size="icon-sm" variant="ghost" aria-label={t("editNamed", { name: row.name })}
               title={t("edit")} className="pointer-coarse:size-10" onClick={props.onEdit} disabled={props.disabled}>
               <Pencil />
             </Button>
@@ -266,18 +285,19 @@ function OptionSummary({ options }: { options: ProfileCategory["options"] }) {
   );
 }
 
+/** At the end of the list a button stays focusable (aria-disabled), so moving a row there keeps the focus. */
 function MoveButtons({ row, isFirst, isLast, disabled, onMove }: RowProps) {
   const t = useTranslations("admin.categories");
   return (
     <span className="flex flex-col">
-      <button type="button" disabled={disabled || isFirst} onClick={() => onMove(-1)}
+      <button type="button" aria-disabled={disabled || isFirst} onClick={() => onMove(-1)}
         aria-label={t("moveUp", { name: row.name })}
-        className="grid place-items-center rounded text-neutral-600 hover:text-neutral-900 pointer-coarse:h-8 pointer-coarse:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30">
+        className="grid place-items-center rounded text-neutral-600 hover:text-neutral-900 pointer-coarse:h-8 pointer-coarse:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-default aria-disabled:opacity-30">
         <ChevronUp aria-hidden="true" className="size-4" />
       </button>
-      <button type="button" disabled={disabled || isLast} onClick={() => onMove(1)}
+      <button type="button" aria-disabled={disabled || isLast} onClick={() => onMove(1)}
         aria-label={t("moveDown", { name: row.name })}
-        className="grid place-items-center rounded text-neutral-600 hover:text-neutral-900 pointer-coarse:h-8 pointer-coarse:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30">
+        className="grid place-items-center rounded text-neutral-600 hover:text-neutral-900 pointer-coarse:h-8 pointer-coarse:w-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-default aria-disabled:opacity-30">
         <ChevronDown aria-hidden="true" className="size-4" />
       </button>
     </span>

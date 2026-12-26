@@ -65,6 +65,9 @@ export default async function RoomsPage({ searchParams }: { searchParams: Promis
           </Link>
         )}
       </header>
+      {search.room && !linkedRoom && (
+        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-950">{t("roomUnavailable")}</p>
+      )}
       <RoomsBoard
         ctx={{ week, today, nowTime, defaultDate, canManage, readOnly: isDemoUser(user), yearEnd }}
         initialDay={day}

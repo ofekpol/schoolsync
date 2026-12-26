@@ -315,7 +315,7 @@
     },
     "categories": {
       "title": "Profile categories",
-      "description": "For example subject, grade or role. Staff pick theirs on their profile.",
+      "description": "For example subject, grade or role. Staff pick on their profile, except what only admins assign.",
       "demoNote": "In the demo you can view categories but not change them.",
       "listLabel": "Category list",
       "empty": "No categories yet. Until there is one, no staff member is asked to fill in a profile.",
@@ -370,7 +370,9 @@
       "errorRestoreDuplicate": "An active category already uses this name. Rename it, then try to restore again.",
       "flipOffTitle": "Let staff pick {name} themselves?",
       "archived": "{name} was archived.",
-      "restored": "{name} was restored."
+      "restored": "{name} was restored.",
+      "saved": "{name} was saved.",
+      "errorNameRequired": "Enter a category name."
     }
   },
   "invite": {
@@ -994,7 +996,7 @@
       "undoConfirm": "Bring back the fixed use on {date}?",
       "undoYes": "Yes, bring back",
       "undone": "Freeing undone.",
-      "weekInvalidAt": "{day}, period {number}: each period must end after it starts, and start after the previous one ends.",
+      "weekInvalidAt": "Period {number} ({days}): the times don’t fit. Check its start, end and the period before it.",
       "schoolDays": "School days",
       "exceptionDays": "Days with these hours",
       "chooseDays": "Choose days",
@@ -1016,7 +1018,9 @@
       "nameRequired": "Enter a room name.",
       "leaveTitle": "Leave without saving?",
       "leaveYes": "Leave without saving",
-      "leaveNo": "Stay here"
+      "leaveNo": "Stay here",
+      "changesUndone": "Changes undone.",
+      "chooseOtherDays": "Choose at least one day for the other hours."
     },
     "over": "Ended",
     "releasedTag": "Freed once",
@@ -1119,7 +1123,14 @@
     "editSeriesTitle": "Edit series · {room}",
     "cancelWhat": "What should be canceled?",
     "dates": "{count, plural, =0 {No dates in this range} one {One date} other {# dates}}",
-    "datesOf": "{count} of {total} dates will be booked"
+    "datesOf": "{count} of {total} dates will be booked",
+    "editBooking": "Edit",
+    "editOneDate": "Edit this date",
+    "editBookingTitle": "Edit booking · {room}",
+    "saveBooking": "Save",
+    "bookingUpdatedOk": "Booking updated.",
+    "seriesDiffers": "From {date} the series is in {periods}. Saving changes those dates too.",
+    "roomUnavailable": "This room is not available. Pick another one."
   },
   "recurrence": {
     "repeat": "Repeats weekly",
@@ -1138,12 +1149,15 @@
       "out_of_range": "The end date must be within the school year"
     },
     "deleteSeriesConfirm": "Cancel every occurrence in the series from today on? They will be removed from every view. Past occurrences stay as they are.",
-    "seriesDateLocked": "Editing the whole series changes times and details, not the date. To move one occurrence, choose \"Only this occurrence\"."
+    "seriesDateLocked": "Editing the whole series changes times and details, not the date. To move one occurrence, choose \"Only this occurrence\".",
+    "untilMonth": "A month",
+    "untilYearEnd": "End of year"
   },
   "roomAccessLoss": {
     "warning": "{staff, plural, one {One staff member will lose a room permission.} other {# staff members will lose a room permission.}} {bookings, plural, =0 {} one {One future room booking will be canceled.} other {# future room bookings will be canceled.}}",
     "confirm": "{bookings, plural, =0 {Yes, continue} one {Continue and cancel the booking} other {Continue and cancel the bookings}}",
-    "keep": "No, keep"
+    "keep": "No, keep",
+    "warningNamed": "{name} will lose a room permission. {bookings, plural, =0 {} one {One future room booking will be canceled.} other {# future room bookings will be canceled.}}"
   },
   "agents": {
     "title": "AI agent",

@@ -12,7 +12,7 @@ vi.mock("@/lib/auth/session", () => ({
 }));
 
 import { GET, POST } from "@/app/api/v1/rooms/bookings/route";
-import { DELETE } from "@/app/api/v1/rooms/bookings/[groupId]/route";
+import { DELETE, PATCH } from "@/app/api/v1/rooms/bookings/[groupId]/route";
 import { POST as BULK_CANCEL } from "@/app/api/v1/rooms/bookings/cancel/route";
 
 const fx = new RoomsFixture(testSchoolA);
@@ -107,6 +107,25 @@ describe.skipIf(skipIfNoTestDb)("room bookings", () => {
   it("404 for an archived room", async () => {
     await testDb!.update(rooms).set({ archivedAt: new Date() }).where(eq(rooms.id, roomId));
     expect((await book({ roomId, date: NEXT_TUESDAY, periods: [3] })).status).toBe(404);
+  });
+
+  it("changes one booking's periods and note, and leaves it alone when the new period is taken", async () => {
+    const created = async (periods: number[]) =>
+      ((await (await book({ roomId, date: NEXT_TUESDAY, periods })).json()) as { groupId: string }).groupId;
+    const groupId = await created([3]);
+    await created([5]);
+    const change = (body: Record<string, unknown>) =>
+      PATCH(jsonRequest(`/api/v1/rooms/bookings/${groupId}`, "PATCH", body), { params: Promise.resolve({ groupId }) });
+    const mine = async () => (await activeRows()).filter((r) => r.groupId === groupId);
+
+    expect((await change({ periods: [3, 4], note: "מבחן" })).status).toBe(204);
+    expect((await mine()).map((r) => [r.period, r.note]).sort()).toEqual([[3, "מבחן"], [4, "מבחן"]]);
+
+    expect(await errorOf(await change({ periods: [5] }))).toEqual({ status: 409, body: { error: "slot_taken" } });
+    expect((await mine()).map((r) => r.period).sort()).toEqual([3, 4]);
+
+    getStaffUserMock.mockResolvedValue(await fx.staff("viewer", ["rooms.book"]));
+    expect(await errorOf(await change({ periods: [6] }))).toEqual({ status: 403, body: { error: "not_yours" } });
   });
 
   it("only the owner or a room manager cancels; the period frees up", async () => {

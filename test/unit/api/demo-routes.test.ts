@@ -59,6 +59,15 @@ describe("POST /api/v1/demo", () => {
     expect(db.cleanup).toHaveBeenCalledWith(20);
   });
 
+  it("signs a teacher out of this browser only, so their AI agent stays connected", async () => {
+    const signOut = vi.fn();
+    supabaseMock.mockResolvedValue({ auth: { signOut } });
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://localhost:54321");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    await startDemo(post());
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
   it("refuses a cross-site POST before reserving anything", async () => {
     const res = await startDemo(post({ origin: "https://evil.example" }));
     expect(res.status).toBe(403);

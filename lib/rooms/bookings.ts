@@ -118,6 +118,50 @@ export async function bookRoom(user: SchoolUser, input: BookingInput): Promise<{
   }
 }
 
+/**
+ * Changes one booking's periods and note on its own date; in a series, only that date. The rows are replaced
+ * under the same group, stamped like a series edit so the date does not count as canceled on its own.
+ * Its owner, or a room manager; false when unknown or canceled.
+ */
+export async function updateBooking(
+  user: SchoolUser, groupId: string, change: Pick<BookingInput, "periods" | "note">, canManage: boolean,
+): Promise<boolean> {
+  const now = new Date();
+  const yearId = await getActiveAcademicYearId(user.schoolId);
+  if (!yearId) throw new RoomsError("no_active_year");
+  const active = and(eq(roomBookings.groupId, groupId), isNull(roomBookings.canceledAt));
+  try {
+    return await withSchool(user.schoolId, async (tx) => {
+      const [found] = await tx.select({ roomId: roomBookings.roomId }).from(roomBookings).where(active).limit(1);
+      if (!found || !(await lockRoom(tx, found.roomId))) return false;
+      // It may have been canceled or edited while this waited for the room.
+      const [booking] = await tx.select().from(roomBookings).where(active).limit(1);
+      if (!booking) return false;
+      const { roomId, date, staffUserId, seriesId } = booking;
+      if (!canManage && staffUserId !== user.id) throw new RoomsError("not_yours");
+      await assertCanBook(tx, user.schoolId, staffUserId);
+      if (date < jerusalemDateString(now)) throw new RoomsError("out_of_range");
+      const week = await readWeek(tx, user.schoolId, true);
+      if (!week) throw new RoomsError("no_week");
+      assertPeriods(week, date, change.periods, now);
+      await tx.update(roomBookings).set({ canceledAt: now, canceledBy: user.id }).where(active);
+      const input = { roomId, date, ...change };
+      await assertNoWeeklySlot(tx, input, yearId);
+      await assertNotBooked(tx, input);
+      const note = change.note?.trim() || null;
+      await tx.insert(roomBookings).values(
+        change.periods.map((period) => ({
+          schoolId: user.schoolId, roomId, groupId, date, period, staffUserId, note, seriesId, createdAt: now,
+        })),
+      );
+      return true;
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) throw new RoomsError("slot_taken");
+    throw e;
+  }
+}
+
 /** Cancels a booking group. Only its owner, or a room manager, may; false when unknown or already canceled. */
 export function cancelBooking(user: SchoolUser, groupId: string, canManage: boolean): Promise<boolean> {
   return withSchool(user.schoolId, async (tx) => {

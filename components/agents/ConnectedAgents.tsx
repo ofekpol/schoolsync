@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { OAuthGrant } from "@supabase/supabase-js";
-import { formatShortCalendarDate, jerusalemDateString } from "@/lib/datetime";
+import { formatShortCalendarDate, jerusalemDateString, jerusalemTimeString } from "@/lib/datetime";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 /** The AI agents connected to the signed-in account, each with a disconnect button. */
@@ -14,20 +14,27 @@ export function ConnectedAgents() {
   const [grants, setGrants] = useState<OAuthGrant[] | null>(null);
   const [error, setError] = useState<"errorList" | "errorDisconnect" | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const latestLoad = useRef(0);
 
   useEffect(() => {
-    let current = true;
-    createSupabaseBrowserClient()
-      .auth.oauth.listGrants()
-      .then(({ data }) => {
-        if (!current) return;
-        if (data) setGrants(data);
-        else setError("errorList");
-      })
-      .catch(() => current && setError("errorList"));
-    return () => {
-      current = false;
-    };
+    function load() {
+      const id = ++latestLoad.current;
+      createSupabaseBrowserClient()
+        .auth.oauth.listGrants()
+        .catch(() => ({ data: null }))
+        .then(({ data }) => {
+          if (id !== latestLoad.current) return;
+          if (data) setGrants(data);
+          setError(data ? null : "errorList");
+        });
+    }
+    // Approving an agent happens in another tab, so the list is read again on return.
+    function onVisible() {
+      if (document.visibilityState === "visible") load();
+    }
+    load();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
   async function disconnect(clientId: string) {
@@ -37,8 +44,9 @@ export function ConnectedAgents() {
       .auth.oauth.revokeGrant({ clientId })
       .catch((reason: unknown) => ({ error: reason }));
     setBusyId(null);
-    if (failed) setError("errorDisconnect");
-    else setGrants((list) => list?.filter((grant) => grant.client.id !== clientId) ?? null);
+    if (failed) return setError("errorDisconnect");
+    latestLoad.current++; // A refresh still on its way would bring the agent back.
+    setGrants((list) => list?.filter((grant) => grant.client.id !== clientId) ?? null);
   }
 
   return (
@@ -53,7 +61,10 @@ export function ConnectedAgents() {
               <div className="min-w-0">
                 <p className="font-semibold break-words">{client.name}</p>
                 <p className="text-sm text-[var(--sg-ink-mute)]">
-                  {t("connectedOn", { date: formatShortCalendarDate(jerusalemDateString(new Date(granted_at)), locale, false) })}
+                  {t("connectedOn", {
+                    date: formatShortCalendarDate(jerusalemDateString(new Date(granted_at)), locale, false),
+                    time: jerusalemTimeString(new Date(granted_at)),
+                  })}
                 </p>
               </div>
               <button type="button" disabled={busyId !== null} onClick={() => void disconnect(client.id)}

@@ -47,6 +47,14 @@ export function GroupEditor({ group: { days, periods }, daysLabel, onToggleDay, 
   return (
     <div className="space-y-4">
       <DayChips days={days} label={daysLabel} onToggle={onToggleDay} />
+      <div aria-hidden="true" className="flex w-fit items-center gap-1 text-xs text-neutral-600">
+        <span className="w-8" />
+        <span dir="ltr" className="flex items-center gap-0.5 *:w-16 *:text-center">
+          <span>{t("manage.start")}</span>
+          <span className="!w-2" />
+          <span>{t("manage.end")}</span>
+        </span>
+      </div>
       <ol className="w-fit space-y-1">
         {periods.map((p, index) => {
           const bad = badPeriod(periods, index);

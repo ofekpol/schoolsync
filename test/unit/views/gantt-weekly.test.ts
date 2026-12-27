@@ -305,6 +305,30 @@ describe("buildWeeklyModel: day columns follow Jerusalem calendar days", () => {
     expect(bar.dayEnd).toBe(3);
   });
 
+  it("keeps a 90-minute event inside its own day column at every hour, Saturday night included", () => {
+    const column = 100 / 7;
+    const escaped: string[] = [];
+    for (let halfHour = 0; halfHour < 7 * 48; halfHour++) {
+      const startAt = new Date(jlmMidnight(15).getTime() + halfHour * 30 * 60_000);
+      const event = makeEvent({ allDay: false, startAt, endAt: new Date(startAt.getTime() + 90 * 60_000) });
+      const bar = buildWeeklyModel(WEEK_START, [event], [9], TODAY).rows[0].bars[0];
+      const day = Math.floor(halfHour / 48);
+      const startsInDay = bar.startPct > day * column - 0.001 && bar.startPct < (day + 1) * column - 0.001;
+      if (!startsInDay || bar.startPct + bar.widthPct > (bar.dayEnd + 1) * column + 0.001) escaped.push(startAt.toISOString());
+    }
+    expect(escaped).toEqual([]);
+  });
+
+  it("ends a 19:00–20:30 meeting at the edge of its own day", () => {
+    const event = makeEvent({
+      allDay: false,
+      startAt: new Date("2026-11-17T19:00:00+02:00"),
+      endAt: new Date("2026-11-17T20:30:00+02:00"),
+    });
+    const bar = buildWeeklyModel(WEEK_START, [event], [9], TODAY).rows[0].bars[0];
+    expect(bar.startPct + bar.widthPct).toBeCloseTo((3 / 7) * 100, 5);
+  });
+
   it("multi-day all-day event Tue–Thu spans exactly days 2..4", () => {
     const event = makeEvent({
       startAt: new Date("2026-10-20T00:00:00+03:00"),
@@ -340,6 +364,17 @@ describe("buildWeeklyModel: lane assignment for collision avoidance", () => {
     const bars = model.rows[0].bars;
     expect(bars).toHaveLength(2);
     expect(bars[0].lane).not.toBe(bars[1].lane);
+  });
+
+  it("bars drawn over each other on the same day get different lanes, even when their hours do not overlap", () => {
+    const at = (id: string, hour: number) => makeEvent({
+      id,
+      allDay: false,
+      startAt: new Date(`2026-11-17T${hour}:00:00+02:00`),
+      endAt: new Date(`2026-11-17T${hour + 1}:00:00+02:00`),
+    });
+    const bars = buildWeeklyModel(WEEK_START, [at("noon", 12), at("evening", 19)], [9], TODAY).rows[0].bars;
+    expect(new Set(bars.map((bar) => bar.lane)).size).toBe(2);
   });
 
   it("two non-overlapping events on different days share lane 0", () => {

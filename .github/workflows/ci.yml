@@ -130,13 +130,13 @@ jobs:
           DEMO_SESSION_SECRET: ci-only-demo-session-secret-not-used-anywhere-else
           PLAYWRIGHT_WEB_COMMAND: pnpm start
 
-      - name: "E2E: agent draft link (Playwright)"
+      - name: "E2E: agent draft link and month printing (Playwright)"
         # Real login needs Supabase Auth, so a local stub stands in for it (test/e2e/support/auth-stub.mjs).
         run: |
           node test/e2e/support/auth-stub.mjs &
           curl --silent --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:54999/health
           pnpm seed
-          pnpm playwright test/e2e/agent-draft.spec.ts
+          pnpm playwright test/e2e/agent-draft.spec.ts test/e2e/print-month.spec.ts
         env:
           CI: "true"
           ADMIN_E2E: "1"

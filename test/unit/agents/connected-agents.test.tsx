@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,6 +21,9 @@ function show() {
   );
 }
 
+/** jsdom always reports the page as visible, so the event alone is a return to it. */
+const returnToPage = () => fireEvent(document, new Event("visibilitychange"));
+
 afterEach(cleanup);
 beforeEach(() => {
   oauth.listGrants.mockReset().mockResolvedValue({ data: [grant("c1", "Claude"), grant("c2", "Muse")], error: null });
@@ -28,10 +31,39 @@ beforeEach(() => {
 });
 
 describe("ConnectedAgents", () => {
-  it("lists each agent with the day it was connected", async () => {
+  it("lists each agent with the day and Israel time it was connected", async () => {
     show();
     expect(await screen.findByText("Claude")).toBeInTheDocument();
-    expect(screen.getAllByText(/25 בדצמבר/)).toHaveLength(2);
+    expect(screen.getAllByText(/25 בדצמבר.*14:00/)).toHaveLength(2);
+  });
+
+  it("shows an agent approved in another tab when the teacher returns to the page", async () => {
+    oauth.listGrants.mockResolvedValueOnce({ data: [], error: null });
+    show();
+    expect(await screen.findByText(messages.agents.none)).toBeInTheDocument();
+    returnToPage();
+    expect(await screen.findByText("Muse")).toBeInTheDocument();
+  });
+
+  it("clears a failed load once a later one succeeds", async () => {
+    oauth.listGrants.mockResolvedValueOnce({ data: null, error: { message: "network" } });
+    show();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    returnToPage();
+    expect(await screen.findByText("Muse")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not bring back a disconnected agent when an older refresh answers late", async () => {
+    show();
+    await screen.findByText("Claude");
+    let answerLate: (value: unknown) => void = () => {};
+    oauth.listGrants.mockReturnValueOnce(new Promise((resolve) => { answerLate = resolve; }));
+    returnToPage();
+    await userEvent.click(screen.getByRole("button", { name: "ניתוק Claude" }));
+    await waitFor(() => expect(screen.queryByText("Claude")).toBeNull());
+    await act(async () => answerLate({ data: [grant("c1", "Claude"), grant("c2", "Muse")], error: null }));
+    expect(screen.queryByText("Claude")).toBeNull();
   });
 
   it("disconnects only the chosen agent", async () => {

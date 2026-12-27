@@ -20,7 +20,7 @@ Staff editors create events in a single-page event form (`components/wizard/Wiza
 - `next-intl` (Hebrew + English, `he` default)
 - Hand-written RFC 5545 iCal serializer (`lib/ical/serializer.ts`)
 - Fonts self-hosted in `app/fonts/` via `next/font/local` (never `next/font/google`: builds must not fetch fonts)
-- Groq via `ai` SDK (staff AI chat + smart adder; hidden when `GROQ_API_KEY` is unset)
+- Groq via `ai` SDK (staff AI chat; hidden when `GROQ_API_KEY` is unset)
 - Zod (all API boundary validation)
 - Vitest (unit + integration) + Playwright (e2e)
 
@@ -65,7 +65,7 @@ lib/
   events/                    — Domain logic: approval (state machine), crud, queries, revisions
   permissions/               — getPermissions/hasPermission: powers from admin-assigned profile labels
   rooms/                     — Rooms service: guard, week, rooms, weekly slots, bookings, day view (day.ts is client-safe)
-  ai/                        — chat/ (staff chat tools), adder/ (smart adder: parse + conflict check), model.ts, quota.ts
+  ai/                        — chat/ (staff chat tools), adder/ (event checks for AI agents: completeness + conflicts), model.ts, quota.ts
   mcp/                       — AI agent access: token check, tools, event checks, draft saving
   ical/                      — VEVENT serializer + subscriptions
   views/                     — Event → weekly Gantt / calendar / agenda projections; public-viewer data + polling hook

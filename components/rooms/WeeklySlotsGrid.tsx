@@ -29,11 +29,16 @@ export function WeeklySlotsGrid({ week, rooms, staff, initial }: Props) {
   const [pickedDay, setPickedDay] = useState(initial?.day ?? week?.days[0]?.day);
   const [error, setError] = useState<string | null>(null);
   const editorRef = useRef<HTMLDivElement>(null);
+  const currentRoom = useRef(roomId);
+  currentRoom.current = roomId;
   const ready = slots.loadedFor === roomId;
 
   const load = useCallback(async () => {
     if (!roomId) return;
+    setError(null);
     const result = await roomsFetch<{ slots: WeeklySlot[] }>(`/api/v1/rooms/${roomId}/slots`, "GET");
+    // Another room was picked meanwhile.
+    if (currentRoom.current !== roomId) return;
     if (result.ok) setSlots({ loadedFor: roomId, list: result.data.slots });
     else setError(t(`errors.${result.error}`));
   }, [roomId, t]);
@@ -55,6 +60,11 @@ export function WeeklySlotsGrid({ week, rooms, staff, initial }: Props) {
   if (!week) return <p className="text-sm text-neutral-500">{t("manage.needWeek")}</p>;
   if (rooms.length === 0) return <p className="text-sm text-neutral-500">{t("manage.needRoom")}</p>;
 
+  const cellId = (day: number, period: number) => `slot-${day}-${period}`;
+  function closeEditor() {
+    if (cell) document.getElementById(cellId(cell.day, cell.period))?.focus();
+    setCell(null);
+  }
   const maxPeriods = Math.max(...week.days.map((d) => d.periods.length));
   const slotAt = (day: number, period: number) =>
     ready ? slots.list.find((s) => s.day === day && s.period === period) : undefined;
@@ -76,7 +86,7 @@ export function WeeklySlotsGrid({ week, rooms, staff, initial }: Props) {
           {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </label>
-      <div role="group" aria-label={t("manage.pickDay")} className="flex flex-wrap gap-1 md:hidden">
+      <div role="group" aria-label={t("manage.pickDay")} className="grid grid-cols-3 gap-1 md:hidden">
         {week.days.map((d) => (
           <button key={d.day} type="button" aria-pressed={d.day === shownDay.day}
             onClick={() => { setPickedDay(d.day); setCell(null); }}
@@ -93,7 +103,7 @@ export function WeeklySlotsGrid({ week, rooms, staff, initial }: Props) {
             <thead className="max-md:sr-only">
               <tr>
                 <td />
-                {week.days.map((d) => <th key={d.day} scope="col" className={cn("min-w-24 px-1 text-start text-xs font-semibold text-neutral-600", d !== shownDay && "max-md:hidden")}>{dayName(d.day)}</th>)}
+                {week.days.map((d) => <th key={d.day} scope="col" className={cn("min-w-20 px-1 xl:min-w-24 text-start text-xs font-semibold text-neutral-600", d !== shownDay && "max-md:hidden")}>{dayName(d.day)}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -109,13 +119,14 @@ export function WeeklySlotsGrid({ week, rooms, staff, initial }: Props) {
                       <td key={d.day} className={cn(d !== shownDay && "max-md:hidden")}>
                         <button
                           type="button"
+                          id={cellId(d.day, period)}
                           disabled={!ready}
                           aria-pressed={selected}
                           aria-label={slot ? slotLabel(slot, name) : t("manage.cellEmpty", { day: name, number: period })}
                           onClick={() => setCell({ day: d.day, period })}
                           className={cn(
                             "flex min-h-11 w-full flex-col items-start rounded-md border px-2 py-1 text-start text-xs",
-                            slot ? "border-neutral-300 bg-neutral-100 font-medium hover:bg-neutral-200" : "border-dashed border-neutral-300 text-neutral-400 hover:border-blue-400 hover:text-blue-700",
+                            slot ? "border-neutral-400 bg-neutral-100 font-medium hover:bg-neutral-200" : "border-dashed border-neutral-400 text-neutral-600 hover:border-blue-500 hover:text-blue-700",
                             selected && "ring-2 ring-blue-600",
                           )}
                         >
@@ -134,7 +145,7 @@ export function WeeklySlotsGrid({ week, rooms, staff, initial }: Props) {
           </table>
         </div>
         {cell && ready && (
-          <div ref={editorRef} className="w-full lg:sticky lg:top-4 lg:w-80 lg:shrink-0">
+          <div ref={editorRef} className="w-full lg:sticky lg:top-4 lg:w-72 lg:shrink-0 xl:w-80">
             <SlotEditor
               key={`${roomId}-${cell.day}-${cell.period}`}
               roomId={roomId}
@@ -145,12 +156,17 @@ export function WeeklySlotsGrid({ week, rooms, staff, initial }: Props) {
               slot={slotAt(cell.day, cell.period)}
               staff={staff}
               onChanged={() => void load()}
-              onClose={() => setCell(null)}
+              onClose={closeEditor}
             />
           </div>
         )}
       </div>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}{" "}
+          <button type="button" onClick={() => void load()} className="min-h-8 font-semibold underline underline-offset-2">{t("board.retry")}</button>
+        </p>
+      )}
     </div>
   );
 }

@@ -110,6 +110,32 @@ describe("RoomDayBooking", () => {
     // What is edited is the opened date, and the repeat itself stays on.
     expect(fetchMock.mock.calls[0][0]).toBe(`/api/v1/rooms/series/${SERIES}?date=${DATE}`);
     expect(screen.getByRole("checkbox", { name: "repeat" })).toBeDisabled();
-    expect(onEditing).toHaveBeenLastCalledWith({ owner: null });
+    expect(onEditing).toHaveBeenLastCalledWith({ kind: "series", owner: null, oneDate: false });
+  });
+
+  it("changes one booking: saving waits for a change, then patches that booking only", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    const onBooked = vi.fn();
+    renderForm([{ ...inSeries, seriesId: undefined }, free(2)], onBooked);
+    fireEvent.click(screen.getByRole("button", { name: "editBooking" }));
+    expect(onEditing).toHaveBeenCalledWith({ kind: "booking", owner: null, oneDate: false });
+    expect(screen.getByRole("button", { name: "saveBooking" })).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "מבחן" } });
+    fireEvent.click(screen.getByRole("button", { name: "saveBooking" }));
+    await waitFor(() => expect(onBooked).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0];
+    expect([url, init.method]).toEqual([`/api/v1/rooms/bookings/${GROUP}`, "PATCH"]);
+    expect(JSON.parse(init.body)).toEqual({ periods: [1], note: "מבחן" });
+  });
+
+  it("warns that saving a series from a date with its own note writes that note on the later ones", async () => {
+    fetchMock.mockResolvedValue(json({
+      id: SERIES, roomId: ROOM, startDate: DATE, periods: [1], note: "מבחן", days: [3], intervalWeeks: 1,
+      until: "2027-01-20", canceledDates: [], later: { date: "2026-12-30", periods: [1], note: null },
+    }));
+    renderForm([inSeries, free(2)]);
+    fireEvent.click(screen.getByRole("button", { name: "editSeries" }));
+    expect(await screen.findByText("seriesNoteDiffers")).toBeInTheDocument();
+    expect(screen.queryByText("seriesDiffers")).toBeNull();
   });
 });

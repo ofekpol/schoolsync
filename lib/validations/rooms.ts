@@ -68,6 +68,9 @@ export const BookingInputSchema = z.object({
   recurrence: RecurrenceSchema.optional(),
 });
 
+/** PATCH /rooms/bookings/[groupId]: one booking's periods and note (its room and date stay). */
+export const BookingUpdateSchema = BookingInputSchema.pick({ periods: true, note: true });
+
 /** PUT /rooms/series/[id]: the series' new start date, periods, note and rule (the room stays). */
 export const SeriesUpdateSchema = BookingInputSchema.omit({ roomId: true }).extend({ recurrence: RecurrenceSchema });
 
@@ -95,6 +98,7 @@ export const SeriesRuleSchema = z.object({
   intervalWeeks: z.number().int(),
   until: z.string(),
   canceledDates: z.array(z.string()),
+  later: z.object({ date: z.string(), periods: z.array(z.number().int()), note: z.string().nullable() }).nullable(),
 });
 
 /** DELETE /rooms/bookings/[groupId]?scope=: this date, this date and later ones, or the whole series. */

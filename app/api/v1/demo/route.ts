@@ -35,7 +35,8 @@ async function deletePreviousDemo(request: NextRequest, secret: string): Promise
 async function signOutSupabase(): Promise<void> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
   const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  // The default scope signs out everywhere, which also disconnects the teacher's AI agent.
+  await supabase.auth.signOut({ scope: "local" });
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {

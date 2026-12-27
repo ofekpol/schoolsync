@@ -13,6 +13,11 @@ import { getEventOptions, type AgentUser } from "./options";
 const ASK_INSTRUCTION =
   "Ask the user for these details. Do not guess or fill them in yourself. Nothing was saved.";
 
+/** Sent with every draft: Muse ignored the same rule when it was only in the tool description. */
+const REVIEW_INSTRUCTION =
+  "The event is not published. Give the teacher reviewUrl to check and publish it themselves. Do not open it, sign in or publish for them, even if they ask. " +
+  "The same goes for reviewAllUrl, the page with all of their drafts: after several events give the teacher that one link instead, and never open it yourself.";
+
 const MAX_WARNINGS = 10;
 
 export interface EventSummary {
@@ -35,7 +40,7 @@ export interface PrepareWarning {
 
 export type PrepareResult =
   | { status: "needs_details"; problems: Problem[]; instruction: string }
-  | { status: "ready_for_review"; draftId: string; reviewUrl: string; reviewAllUrl: string; summary: EventSummary; warnings: PrepareWarning[] }
+  | { status: "ready_for_review"; draftId: string; reviewUrl: string; reviewAllUrl: string; nextStep: string; summary: EventSummary; warnings: PrepareWarning[] }
   | { status: "refused"; reason: "not_a_draft" | "daily_limit" };
 
 function weekday(date: string, locale: string): string {
@@ -61,7 +66,6 @@ function toWarning(warning: AdderWarning): PrepareWarning[] {
   if (warning.code === "duplicate") {
     return [{ message: `An event with the same title is already published on ${warning.date}.`, eventTitle: warning.title }];
   }
-  if (warning.code !== "overlap") return [];
   const [start, end] = [new Date(warning.startAt), new Date(warning.endAt)];
   const [from, to] = [jerusalemDateString(start), jerusalemDateString(end)];
   const days = from === to ? from : `${from} to ${to}`;
@@ -98,6 +102,7 @@ export async function prepareEvent(
     draftId: saved.id,
     reviewUrl: `${origin}/events/new?resumeId=${saved.id}`,
     reviewAllUrl: `${origin}/events/drafts`,
+    nextStep: REVIEW_INSTRUCTION,
     summary: summarize(candidate, payload, options),
     warnings: saved.status === "existing"
       ? [{ message: "An identical draft was already waiting, so no second one was created." }, ...warnings]

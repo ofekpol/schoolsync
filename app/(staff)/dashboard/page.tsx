@@ -20,8 +20,6 @@ import { DashboardCalendar } from "@/components/dashboard/DashboardCalendar";
 import { TOOLBAR_BUTTON_CLASS } from "@/components/dashboard/toolbar-styles";
 import { CalendarImportButton } from "@/components/admin/CalendarImportButton";
 import { importTemplateCsv } from "@/lib/import/calendar-import";
-import { SmartAdderButton } from "@/components/ai/SmartAdderButton";
-import { isAiEnabled } from "@/lib/ai/model";
 import { SCHOOL_GRADES } from "@/lib/grades";
 import { seriesCreatedBy } from "@/lib/events/series";
 
@@ -121,11 +119,6 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           gradeColors={gradeColors}
           canCreateEvents={user.role !== "viewer"}
           initialEventId={typeof sp.event === "string" ? sp.event : undefined}
-          createActions={
-            isAiEnabled() && !isDemoUser(user) ? (
-              <SmartAdderButton eventTypes={eventTypeList} allowedGrades={allowedGrades} />
-            ) : undefined
-          }
           exportActions={
             <>
               {user.role !== "viewer" && draftCount > 0 && (

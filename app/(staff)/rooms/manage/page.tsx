@@ -55,12 +55,12 @@ export default async function RoomsManagePage({ searchParams }: { searchParams: 
     {
       id: "rooms",
       label: t("manage.roomsTitle"),
-      panel: <div className={`${card} max-w-xl`}><RoomsList rooms={rooms} archived={archivedRooms} /></div>,
+      panel: <div className={`${card} mx-auto max-w-2xl`}><RoomsList rooms={rooms} archived={archivedRooms} /></div>,
     },
     {
       id: "hours",
       label: t("manage.hoursTab"),
-      panel: <div className={card}><WeekEditor initial={week ?? DEFAULT_WEEK} isNew={!week} /></div>,
+      panel: <div className={`${card} mx-auto max-w-2xl`}><WeekEditor initial={week ?? DEFAULT_WEEK} isNew={!week} /></div>,
     },
   ];
   const missing = !week ? "hours" : rooms.length === 0 ? "rooms" : undefined;

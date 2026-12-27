@@ -348,6 +348,7 @@ export function StaffTable({
             categories={categories}
             selected={labels[labelsRow.id] ?? []}
             submitUrl={`/api/v1/admin/staff/${labelsRow.id}/labels`}
+            staffName={labelsRow.fullName}
             onCancel={() => setLabelsEditingId(null)}
             onSaved={() => {
               setLabelsEditingId(null);

@@ -132,6 +132,38 @@ describe("GanttWeekly toolbar", () => {
     expect(onDayClick.mock.calls).toEqual([["2026-09-01"], ["2026-09-01"]]);
   });
 
+  it("draws a bar exactly as wide as the model says, so it cannot spill into the next day", () => {
+    const weekStart = new Date(Date.UTC(2026, 7, 30));
+    const evening = {
+      id: "evening", title: "Parents evening", startAt: new Date("2026-09-01T19:00:00+03:00"), endAt: new Date("2026-09-01T20:30:00+03:00"),
+      allDay: false, description: null, location: null, eventTypeKey: "trip", eventTypeLabelHe: "trip", eventTypeColor: "#000", eventTypeGlyph: "T", grades: [7],
+    };
+    const model = buildWeeklyModel(weekStart, [evening], [7], weekStart);
+    const { container } = render(<GanttWeekly model={model} events={[]} navigationMode="local" />);
+
+    const bar = container.querySelector<HTMLElement>("button[data-color-kind]")!;
+    expect(bar.style.width).toBe(`${model.rows[0].bars[0].widthPct}%`);
+    expect(bar.style.minWidth).toBe("");
+  });
+
+  it("grows a grade's row and its label together when five events stack, so none covers the next grade", () => {
+    const weekStart = new Date(Date.UTC(2026, 7, 30));
+    const events = [1, 2, 3, 4, 5].map((n) => ({
+      id: `e${n}`, title: `Event ${n}`, startAt: new Date("2026-09-01T19:00:00+03:00"), endAt: new Date("2026-09-01T20:30:00+03:00"),
+      allDay: false, description: null, location: null, eventTypeKey: "trip", eventTypeLabelHe: "trip", eventTypeColor: "#000", eventTypeGlyph: "T", grades: [7],
+    }));
+    const { container } = render(
+      <GanttWeekly model={buildWeeklyModel(weekStart, events, [7, 8], weekStart)} events={[]} navigationMode="local" />,
+    );
+
+    const bars = [...container.querySelectorAll<HTMLElement>("button[data-color-kind]")];
+    const lowest = Math.max(...bars.map((bar) => parseFloat(bar.style.top) + parseFloat(bar.style.height)));
+    const row = bars[0]!.parentElement!.parentElement!;
+    expect(bars).toHaveLength(5);
+    expect(parseFloat(row.style.height)).toBeGreaterThan(lowest);
+    expect(container.querySelector<HTMLElement>("[data-grade-labels]")!.style.gridTemplateRows).toBe(`${row.style.height} 116px`);
+  });
+
   it("centers the weekly date label between previous and next week buttons", () => {
     const model = buildWeeklyModel(
       new Date(Date.UTC(2026, 6, 7)),

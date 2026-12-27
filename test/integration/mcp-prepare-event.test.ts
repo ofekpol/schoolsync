@@ -72,6 +72,8 @@ describe.skipIf(skipIfNoTestDb)("prepareEvent", () => {
     expect(await gradesOf(row.id)).toEqual([8, 9]);
     expect(result.reviewUrl).toBe(`${ORIGIN}/events/new?resumeId=${row.id}`);
     expect(result.reviewAllUrl).toBe(`${ORIGIN}/events/drafts`);
+    expect(result.nextStep).toMatch(/not published.*do not open it, sign in or publish/i);
+    expect(result.nextStep).toMatch(/reviewAllUrl.*never open it/i);
     expect(result.summary).toMatchObject({
       startDate: "2032-03-10",
       weekday: { he: "יום רביעי", en: "Wednesday" },

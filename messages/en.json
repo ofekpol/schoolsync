@@ -315,7 +315,7 @@
     },
     "categories": {
       "title": "Profile categories",
-      "description": "For example subject, grade or role. Staff pick theirs on their profile.",
+      "description": "For example subject, grade or role. Staff pick on their profile, except what only admins assign.",
       "demoNote": "In the demo you can view categories but not change them.",
       "listLabel": "Category list",
       "empty": "No categories yet. Until there is one, no staff member is asked to fill in a profile.",
@@ -370,7 +370,9 @@
       "errorRestoreDuplicate": "An active category already uses this name. Rename it, then try to restore again.",
       "flipOffTitle": "Let staff pick {name} themselves?",
       "archived": "{name} was archived.",
-      "restored": "{name} was restored."
+      "restored": "{name} was restored.",
+      "saved": "{name} was saved.",
+      "errorNameRequired": "Enter a category name."
     }
   },
   "invite": {
@@ -673,64 +675,6 @@
       "responsiblePlaceholder": "Responsible person, if needed"
     }
   },
-  "aiAdder": {
-    "open": "Smart add",
-    "title": "Smart event adder",
-    "close": "Close",
-    "inputLabel": "Paste or type the events",
-    "inputPlaceholder": "e.g. Grade 8 annual trip on 12/11/26 from 8:00 to 16:00",
-    "charCount": "{count}/{max} characters",
-    "detect": "Detect events",
-    "detecting": "Detecting…",
-    "found": "Found {count} events. Check them, edit if needed, and tick the ones to publish:",
-    "publish": "Publish {count} events",
-    "backToText": "Back to text",
-    "include": "Include '{title}' when publishing",
-    "edit": "Edit",
-    "save": "Save",
-    "cancelEdit": "Discard changes",
-    "untitled": "(untitled)",
-    "noDate": "No date",
-    "noTime": "No times",
-    "dateHint": "{date} – year missing",
-    "openExisting": "Open in calendar",
-    "fields": {
-      "title": "Title",
-      "type": "Event type",
-      "chooseType": "Choose a type",
-      "date": "Date",
-      "endDate": "End date",
-      "startTime": "Start time",
-      "endTime": "End time",
-      "allDay": "All day",
-      "multiDay": "Several days",
-      "grades": "Grades",
-      "location": "Location",
-      "description": "Description",
-      "optional": "(optional)"
-    },
-    "warnings": {
-      "missing_title": "The event has no title",
-      "missing_date": "No date given – choose a date",
-      "invalid_date": "The detected date is not valid – choose a date",
-      "missing_year": "No year given – complete the date",
-      "missing_grades": "No grades given – choose grades",
-      "missing_time": "No times given – choose times or 'All day'",
-      "uncertain_type": "Unclear event type – choose a type",
-      "recurring": "Looks like a repeating event – add each occurrence separately",
-      "grade_out_of_scope": "You don't have permission for grades {grades} – they will be removed unless fixed",
-      "duplicate": "'{title}' already exists on {date} – you can edit it from the calendar",
-      "overlap": "Overlaps '{title}' ({grades}, {time})"
-    },
-    "errors": {
-      "no_events": "No events found in the text",
-      "quota_exceeded": "You reached the daily limit ({limit} requests). Try again tomorrow",
-      "ai_unavailable": "The AI service is unavailable right now. Try again in a moment",
-      "ai_disabled": "The AI service is not configured",
-      "invalid_input": "Enter text of up to 3000 characters",
-      "publish_failed": "Publishing failed – check the details and try again"
-    }
-  },
   "aiChat": {
     "open": "Open calendar assistant",
     "close": "Close",
@@ -1031,7 +975,7 @@
       "undoConfirm": "Bring back the fixed use on {date}?",
       "undoYes": "Yes, bring back",
       "undone": "Freeing undone.",
-      "weekInvalidAt": "{day}, period {number}: each period must end after it starts, and start after the previous one ends.",
+      "weekInvalidAt": "Period {number} ({days}): the times don’t fit. Check its start, end and the period before it.",
       "schoolDays": "School days",
       "exceptionDays": "Days with these hours",
       "chooseDays": "Choose days",
@@ -1053,7 +997,9 @@
       "nameRequired": "Enter a room name.",
       "leaveTitle": "Leave without saving?",
       "leaveYes": "Leave without saving",
-      "leaveNo": "Stay here"
+      "leaveNo": "Stay here",
+      "changesUndone": "Changes undone.",
+      "chooseOtherDays": "Choose at least one day for the other hours."
     },
     "over": "Ended",
     "releasedTag": "Freed once",
@@ -1062,8 +1008,8 @@
     "keep": "No",
     "cancel": "Cancel",
     "cancelYes": "Yes, cancel",
-    "cancelQuestionMine": "Cancel your booking of {room}, {periods}?",
-    "cancelQuestionOther": "Cancel {name}'s booking, {periods}?",
+    "cancelQuestionMine": "Cancel your booking of {room}, {date}, {periods}?",
+    "cancelQuestionOther": "Cancel {name}’s booking, {date}, {periods}?",
     "cancelMineRange": "Cancel my booking ({periods})",
     "periodRange": "{count, plural, one {period {first}} other {periods ⁦{first}–{last}⁩}}",
     "summary": "{room} · {date} · {periods} ({times})",
@@ -1148,7 +1094,7 @@
       "one": "Only this date",
       "following": "From here on",
       "series": "The whole series",
-      "followingOk": "The bookings from this date on were canceled.",
+      "followingOk": "Bookings from this date on were canceled.",
       "seriesOk": "The series was canceled."
     },
     "repeats": "{days}, every {weeks}, until {until}",
@@ -1156,7 +1102,17 @@
     "editSeriesTitle": "Edit series · {room}",
     "cancelWhat": "What should be canceled?",
     "dates": "{count, plural, =0 {No dates in this range} one {One date} other {# dates}}",
-    "datesOf": "{count} of {total} dates will be booked"
+    "datesOf": "{count} of {total} dates will be booked",
+    "editBooking": "Edit",
+    "editOneDate": "Edit this date",
+    "editBookingTitle": "Edit booking · {room}",
+    "saveBooking": "Save",
+    "bookingUpdatedOk": "Booking updated.",
+    "seriesDiffers": "From {date} the series is in {periods}. Saving changes those dates too.",
+    "roomUnavailable": "This room is not available. Pick another one.",
+    "seriesNoteDiffers": "From {date} the series has another note. Saving writes “{note}” on all of them.",
+    "onlyThisDate": "Only this date changes",
+    "seriesNoteCleared": "From {date} the series has another note. Saving removes it from all of them."
   },
   "recurrence": {
     "repeat": "Repeats weekly",
@@ -1175,12 +1131,15 @@
       "out_of_range": "The end date must be within the school year"
     },
     "deleteSeriesConfirm": "Cancel every occurrence in the series from today on? They will be removed from every view. Past occurrences stay as they are.",
-    "seriesDateLocked": "Editing the whole series changes times and details, not the date. To move one occurrence, choose \"Only this occurrence\"."
+    "seriesDateLocked": "Editing the whole series changes times and details, not the date. To move one occurrence, choose \"Only this occurrence\".",
+    "untilMonth": "A month",
+    "untilYearEnd": "End of year"
   },
   "roomAccessLoss": {
     "warning": "{staff, plural, one {One staff member will lose a room permission.} other {# staff members will lose a room permission.}} {bookings, plural, =0 {} one {One future room booking will be canceled.} other {# future room bookings will be canceled.}}",
     "confirm": "{bookings, plural, =0 {Yes, continue} one {Continue and cancel the booking} other {Continue and cancel the bookings}}",
-    "keep": "No, keep"
+    "keep": "No, keep",
+    "warningNamed": "{name} will lose a room permission. {bookings, plural, =0 {} one {One future room booking will be canceled.} other {# future room bookings will be canceled.}}"
   },
   "agents": {
     "title": "AI agent",
@@ -1197,7 +1156,7 @@
     "copyFailed": "Copying was blocked. The text is selected, so you can copy it yourself.",
     "connected": "Connected agents",
     "none": "No connected agents",
-    "connectedOn": "Connected {date}",
+    "connectedOn": "Connected {date} at {time}",
     "disconnect": "Disconnect",
     "disconnectNamed": "Disconnect {name}",
     "errorList": "We couldn't load your connected agents. Refresh the page.",

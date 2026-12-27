@@ -39,6 +39,8 @@ export interface SeriesRule {
   until: string;
   /** Dates canceled on their own: an edit of the series does not book them again. */
   canceledDates: string[];
+  /** The first later date booked in other periods, or with another note, than the asked one: saving from here moves it too. */
+  later: { date: string; periods: number[]; note: string | null } | null;
 }
 
 /** What a cancel from one of a series' dates applies to beside that date itself. */
@@ -312,15 +314,23 @@ export async function getSeries(user: SchoolUser, seriesId: string, date?: strin
       .where(and(eq(roomBookingSeries.id, seriesId), isNull(roomBookingSeries.canceledAt)));
     if (!series) return null;
     const { id, roomId, startDate, days, intervalWeeks, until } = series;
-    const onDate = date
-      ? await tx
-          .select({ period: roomBookings.period, note: roomBookings.note })
-          .from(roomBookings)
-          .where(and(eq(roomBookings.seriesId, id), eq(roomBookings.date, date), isNull(roomBookings.canceledAt)))
-          .orderBy(asc(roomBookings.period))
-      : [];
-    const periods = onDate.length > 0 ? onDate.map((row) => row.period) : series.periods;
-    const note = onDate.length > 0 ? onDate[0].note : series.note;
-    return { id, roomId, startDate, periods, note, days, intervalWeeks, until, canceledDates: await canceledDates(tx, id, until) };
+    const byDate = new Map<string, { periods: number[]; note: string | null }>();
+    if (date) {
+      const rows = await tx
+        .select({ date: roomBookings.date, period: roomBookings.period, note: roomBookings.note })
+        .from(roomBookings)
+        .where(and(eq(roomBookings.seriesId, id), gte(roomBookings.date, date), isNull(roomBookings.canceledAt)))
+        .orderBy(asc(roomBookings.date), asc(roomBookings.period));
+      for (const row of rows) {
+        const seen = byDate.get(row.date);
+        if (seen) seen.periods.push(row.period);
+        else byDate.set(row.date, { periods: [row.period], note: row.note });
+      }
+    }
+    const onDate = date ? byDate.get(date) : undefined;
+    const { periods, note } = onDate ?? series;
+    const differs = onDate && [...byDate].find(([, booked]) => booked.periods.join() !== periods.join() || (booked.note ?? "") !== (note ?? ""));
+    const later = differs ? { date: differs[0], periods: differs[1].periods, note: differs[1].note } : null;
+    return { id, roomId, startDate, periods, note, days, intervalWeeks, until, canceledDates: await canceledDates(tx, id, until), later };
   });
 }

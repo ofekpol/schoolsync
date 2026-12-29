@@ -9,8 +9,8 @@ vi.mock("@/lib/supabase/browser", () => ({ createSupabaseBrowserClient: () => ({
 
 import { ConnectedAgents } from "@/components/agents/ConnectedAgents";
 
-const grant = (id: string, name: string) => ({
-  client: { id, name, uri: "", logo_uri: "" }, scopes: [], granted_at: "2026-12-25T12:00:00Z",
+const grant = (id: string, name: string, granted_at = "2026-12-25T12:00:00Z") => ({
+  client: { id, name, uri: "", logo_uri: "" }, scopes: [], granted_at,
 });
 
 function show() {
@@ -72,6 +72,44 @@ describe("ConnectedAgents", () => {
     await waitFor(() => expect(screen.queryByText("Claude")).toBeNull());
     expect(oauth.revokeGrant).toHaveBeenCalledWith({ clientId: "c1" });
     expect(screen.getByText("Muse")).toBeInTheDocument();
+  });
+
+  describe("when an agent was connected again", () => {
+    beforeEach(() => {
+      oauth.listGrants.mockResolvedValue({
+        data: [grant("old", "Muse"), grant("c1", "Claude"), grant("new", "Muse", "2026-12-26T12:00:00Z")], error: null,
+      });
+    });
+
+    it("shows it once, with the latest connection", async () => {
+      show();
+      expect(await screen.findAllByText("Muse")).toHaveLength(1);
+      expect(screen.getByText(/26 בדצמבר/)).toBeInTheDocument();
+      expect(screen.getAllByText(/25 בדצמבר/)).toHaveLength(1);
+    });
+
+    it("closes all its connections with one click, and no other agent's", async () => {
+      show();
+      await userEvent.click((await screen.findAllByRole("button", { name: "ניתוק Muse" }))[0]);
+      await waitFor(() => expect(screen.queryByText("Muse")).toBeNull());
+      expect(oauth.revokeGrant.mock.calls.map(([call]) => call.clientId).sort()).toEqual(["new", "old"]);
+      expect(screen.getByText("Claude")).toBeInTheDocument();
+    });
+
+    it("keeps it listed until every connection is closed", async () => {
+      oauth.revokeGrant.mockImplementation(async ({ clientId }: { clientId: string }) => ({
+        data: null, error: clientId === "old" ? { message: "network" } : null,
+      }));
+      show();
+      await userEvent.click((await screen.findAllByRole("button", { name: "ניתוק Muse" }))[0]);
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(screen.getByText("Muse")).toBeInTheDocument();
+
+      oauth.revokeGrant.mockClear().mockResolvedValue({ data: {}, error: null });
+      await userEvent.click(screen.getByRole("button", { name: "ניתוק Muse" }));
+      await waitFor(() => expect(screen.queryByText("Muse")).toBeNull());
+      expect(oauth.revokeGrant.mock.calls).toEqual([[{ clientId: "old" }]]);
+    });
   });
 
   it("keeps the agent listed when disconnecting fails", async () => {

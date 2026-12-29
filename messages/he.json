@@ -385,7 +385,44 @@
     "unavailableTitle": "הקישור אינו תקף",
     "unavailableBody": "הקישור בוטל, כבר נוצל, או שאינו קיים."
   },
+  "draftReview": {
+    "title": "טיוטות לבדיקה",
+    "close": "סגור",
+    "empty": "אין טיוטות לבדיקה",
+    "selectAll": "סימון כל הטיוטות המוכנות",
+    "selected": "{count, plural, =0 {לא נבחרו אירועים} one {נבחר אירוע אחד} other {נבחרו # אירועים}}",
+    "publish": "{count, plural, =0 {פרסום} one {פרסום אירוע אחד} other {פרסום # אירועים}}",
+    "publishing": "מפרסם…",
+    "allDay": "כל היום",
+    "edit": "עריכה",
+    "editNamed": "עריכת {title}",
+    "complete": "השלמה",
+    "completeNamed": "השלמה: {title}",
+    "changedField": "השתנה:",
+    "missing": "חסר: {fields}",
+    "fields": {
+      "title": "שם",
+      "time": "תאריך ושעה",
+      "grades": "שכבות"
+    },
+    "noPermission": "אין לך הרשאה לשכבה או לסוג האירוע",
+    "overlap": "חופף: {event}",
+    "duplicate": "כבר קיים: {event}",
+    "draft": "טיוטה",
+    "moreConflicts": "ועוד {count}",
+    "published": "{count, plural, one {פורסם אירוע אחד} other {פורסמו # אירועים}}",
+    "notPublished": "{count, plural, one {אירוע אחד לא פורסם} other {# אירועים לא פורסמו}}",
+    "results": {
+      "changed": "השתנה ולא פורסם",
+      "gone": "כבר לא טיוטה",
+      "incomplete": "חסרים פרטים, לא פורסם",
+      "not_allowed": "אין הרשאה, לא פורסם",
+      "failed": "הפרסום נכשל"
+    },
+    "requestFailed": "לא התקבלה תשובה. הרשימה עודכנה, אפשר לנסות שוב."
+  },
   "dashboard": {
+    "reviewDrafts": "טיוטות לבדיקה",
     "title": "לוח שנה",
     "newEvent": "אירוע חדש",
     "empty": "אין אירועים עדיין. אפשר ליצור את הראשון בכפתור \"אירוע חדש\".",

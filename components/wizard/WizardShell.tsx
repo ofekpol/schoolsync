@@ -18,6 +18,8 @@ export interface WizardShellProps {
   initialDate?: string | null;
   /** Latest end date for a repeat: the end of the active academic year. */
   maxRepeatUntil: string;
+  /** Where publishing or leaving the form goes. */
+  returnTo?: "/dashboard" | "/events/drafts";
 }
 
 export interface WizardData {
@@ -62,6 +64,7 @@ export function WizardShell({
   resumeId,
   initialDate,
   maxRepeatUntil,
+  returnTo = "/dashboard",
 }: WizardShellProps) {
   const router = useRouter();
   const tc = useTranslations("common");
@@ -249,12 +252,12 @@ export function WizardShell({
         setPublishing(false);
         return;
       }
-      router.push("/dashboard");
+      router.push(returnTo);
     } catch {
       setError(t7("submitError"));
       setPublishing(false);
     }
-  }, [eventId, normalizedData, router, t7, tr, validate]);
+  }, [eventId, normalizedData, returnTo, router, t7, tr, validate]);
 
   const selectedEventType = eventTypes.find((type) => type.id === data.eventTypeId);
   const startTime = data.startAt?.slice(11, 16) ?? "08:00";
@@ -272,7 +275,7 @@ export function WizardShell({
           </h1>
           <button
             type="button"
-            onClick={() => router.push("/dashboard")}
+            onClick={() => router.push(returnTo)}
             aria-label={tc("cancel")}
             className="grid size-10 place-items-center rounded-full text-[var(--sg-ink-soft)] hover:bg-[var(--sg-surface-2)] hover:text-[var(--sg-ink)]"
           >
@@ -494,7 +497,7 @@ export function WizardShell({
             <div className="grid w-full grid-cols-[auto_auto_1fr] items-center gap-2 sm:flex sm:w-auto sm:gap-3">
               <button
                 type="button"
-                onClick={() => router.push("/dashboard")}
+                onClick={() => router.push(returnTo)}
                 className="sg-press min-h-12 rounded-[14px] border-[1.5px] border-black/[0.12] bg-white px-4 text-base font-medium whitespace-nowrap text-[var(--sg-ink-mute)] hover:bg-[var(--sg-surface-2)] sm:px-6"
               >
                 {tc("cancel")}

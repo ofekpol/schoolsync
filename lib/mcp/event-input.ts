@@ -18,6 +18,7 @@ const AgentEventFields = z
     startTime: z.string(),
     endTime: z.string(),
     eventTypeKey: z.string(),
+    generalTypeConfirmed: z.boolean(),
     grades: z.array(z.number().int()),
     description: z.string(),
     responsible: z.string(),
@@ -50,6 +51,10 @@ export const AGENT_EVENT_JSON_SCHEMA = {
     startTime: { type: ["string", "null"], description: "HH:MM, 24-hour clock, Israel time." },
     endTime: { type: ["string", "null"], description: "HH:MM, 24-hour clock, Israel time. Ask when the teacher did not say." },
     eventTypeKey: { type: ["string", "null"], description: "The key of an event type from get_event_options." },
+    generalTypeConfirmed: {
+      type: ["boolean", "null"],
+      description: "Needed with the event type 'general': true only when the teacher themselves chose it. Never set it on your own.",
+    },
     grades: {
       type: ["array", "null"],
       items: { type: "integer" },

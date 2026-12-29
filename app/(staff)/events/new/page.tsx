@@ -12,7 +12,7 @@ import { jerusalemOffset } from "@/lib/datetime";
 import { SCHOOL_GRADES } from "@/lib/grades";
 
 interface PageProps {
-  searchParams: Promise<{ resumeId?: string; date?: string }>;
+  searchParams: Promise<{ resumeId?: string; date?: string; from?: string }>;
 }
 
 /**
@@ -26,7 +26,7 @@ export default async function NewEventPage({ searchParams }: PageProps) {
   await requireService(user, "gantt");
   if (user.role === "viewer") redirect("/dashboard");
 
-  const { resumeId, date } = await searchParams;
+  const { resumeId, date, from } = await searchParams;
   const initialDate = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
 
   const [eventTypeList, allowedGradesRaw, maxRepeatUntil] = await Promise.all([
@@ -68,6 +68,7 @@ export default async function NewEventPage({ searchParams }: PageProps) {
       resumeId={resumeId ?? null}
       initialDate={initialDate}
       maxRepeatUntil={maxRepeatUntil}
+      returnTo={from === "drafts" ? "/events/drafts" : "/dashboard"}
     />
   );
 }

@@ -70,11 +70,12 @@ function useChat() {
 
 /**
  * Staff calendar assistant (staff pages only), rendered inside the header. Its button floats over the page,
- * except on the rooms pages, where controls fill the width: there it sits in the header and covers nothing.
+ * except where controls fill the width (rooms, draft review): there it sits in the header and covers nothing.
  */
 export function StaffChatPanel() {
   const t = useTranslations("aiChat");
-  const inHeader = usePathname()?.startsWith("/rooms") ?? false;
+  const pathname = usePathname() ?? "";
+  const inHeader = pathname.startsWith("/rooms") || pathname === "/events/drafts";
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const { messages, busy, error, send } = useChat();

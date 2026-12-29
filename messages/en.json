@@ -385,7 +385,44 @@
     "unavailableTitle": "Invite unavailable",
     "unavailableBody": "This invite link was revoked, already used, or no longer exists."
   },
+  "draftReview": {
+    "title": "Drafts to review",
+    "close": "Close",
+    "empty": "No drafts to review",
+    "selectAll": "Select all ready drafts",
+    "selected": "{count, plural, =0 {No events selected} one {1 event selected} other {# events selected}}",
+    "publish": "{count, plural, =0 {Publish} one {Publish 1 event} other {Publish # events}}",
+    "publishing": "Publishing…",
+    "allDay": "All day",
+    "edit": "Edit",
+    "editNamed": "Edit {title}",
+    "complete": "Complete",
+    "completeNamed": "Complete: {title}",
+    "changedField": "Changed:",
+    "missing": "Missing: {fields}",
+    "fields": {
+      "title": "name",
+      "time": "date and time",
+      "grades": "grades"
+    },
+    "noPermission": "You may not use this grade or event type",
+    "overlap": "Overlaps: {event}",
+    "duplicate": "Already exists: {event}",
+    "draft": "draft",
+    "moreConflicts": "and {count} more",
+    "published": "{count, plural, one {1 event published} other {# events published}}",
+    "notPublished": "{count, plural, one {1 event was not published} other {# events were not published}}",
+    "results": {
+      "changed": "Changed, not published",
+      "gone": "No longer a draft",
+      "incomplete": "Details missing, not published",
+      "not_allowed": "Not allowed, not published",
+      "failed": "Publishing failed"
+    },
+    "requestFailed": "No answer was received. The list is up to date; you can try again."
+  },
   "dashboard": {
+    "reviewDrafts": "Drafts to review",
     "title": "Dashboard",
     "newEvent": "New event",
     "empty": "No events yet. Click \"New event\" to start.",

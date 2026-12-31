@@ -78,7 +78,7 @@ export function DayViewDialog({
             <X className="size-4" aria-hidden="true" />
           </button>
         </header>
-        <div className="overflow-auto p-4">
+        <div className="overflow-auto overscroll-contain p-4">
           {isEmpty && <p className="py-6 text-center text-sm text-neutral-600">{t("dayEmpty")}</p>}
           {timeline.allDay.length > 0 && (
             <section aria-label={t("allDay")} className="mb-4">
@@ -176,7 +176,7 @@ function EventButton({
       title={showTime ? `${event.title} · ${time}` : event.title}
       data-dimmed={visual.highlighted ? undefined : "true"}
       onClick={() => onEventClick(event.id)}
-      className={`flex flex-col items-stretch overflow-hidden rounded-md border border-black/5 px-1 text-start text-xs font-medium focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${className}`}
+      className={`sg-tap flex flex-col items-stretch overflow-hidden rounded-md border border-black/5 px-1 text-start text-xs font-medium focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${className}`}
       style={visual.style}
     >
       {/* Side-by-side events are narrow but tall: let the title wrap, below the grade tabs if needed. */}

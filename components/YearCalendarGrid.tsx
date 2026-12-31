@@ -220,7 +220,7 @@ export function YearCalendarGrid({
                           type="button"
                           aria-label={tv(opensDay ? "showDay" : "newEventOnDate", { date: day.date })}
                           onClick={() => handleDayClick(day.date)}
-                          className="absolute inset-0 z-0 bg-transparent focus:ring-2 focus:ring-blue-300 focus:outline-none focus:ring-inset"
+                          className="sg-tap absolute inset-0 z-0 bg-transparent focus:ring-2 focus:ring-blue-300 focus:outline-none focus:ring-inset"
                         >
                           {!opensDay && (
                             <span aria-hidden="true" className="sg-day-add absolute end-1 top-1 hidden size-5 place-items-center rounded-full bg-[var(--sg-studio-blue)] text-white shadow-sm sm:grid print:hidden">
@@ -280,7 +280,7 @@ export function YearCalendarGrid({
                               type="button"
                               disabled={!onDayOpen}
                               onClick={() => onDayOpen?.(day.date)}
-                              className="w-full rounded-md px-0.5 text-start text-[10px] leading-4 font-medium text-neutral-600 enabled:hover:bg-black/5 enabled:hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:outline-none"
+                              className="sg-tap w-full rounded-md px-0.5 text-start text-[10px] leading-4 font-medium text-neutral-600 enabled:hover:bg-black/5 enabled:hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:outline-none"
                             >
                               {tc("more", { count: day.events.length - 4 })}
                             </button>

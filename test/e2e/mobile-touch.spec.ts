@@ -53,5 +53,11 @@ for (const width of [320, 360, 390]) {
     const overflow = () =>
       page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     await expect.poll(overflow).toBe(0);
+
+    // The grade row scrolls instead of squashing its buttons, which would hide their colour dots.
+    const dots = page.locator('button[aria-label^="סמן שכבה"] > span[aria-hidden="true"]');
+    const widths = await dots.evaluateAll((els) => els.map((el) => (el as HTMLElement).offsetWidth));
+    expect(widths.length).toBeGreaterThan(1);
+    expect(Math.min(...widths)).toBe(10);
   });
 }

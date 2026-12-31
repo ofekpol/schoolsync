@@ -96,7 +96,7 @@ export function YearCalendarGrid({
         className="calendar-month sg-calendar-frame rounded-2xl border border-black/[0.07] bg-white p-2 sm:p-4 print:rounded-none print:border-0 print:shadow-none"
         aria-label={`${tm(String(month.monthIndex) as `${number}`)} ${month.year}`}
       >
-        <header className="mb-3 flex items-center justify-center gap-2 print:mb-2">
+        <header className="mb-3 flex flex-wrap items-center justify-center gap-2 print:mb-2">
           <PeriodButton
             label={tv("previousMonth")}
             disabled={selectedIndex === 0}

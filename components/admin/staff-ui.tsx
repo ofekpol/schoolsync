@@ -163,7 +163,7 @@ export function StaffDialog({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl outline-none sm:rounded-2xl sm:p-6",
+          "max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl outline-none sm:rounded-2xl sm:p-6",
           size === "md" ? "sm:max-w-lg" : "sm:max-w-2xl",
         )}
         onClick={(event) => event.stopPropagation()}

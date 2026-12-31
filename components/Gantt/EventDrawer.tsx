@@ -307,7 +307,7 @@ export function EventDrawer({
         </div>
 
         {/* Body */}
-        <div style={{ padding: 18, display: "flex", flexDirection: "column", gap: 14, overflowY: "auto", flex: 1 }}>
+        <div style={{ padding: 18, display: "flex", flexDirection: "column", gap: 14, overflowY: "auto", overscrollBehavior: "contain", flex: 1 }}>
           {editing && draft ? (
             <>
               <DetailRow

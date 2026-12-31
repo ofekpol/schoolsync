@@ -76,7 +76,7 @@ function ImportDialog({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-lg bg-white p-5 shadow-2xl"
+        className="flex max-h-[90dvh] w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-lg bg-white p-5 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">

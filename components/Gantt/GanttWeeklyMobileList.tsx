@@ -131,7 +131,7 @@ function MobileEventButton({
       type="button"
       onClick={() => onSelect(event.eventId)}
       aria-label={event.title}
-      className="flex w-full items-start gap-3 rounded-lg border border-[var(--sg-hairline-2)] bg-white p-3 text-start shadow-xs"
+      className="sg-press flex w-full items-start gap-3 rounded-lg border border-[var(--sg-hairline-2)] bg-white p-3 text-start shadow-xs"
     >
       <span
         className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-full"

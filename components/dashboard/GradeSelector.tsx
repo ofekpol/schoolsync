@@ -28,7 +28,7 @@ export function GradeSelector({ grades, selected, gradeColors, onChange }: Props
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <span className="text-sm font-medium text-neutral-600">{t("gradeFilterLabel")}</span>
       <div className="flex gap-1.5 overflow-x-auto overflow-y-hidden">
         {grades.map((grade) => {

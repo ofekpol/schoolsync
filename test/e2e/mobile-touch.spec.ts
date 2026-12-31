@@ -43,3 +43,15 @@ test("MOBILE: a pressed day responds, and the calendar stays still behind the op
   await expect(day).not.toHaveCSS("box-shadow", "none");
   await page.mouse.up();
 });
+
+for (const width of [320, 360, 390]) {
+  test(`MOBILE: the calendar page fits a ${width}px screen without sliding sideways`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto(`/schedule?school=${DEMO_SCHOOL_ACCESS_TOKEN}`);
+    await expect(page.locator(".calendar-day").first()).toBeVisible({ timeout: 20_000 });
+
+    const overflow = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await expect.poll(overflow).toBe(0);
+  });
+}

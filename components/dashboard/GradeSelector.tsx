@@ -28,7 +28,7 @@ export function GradeSelector({ grades, selected, gradeColors, onChange }: Props
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <span className="text-sm font-medium text-neutral-600">{t("gradeFilterLabel")}</span>
       <div className="flex gap-1.5 overflow-x-auto overflow-y-hidden">
         {grades.map((grade) => {
@@ -41,7 +41,7 @@ export function GradeSelector({ grades, selected, gradeColors, onChange }: Props
               onClick={() => toggle(grade)}
               aria-pressed={active}
               aria-label={t("gradeFilterOption", { grade: formatGradeLabel(grade) })}
-              className="sg-press inline-flex h-9 min-w-11 items-center justify-center gap-1.5 rounded-full border-2 px-3 text-sm font-semibold"
+              className="sg-press inline-flex h-9 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border-2 px-3 text-sm font-semibold"
               style={
                 active
                   ? { backgroundColor: swatch.fill, borderColor: swatch.ink, color: swatch.ink }
